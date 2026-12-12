@@ -1,14 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const password = process.env.SEED_DEMO_PASSWORD;
+if (!password) {
+  throw new Error('SEED_DEMO_PASSWORD is required to run candidate E2E flows.');
+}
 
 async function loginAsCandidate(page: Page, target = '/candidate/profile') {
-  if (!password) {
-    throw new Error('SEED_DEMO_PASSWORD is required to run candidate E2E flows.');
-  }
   await page.goto(`/login?returnTo=${encodeURIComponent(target)}`);
   await page.getByLabel('Địa chỉ email').fill('candidate.demo@example.test');
-  await page.locator('#login-password').fill(password);
+  await page.locator('#login-password').fill(password!);
   const responsePromise = page.waitForResponse(
     (r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST',
   );
@@ -18,8 +18,6 @@ async function loginAsCandidate(page: Page, target = '/candidate/profile') {
 }
 
 test.describe('FE1 Public & Candidate End-to-End Flows (UI01–UI12, UI24, UI29)', () => {
-  test.skip(!password, 'Requires SEED_DEMO_PASSWORD and live local API/Web servers');
-
   test('Public flow: landing page, jobs list filter, and 404 error page (UI01, UI02, UI29)', async ({
     page,
   }) => {
