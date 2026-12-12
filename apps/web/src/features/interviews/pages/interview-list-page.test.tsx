@@ -183,9 +183,10 @@ describe('InterviewListPage (UI13 & UI21, BR10, BR11)', () => {
       expect(screen.getByRole('heading', { name: /Xếp lịch phỏng vấn mới/i })).toBeInTheDocument();
     });
 
-    // Future date
+    // Future date (dynamic so test never expires)
+    const futureDay = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const dateInput = screen.getByLabelText(/Thời gian bắt đầu/i);
-    fireEvent.change(dateInput, { target: { value: '2026-12-01T14:00' } });
+    fireEvent.change(dateInput, { target: { value: `${futureDay}T14:00` } });
 
     // Submit without selecting interviewer
     const submitBtn = screen.getByRole('button', { name: 'Xác nhận xếp lịch' });
@@ -199,14 +200,15 @@ describe('InterviewListPage (UI13 & UI21, BR10, BR11)', () => {
   });
 
   it('schedules interview successfully when fields are valid', async () => {
+    const futureDay = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     vi.mocked(interviewsApi.scheduleInterview).mockResolvedValue({
       id: 'iv-002',
       applicationId: 'app-001',
       candidateName: 'Nguyễn Văn An',
       candidateEmail: 'an.nguyen@example.com',
       jobTitle: 'Senior Frontend Engineer',
-      startAt: '2026-12-01T14:00:00.000Z',
-      endAt: '2026-12-01T15:00:00.000Z',
+      startAt: `${futureDay}T14:00:00.000Z`,
+      endAt: `${futureDay}T15:00:00.000Z`,
       durationMinutes: 60,
       status: 'CONFIRMED',
       format: 'ONLINE',
@@ -234,7 +236,7 @@ describe('InterviewListPage (UI13 & UI21, BR10, BR11)', () => {
 
     // Pick future date
     const dateInput = screen.getByLabelText(/Thời gian bắt đầu/i);
-    fireEvent.change(dateInput, { target: { value: '2026-12-01T14:00' } });
+    fireEvent.change(dateInput, { target: { value: `${futureDay}T14:00` } });
 
     // Select interviewer chip
     const interviewerChip = screen.getByTestId('interviewer-chip-u-tech-lead');

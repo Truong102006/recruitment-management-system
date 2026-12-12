@@ -232,7 +232,7 @@ describe('Job Services Unit Tests', () => {
           headcount: 2,
           jobType: 'FULL_TIME',
           workplaceMode: 'HYBRID',
-          deadline: new Date('2026-11-20T00:00:00Z'),
+          deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
           salaryMin: 2000,
           salaryMax: 4000,
           currency: 'USD',
