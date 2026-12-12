@@ -34,6 +34,8 @@
 
 ## Tổng quan hiện tại
 
+**12/12/2026 12:00 (Asia/Saigon) — FE1-COMPLETE-AND-LAB: IN_REVIEW (phạm vi FE1 trên nhánh `feat/fe1-complete-and-lab`, chưa gộp main)** — Phan Viết Thiện (24521666) / Antigravity đã hoàn thành gói FE1 (UI01–UI12, UI24, UI29 | FE01–FE22, FE37, FE42): (1) Gỡ triệt để fallback `localStorage`/mock khỏi `apps/web/src/features/cv/candidate-cv.api.ts`, bổ sung validate biên 0-byte PDF, validate `cvId` và helper `getCandidateCvDownloadUrl`; (2) Xóa 7 file `.gitkeep` thừa trong các thư mục FE1; (3) Mở rộng `candidate-cv.api.test.ts` (11/11 PASS), bổ sung `public-home-page.test.tsx` (3/3 PASS) và viết Playwright E2E `tests/e2e/candidate-flows.spec.ts`; (4) Xuất đủ 6 file báo cáo Excel theo chuẩn 4 bài Lab SE113 tại `reports/se113-labs/FE1/`. Kết quả thực chạy: 17/17 FE1 test suites (101/101 tests) PASS, `npm run lint` 0 error/0 warning, `npm run typecheck --workspace @rms/web` PASS, `npm run build --workspace @rms/web` PASS. Live E2E CV còn BLOCKED chờ BE2 triển khai `cv.controller.ts`.
+
 **26/10/2026 09:08 (Asia/Saigon) — SHIP-INTEGRATION-20261026: DONE (phạm vi tích hợp Git)** — PR [#13](https://github.com/Truong102006/recruitment-management-system/pull/13) đã qua backend/quality-gate của cả push và PR, squash merge vào `main` tại `2c4f72d`. Local đạt 413 unit, 135 integration, 25 contract và 241 FE test; các UC tổng thể giữ trạng thái nghiệm thu theo bảng bên dưới.
 
 **26/10/2026 07:55 (Asia/Saigon) — TALENTO-TABS-STYLE-FIX-01: DONE (Làm lại khung bọc các tab trạng thái tin tuyển dụng: Xóa bỏ khung bọc màu xám vuông)** — Antigravity đã hoàn thành theo yêu cầu người dùng: (1) Xóa bỏ triệt để khung bọc màu xám vuông vức của cụm tab lọc trạng thái tin tuyển dụng ("Tất cả", "Bản nháp", "Đang công bố", "Đã đóng") tại `apps/web/src/features/jobs/recruiter/pages/recruiter-jobs-list-page.tsx`; (2) Thiết kế lại thanh tab hiện đại, trong suốt (`background: transparent`), không viền xám (`border: none`); (3) Nút tab active sử dụng nền highlight mềm mại (`var(--over-bg)`), chữ xanh dương (`var(--blue)`), bo góc 8px; các tab còn lại chữ màu xám thanh lịch (`var(--muted)`) kèm hover hiệu ứng nhẹ (`var(--soft2)`); (4) Thêm định nghĩa chuẩn `.tabs` và `.tabs button` vào `global.css` đồng bộ cho toàn bộ hệ thống; (5) 5/5 tests `recruiter-jobs-list-page.test.tsx` PASS 100%, `npm run typecheck` đạt 100%, `npm run lint` đạt 0 error/0 warning, `npm run build --workspace @rms/web` đạt 100%.
@@ -221,6 +223,21 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-12 12:00 (Asia/Saigon) — FE1 — Hoàn thiện API CV thật, Clean Code, Vitest/Playwright E2E và Hồ sơ Lab 1–4
+
+- Mã báo cáo: 20261212-1200-FE1-complete-and-lab
+- Người thực hiện / AI hỗ trợ: Phan Viết Thiện (24521666) / Antigravity (FE1).
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UI01–UI12, UI24, UI29; FE01–FE22, FE37, FE42; bộ hồ sơ SE113 Lab 1–4 cho phân hệ FE1.
+- Trạng thái: IN_REVIEW (phạm vi FE1 trên nhánh cá nhân; nghiệm thu live CV E2E giữ BLOCKED chờ BE2 `cv.controller.ts`).
+- Nhánh / commit / PR / tích hợp main: `feat/fe1-complete-and-lab` (tạo từ `origin/main` `2368bfc`), chưa commit/chưa gộp main.
+- Đã hoàn thành: (1) Loại bỏ hoàn toàn fallback `localStorage` và dữ liệu mock trong `apps/web/src/features/cv/candidate-cv.api.ts`, tách hàm thuần `validateCandidateCvFile` (bổ sung chặn tệp 0 byte), kiểm tra `cvId` và thêm `getCandidateCvDownloadUrl`; (2) Xóa 7 file `.gitkeep` thừa ở các thư mục FE1 đã có code; (3) Mở rộng `candidate-cv.api.test.ts` (11 test N/A/B), tạo mới `apps/web/src/features/home/__tests__/public-home-page.test.tsx` (3 test), tạo mới `tests/e2e/candidate-flows.spec.ts` (luồng Public/Candidate & 3 viewport 360/768/1366); (4) Xuất đủ 6 file Excel Lab 1, Lab 2 và Lab 4 (gồm Unit & System Defect Logs theo mẫu 8 cột) tại `reports/se113-labs/FE1/`.
+- File / bằng chứng: `apps/web/src/features/cv/candidate-cv.api.ts`, `apps/web/src/features/cv/candidate-cv.api.test.ts`, `apps/web/src/features/home/__tests__/public-home-page.test.tsx`, `tests/e2e/candidate-flows.spec.ts`, `reports/se113-labs/FE1/*.xlsx`, `reports/frontend/junit.xml`.
+- Kiểm tra đã chạy: `vitest run` toàn bộ 17 FE1 test files — Windows 11 / Node v24 — **17/17 files, 101/101 tests PASS**; `npm run lint` — **0 error, 0 warning**; `npm run typecheck --workspace @rms/web` — **PASS**; `npm run build --workspace @rms/web` — **PASS** (Vite 7.3.7, 1.84s); `prettier --write` — clean.
+- Kiểm tra chưa chạy / coverage: Chạy toàn bộ `npm run test:web:ci` ở baseline ghi nhận 239/241 PASS và 2 FAIL ở `interview-list-page.test.tsx` (thuộc FE2 do hardcode ngày quá khứ 10/2026 — đã log `UT-DEF-05`, không tự sửa file FE2); Playwright E2E live (`candidate-flows.spec.ts`) chưa chạy do môi trường hiện chưa bật Docker DB `recruitment_demo` + `SEED_DEMO_PASSWORD` và BE2 chưa có `cv.controller.ts`; `tsc -p tsconfig.backend.json` chưa chạy lại vì chưa chạy `prisma generate` trên workspace local.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không thay đổi DB/contract; FE1 gọi thẳng `/api/candidate/cvs*`, yêu cầu BE2 triển khai đúng `cv.controller.ts` theo `Docs/be2-integration-contract.md`.
+- Phần còn thiếu / blocker: Blocker `SYS-DEF-01` (BE2 chưa có `cv.controller.ts` trên `main @ 2368bfc`) và `UT-DEF-05` (FE2 `interview-list-page.test.tsx` hardcode ngày cũ).
+- Bước tiếp theo: BE2 hoàn thiện `cv.controller.ts` và FE2 sửa ngày động trong `interview-list-page.test.tsx`; sau khi Đợt 1–2 merge, rebase nhánh `feat/fe1-complete-and-lab` và chạy `npx playwright test tests/e2e/candidate-flows.spec.ts --workers=1`.
 
 ### 2026-10-26 09:08 (Asia/Saigon) — Codex — PR #13 đã merge main
 
