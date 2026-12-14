@@ -1,5 +1,13 @@
 # Hướng dẫn agent trong repository
 
+## Kế hoạch hoàn thiện & Bộ 4 bài Lab mới nhất (BẮT BUỘC ĐỌC TRƯỚC)
+
+Trước khi bắt đầu công việc của từng phân hệ (A, B, C, D), mọi AI Agent hỗ trợ thành viên Nhóm 4 phải đọc theo thứ tự:
+1. [Hướng dẫn AI Agent Nhóm 4](Docs/Docs&Guides&Tasks_latest/04_Backlogs_And_Task_Allocation/AI_AGENT_GUIDE.md) (và bản Word `AI_AGENT_GUIDE.docx`)
+2. [Kế hoạch phân công ngắn gọn](Docs/Docs&Guides&Tasks_latest/04_Backlogs_And_Task_Allocation/TEAM_WORK_PLAN.md) & [Phân công chi tiết](Docs/Docs&Guides&Tasks_latest/04_Backlogs_And_Task_Allocation/Phan_Cong_Chi_Tiet_Nhom4.docx)
+3. [Hướng dẫn cài đặt & chạy test](Docs/Docs&Guides&Tasks_latest/00_Installation_Guide/INSTALLATION_GUIDE.md), [SRS chuẩn COS v2.0](Docs/Docs&Guides&Tasks_latest/01_SRS/SRS_He_Thong_Quan_Ly_Tuyen_Dung_COS.docx), [Test Plan v2.0](Docs/Docs&Guides&Tasks_latest/02_TestPlan/Test_Plan_He_Thong_Quan_Ly_Tuyen_Dung_v2.docx) & [Đặc tả Black-Box / White-Box](Docs/Docs&Guides&Tasks_latest/02_TestPlan/Test_Case_Specification_BlackBox_WhiteBox.docx)
+4. **Quy tắc chống xung đột Git & Phương án Automation (Option 1):** Không sửa trực tiếp các file Excel/Word chung trong `Docs/Docs&Guides&Tasks_latest/03_Labs/*.xlsx`; chỉ ghi kết quả thực chạy, JUnit/Playwright report và Code Review/Defect của phân hệ mình vào `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_X/result_template.md`, còn code kiểm thử tự động đặt trong `tests/junit/` (Java JUnit 5) và `tests/e2e/module-x.spec.ts` (Playwright UI E2E).
+
 ## Nguồn yêu cầu
 
 Áp dụng cho toàn bộ repository. Trước khi sửa code, đọc [đặc tả](Docs/project-specification.md) và [tiến độ chung](progress/README.md); tra [báo cáo gốc](Docs/Bao_Cao_SE113_Final.md) khi cần ngữ cảnh. Không coi SQL mẫu, endpoint thiết kế hoặc test case trên giấy là phần mềm đã triển khai và kiểm chứng.
