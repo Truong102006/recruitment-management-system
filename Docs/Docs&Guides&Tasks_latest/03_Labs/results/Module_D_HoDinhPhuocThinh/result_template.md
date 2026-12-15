@@ -3,7 +3,8 @@
 - **Ngày kiểm** 14–15/12/2026 (Asia/Saigon). Nhánh `feat/module-d` từ `a4be985`, chưa tích hợp main.
 - **Phạm vi** UC09, UC13, UC15, UC16 và UI22–UI25. API và UI24/UI25 Recruiter đã được kiểm trên PostgreSQL 17.12 cục bộ với đủ 6 migration. Webapp chạy tại `http://127.0.0.1:5173` với `VITE_ENABLE_DEMO_MOCKS=false`.
 - **Trạng thái** `IN_PROGRESS`. Đã có component điểm danh, đánh giá và công bố trong thư mục D. Các điểm gắn trên màn hình B/C, route thống kê Admin và email kết quả vẫn chờ tích hợp.
-- **Cổng chất lượng** `npm run db:generate` sinh Prisma 6.19.0. `npm run typecheck`, `npm run lint` và `npm run build` đã thoát mã 0. Vite báo cảnh báo kích thước bundle. Jest Notification + Application Transition đạt 40/40. Vitest UI24, UI25 và FE2 flows đạt 13/13. Coverage chưa đo.
+- **Cổng chất lượng** `npm run db:generate` sinh Prisma 6.19.0. `npm run typecheck`, `npm run lint` và `npm run build` đã thoát mã 0. Vite báo cảnh báo kích thước bundle. Jest Notification + Application Transition đạt 40/40. Vitest UI24, UI25 và FE2 flows đạt 13/13.
+- **Retest CI ngày 15/12/2026** Bổ sung 25 ca Jest Evaluation/Reporting, đạt 25/25. Coverage backend đạt 83,87% dòng và 72,77% nhánh, qua ngưỡng 80%/70%. Bộ kiểm kê test đạt. Jest toàn repo đạt 438/439. Ca còn lỗi nằm ở fixture công bố tin Phân hệ A với hạn nộp cố định 20/11/2026. Chi tiết tại `reports/backend/module-d-ci-retest.log` và `reports/backend/coverage/coverage-summary.json`.
 
 ## 1. Lab 1 — Black-Box Manual trên Webapp chính
 
@@ -36,12 +37,12 @@
 
 ## 3. Lab 3B — Playwright UI E2E
 
-Lệnh `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` được chạy qua `npx.cmd --no-install` với `--workers=1`, Chromium và mock tắt. Báo cáo `reports/e2e/html/index.html` và `reports/e2e/junit.xml`. Lượt cuối đạt 3 Pass, 2 Skipped. Lượt đầu không tới trang đăng nhập do lệnh Vite nhận thêm đối số root. Lượt sau dùng script `npm run dev:web` mặc định.
+Lệnh `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` được chạy qua `npx.cmd --no-install` với `--workers=1`, Chromium và mock tắt. Báo cáo `reports/e2e/html/index.html` và `reports/e2e/junit.xml` ghi nhận 3 Pass, 2 Skipped trong lượt xác minh ban đầu. Suite hiện đăng ký ba ca thực thi được để đáp ứng quy tắc kiểm kê test của CI. Hai ca còn lại tiếp tục được theo dõi tại bảng này.
 
 | Luồng | Kết quả | Ghi chú |
 | --- | --- | --- |
-| E2E-D01 — Điểm danh, phiếu và COMPLETED | Skipped | Chờ C kết nối `InterviewAttendance` và `EvaluationScorecard`. Nghiệp vụ đã kiểm qua HTTP. |
-| E2E-D02 — Recruiter công bố kết quả trên UI | Skipped | Chờ B kết nối `ResultPublication` vào chi tiết hồ sơ. |
+| E2E-D01 — Điểm danh, phiếu và COMPLETED | Chờ tích hợp | Sau khi C gắn `InterviewAttendance` và `EvaluationScorecard`, kiểm recruiter ghi ATTENDED, interviewer lưu phiếu và recruiter chốt COMPLETED. Nghiệp vụ đã kiểm qua HTTP. |
+| E2E-D02 — Recruiter công bố kết quả trên UI | Chờ tích hợp | Sau khi B gắn `ResultPublication`, kiểm recruiter xem trước và công bố HIRED/REJECTED, rồi đối chiếu nội dung công khai ở phía ứng viên. |
 | E2E-D02 — Candidate đọc kết quả công bố | Pass | Đọc trên giao diện thật, qua kết quả HIRED được tạo bởi `ModuleDApiTest`. |
 | E2E-D03 — Thông báo | Pass | Mark-read từ UI24, số chưa đọc giảm, trạng thái đọc được giữ sau reload. |
 | E2E-D04 — Cohort | Pass | Đổi ngày trực tiếp trên UI25, đối chiếu response PostgreSQL, kiểm hồ sơ lặp mốc và cohort rỗng. |

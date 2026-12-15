@@ -232,6 +232,38 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ## Nhật ký báo cáo
 
+### 2026-12-15 16:09 (Asia/Saigon) — Phân hệ D — Sửa coverage và kiểm kê test CI
+
+- Mã báo cáo: 20261215-1609-D-ci-coverage
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: CI-01, UC09/13/16, E2E-D01/D02.
+- Trạng thái: IN_PROGRESS cho phân hệ D. CI toàn nhánh BLOCKED vì fixture hạn nộp cố định của bài test Job Phân hệ A đã hết hạn; giữ phạm vi theo xác nhận của người dùng.
+- Nhánh / commit / PR / tích hợp main: feat/module-d, commit chứa báo cáo này, chưa gộp main.
+- Đã hoàn thành: Bổ sung 25 ca Jest cho Evaluation/Reporting. Tách hai kịch bản E2E chờ UI sang báo cáo Lab D để bộ kiểm kê CI chỉ gặp ba ca đã có điểm vào thực thi.
+- File / bằng chứng: apps/api/src/modules/evaluation/ và reporting/ với bốn file .spec.ts, tests/e2e/module-d.spec.ts, báo cáo Lab D, reports/backend/module-d-ci-retest.log và reports/backend/coverage/coverage-summary.json. [Run GitHub Actions ban đầu](https://github.com/Truong102006/recruitment-management-system/actions/runs/49502680587).
+- Kiểm tra đã chạy: Jest riêng D 25/25; npm run lint và typecheck đạt; Playwright --list liệt kê 3 ca; scanTests và verifyCoverage đạt. Jest toàn repo 438 đạt, 1 lỗi Phân hệ A. Coverage đạt 83,87% dòng và 72,77% nhánh, từ 77,01% và 64,40% trước khi bổ sung test.
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại Live API hoặc Playwright browser vì lượt này chỉ sửa test và tài liệu; ba ca UI giữ nguyên bước chạy từ lượt đã có HTML report.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh.
+- Phần còn thiếu / blocker: CI vẫn dừng ở Job Services Unit Tests về deadline 20/11/2026. Các ca UI22/UI23, route Admin và email Mailpit vẫn chờ tích hợp như báo cáo trước.
+- Bước tiếp theo: Theo dõi CI nhánh; phối hợp chủ A cập nhật fixture trước khi retest toàn pipeline.
+
+
+### 2026-12-15 16:04 (Asia/Saigon) — Phân hệ D — Điều tra CI nhánh riêng
+
+- Mã báo cáo: 20261215-1604-D-ci-kiem-tra
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: CI-01 trên feat/module-d, UC09/13/16, E2E-D01/D02.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: feat/module-d tại 75d2638, chưa gộp main.
+- Đã hoàn thành: Xác định bước đỏ đầu tiên là npm run test:unit:ci -- --runInBand. Typecheck, lint, build và migration trên run đó đã đạt.
+- File / bằng chứng: [GitHub Actions 49502680587](https://github.com/Truong102006/recruitment-management-system/actions/runs/49502680587).
+- Kiểm tra đã chạy: Đọc danh sách bước GitHub Actions và khởi chạy bộ Jest toàn repo để tái hiện.
+- Kiểm tra chưa chạy / coverage: Chưa có kết quả coverage local của lượt chạy lại.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Chưa phát sinh.
+- Phần còn thiếu / blocker: Lỗi unit gate cần retest. Hai luồng UI chờ điểm gắn ở B/C đã có trong báo cáo D.
+- Bước tiếp theo: Bổ sung kiểm thử backend module D theo nguyên nhân thực tế và kiểm scan test, đẩy bản sửa riêng khi xác minh đạt.
+
+
 ### 2026-12-15 15:57 (Asia/Saigon) — Phân hệ D — Chuẩn bị cập nhật nhánh riêng
 
 - Mã báo cáo: 20261215-1557-D-cap-nhat-nhanh
