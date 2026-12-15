@@ -7,6 +7,7 @@ import { CompanyModule } from './modules/company/company.module';
 import { JobModule } from './modules/job/job.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { Be2Module } from './modules/be2.module';
+import { CvModule } from './modules/cv/cv.module';
 import { Be3PortsModule } from './modules/be3-ports.module';
 import { EvaluationModule } from './modules/evaluation/evaluation.module';
 import { ReportingModule } from './modules/reporting/reporting.module';
@@ -23,6 +24,7 @@ import { ReportingModule } from './modules/reporting/reporting.module';
     JobModule,
     AdminModule,
     Be2Module,
+    CvModule,
     Be3PortsModule,
     EvaluationModule,
     ReportingModule,

@@ -125,6 +125,7 @@ export function SavedJobsPage() {
             return (
               <div
                 key={item.jobId}
+                data-testid={`saved-job-${item.jobId}`}
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',

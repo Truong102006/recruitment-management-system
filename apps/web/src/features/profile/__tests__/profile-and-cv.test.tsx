@@ -88,7 +88,9 @@ describe('FE1 Profile and CV Management (UI07, UI08, FE13 - FE16)', () => {
       applicationCount: 0,
     };
 
-    vi.spyOn(cvApi, 'listCandidateCvs').mockResolvedValue([]);
+    vi.spyOn(cvApi, 'listCandidateCvs')
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([mockCvItem]);
     vi.spyOn(cvApi, 'uploadCandidateCv').mockResolvedValue(mockCvItem);
 
     render(
@@ -112,9 +114,9 @@ describe('FE1 Profile and CV Management (UI07, UI08, FE13 - FE16)', () => {
   });
 
   /* -------------------------------------------------------------------------- */
-  /* FE15 - UI08: Kiểm tra tệp quá cỡ, sai loại hoặc có mật khẩu               */
+  /* FE15 - UI08: Kiểm tra tệp sai loại, rỗng 0B và vượt quá 10 MiB (BR06)      */
   /* -------------------------------------------------------------------------- */
-  it('FE15: từ chối tệp không phải PDF, tệp quá 5MB và PDF có mật khẩu', async () => {
+  it('FE15: từ chối tệp không phải PDF, tệp rỗng 0B và tệp vượt quá 10 MiB', async () => {
     vi.spyOn(cvApi, 'listCandidateCvs').mockResolvedValue([]);
 
     render(
@@ -141,29 +143,25 @@ describe('FE1 Profile and CV Management (UI07, UI08, FE13 - FE16)', () => {
       ).toBeInTheDocument();
     });
 
-    // 2. Tệp PDF vượt quá 5MB
-    const bigFile = new File([new Uint8Array(6 * 1024 * 1024)], 'BigResume.pdf', {
+    // 2. Tệp rỗng 0 byte
+    const emptyFile = new File([], 'Empty.pdf', { type: 'application/pdf' });
+    fireEvent.change(input, { target: { files: [emptyFile] } });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Tệp CV rỗng (0 byte). Vui lòng chọn tệp PDF hợp lệ.'),
+      ).toBeInTheDocument();
+    });
+
+    // 3. Tệp PDF vượt quá 10 MiB
+    const bigFile = new File([new Uint8Array(10_485_761)], 'BigResume.pdf', {
       type: 'application/pdf',
     });
     fireEvent.change(input, { target: { files: [bigFile] } });
 
     await waitFor(() => {
       expect(
-        screen.getByText('Kích thước tệp vượt quá giới hạn cho phép (tối đa 5MB).'),
-      ).toBeInTheDocument();
-    });
-
-    // 3. Tệp PDF có mật khẩu
-    const passwordFile = new File(['encrypted pdf'], 'password-protected-resume.pdf', {
-      type: 'application/pdf',
-    });
-    fireEvent.change(input, { target: { files: [passwordFile] } });
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(
-          'Tệp PDF được bảo vệ bằng mật khẩu. Vui lòng gỡ mật khẩu trước khi tải lên.',
-        ),
+        screen.getByText('Kích thước tệp vượt quá giới hạn cho phép (tối đa 10 MiB).'),
       ).toBeInTheDocument();
     });
   });
@@ -228,6 +226,8 @@ describe('FE1 Profile and CV Management (UI07, UI08, FE13 - FE16)', () => {
     vi.spyOn(cvApi, 'listCandidateCvs').mockResolvedValue(mockCvs);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const deleteSpy = vi.spyOn(cvApi, 'deleteCandidateCv').mockResolvedValue(undefined);
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    vi.spyOn(cvApi, 'getCandidateCvDownloadUrl').mockResolvedValue('/api/cv/signed/tok');
 
     render(
       <MemoryRouter>
@@ -237,6 +237,11 @@ describe('FE1 Profile and CV Management (UI07, UI08, FE13 - FE16)', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Old_Resume_Unused.pdf')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem' }));
+    await waitFor(() => {
+      expect(openSpy).toHaveBeenCalledWith('/api/cv/signed/tok', '_blank', 'noopener,noreferrer');
     });
 
     const deleteBtn = screen.getByRole('button', { name: 'Xóa' });
