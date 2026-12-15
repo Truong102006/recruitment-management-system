@@ -50,6 +50,7 @@ function setup() {
     history: jest.fn(async () => []),
     forCandidate: jest.fn(async () => ({ data: [], meta: { page: 1, pageSize: 20, total: 0 } })),
     forCompany: jest.fn(async () => ({ data: [], meta: { page: 1, pageSize: 20, total: 0 } })),
+    pendingCvChange: jest.fn(async () => null),
   } as unknown as ApplicationQueryRepository;
   return {
     service: new ApplicationReadService(uow, identity, company, workflow, queries),
@@ -71,5 +72,14 @@ describe('application read scope', () => {
       code: 'VALIDATION_FAILED',
     });
     expect(h.queries.forCandidate).not.toHaveBeenCalled();
+  });
+  it('forwards recruiter filters and scopes pendingCvChange reads', async () => {
+    const h = setup();
+    const recruiter: Actor = { userId: 'rec', sessionId: 's', roles: ['RECRUITER'] };
+    const filters = { status: 'SCREENING' as const, q: 'An' };
+    await h.service.listRecruiter(recruiter, companyId, 1, 20, filters);
+    expect(h.queries.forCompany).toHaveBeenCalledWith(companyId, 1, 20, expect.anything(), filters);
+    expect(await h.service.pendingCvChange(recruiter, applicationId, companyId)).toBeNull();
+    expect(h.queries.pendingCvChange).toHaveBeenCalledWith(applicationId, expect.anything());
   });
 });

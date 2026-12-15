@@ -1,12 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { Logger } from '@nestjs/common';
 import type {
   Actor,
+  CompanyAccessPort,
   IdentityCandidatePort,
   OutboxPort,
 } from '../../../../../libs/contracts/backend';
 import type { UnitOfWork } from '../../../../../libs/platform/database/unit-of-work';
 import { ApplicationRuleError } from '../application/rules/application-rule.error';
-import type { CvRepository } from './cv.repository';
+import type { CvListItem, CvRepository } from './cv.repository';
 
 export const MAX_CV_BYTES = 10_485_760;
 export interface QuarantineStore {
@@ -28,7 +30,7 @@ export class CvInputError extends Error {
   }
 }
 
-function safeName(name: string): string {
+export function normalizePdfFilename(name: string): string {
   const cleaned = [...name]
     .filter(
       (char) =>
@@ -37,10 +39,16 @@ function safeName(name: string): string {
     .join('')
     .trim()
     .normalize('NFC');
-  if (!cleaned || cleaned.length > 255 || !/\.pdf$/i.test(cleaned))
+  // BR18: count Unicode code points after NFC normalization rather than UTF-16 code units.
+  if (!cleaned || [...cleaned].length > 255 || !/\.pdf$/i.test(cleaned))
     throw new CvInputError('UNSUPPORTED_MEDIA_TYPE', 'A PDF filename is required');
   return cleaned;
 }
+
+export function normalizeMimeType(mimeType: string): string {
+  return mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
+}
+
 async function readBounded(chunks: AsyncIterable<Uint8Array>): Promise<Uint8Array> {
   const parts: Uint8Array[] = [];
   let size = 0;
@@ -52,12 +60,23 @@ async function readBounded(chunks: AsyncIterable<Uint8Array>): Promise<Uint8Arra
   if (size === 0) throw new CvInputError('UNSUPPORTED_MEDIA_TYPE', 'Empty CV');
   return Buffer.concat(parts);
 }
-function pdfSignature(bytes: Uint8Array): boolean {
+
+export function hasPdfSignature(bytes: Uint8Array): boolean {
   return bytes.byteLength >= 5 && Buffer.from(bytes.subarray(0, 5)).toString('ascii') === '%PDF-';
+}
+
+function readErrorCode(err: unknown): string | undefined {
+  if (typeof err === 'object' && err !== null && 'code' in err) {
+    const code = (err as { code?: unknown }).code;
+    if (typeof code === 'string') return code;
+  }
+  return undefined;
 }
 
 /** Storage IO happens outside DB transactions; orphan objects are reconciled by attempt ID. */
 export class CvWarehouseService {
+  private readonly logger = new Logger(CvWarehouseService.name);
+
   constructor(
     private readonly unitOfWork: UnitOfWork,
     private readonly identity: IdentityCandidatePort,
@@ -67,8 +86,22 @@ export class CvWarehouseService {
     private readonly outbox: OutboxPort,
   ) {}
 
+  async list(actor: Actor): Promise<CvListItem[]> {
+    return this.unitOfWork.run(async (tx) => {
+      const candidate = await this.identity.assertActiveCandidate(actor, tx);
+      return this.repository.listByCandidate(candidate.userId, tx);
+    });
+  }
+
+  async assertOwned(actor: Actor, cvId: string) {
+    return this.unitOfWork.run(async (tx) => {
+      const candidate = await this.identity.assertActiveCandidate(actor, tx);
+      return this.repository.getOwned(candidate.userId, cvId, tx);
+    });
+  }
+
   async initiate(actor: Actor, originalName: string) {
-    const name = safeName(originalName);
+    const name = normalizePdfFilename(originalName);
     const cvId = randomUUID();
     const attemptId = randomUUID();
     return this.unitOfWork.run(async (tx) => {
@@ -86,12 +119,9 @@ export class CvWarehouseService {
     mimeType: string,
     chunks: AsyncIterable<Uint8Array>,
   ) {
-    if (mimeType.toLowerCase() !== 'application/pdf')
+    if (normalizeMimeType(mimeType) !== 'application/pdf')
       throw new CvInputError('UNSUPPORTED_MEDIA_TYPE', 'PDF MIME type required');
-    const bytes = await readBounded(chunks);
-    if (!pdfSignature(bytes))
-      throw new CvInputError('UNSUPPORTED_MEDIA_TYPE', 'PDF signature required');
-    const checksum = createHash('sha256').update(bytes).digest('hex');
+    // CR-DEF-03: verify ownership and active PENDING_UPLOAD attempt BEFORE buffering up to 10 MiB.
     const cv = await this.unitOfWork.run(async (tx) => {
       const candidate = await this.identity.assertActiveCandidate(actor, tx);
       const row = await this.repository.getOwned(candidate.userId, cvId, tx);
@@ -103,6 +133,10 @@ export class CvWarehouseService {
         throw new ApplicationRuleError('STATE_CONFLICT', 'Upload attempt is no longer active');
       return row;
     });
+    const bytes = await readBounded(chunks);
+    if (!hasPdfSignature(bytes))
+      throw new CvInputError('UNSUPPORTED_MEDIA_TYPE', 'PDF signature required');
+    const checksum = createHash('sha256').update(bytes).digest('hex');
     const object = await this.store.putNew(cv.objectKey, bytes);
     // A lost finalize leaves a quarantined orphan; reconciliation deletes it by object key/version.
     await this.unitOfWork.run(async (tx) => {
@@ -153,8 +187,13 @@ export class CvWarehouseService {
         outcome = result === 'CLEAN' ? 'READY' : 'REJECTED';
         reason = result === 'CLEAN' ? null : result;
       }
-    } catch {
-      // Technical failure is retried from quarantine; never label it malware.
+    } catch (err: unknown) {
+      // CR-DEF-09: emit structured warning without CV bytes, URLs, or PII; keep quarantined.
+      const errorName = err instanceof Error ? err.name : 'UnknownError';
+      const errorCode = readErrorCode(err);
+      this.logger.warn(
+        JSON.stringify({ event: 'cv.scan.technical_failure', cvId, errorName, errorCode }),
+      );
     }
     const finished = await this.unitOfWork.run((tx) =>
       this.repository.finishScan(cvId, token, outcome, reason, tx),
@@ -168,7 +207,35 @@ export class CvWarehouseService {
       await this.repository.requireReady(candidate.userId, cvId, tx);
       return this.repository.getOwned(candidate.userId, cvId, tx);
     });
-    return this.store.signedDownload(cv.objectKey, cv.storageVersionId!, 300);
+    // CR-DEF-03: explicit null guard instead of non-null assertion.
+    if (!cv.storageVersionId) {
+      throw new ApplicationRuleError('STATE_CONFLICT', 'CV file is not available');
+    }
+    return this.store.signedDownload(cv.objectKey, cv.storageVersionId, 300);
+  }
+
+  async downloadForRecruiter(
+    actor: Actor,
+    cvId: string,
+    companyId: string,
+    companyAccess: CompanyAccessPort,
+  ): Promise<string> {
+    const cv = await this.unitOfWork.run(async (tx) => {
+      const grant = await companyAccess.assertRecruiter(actor, companyId, tx);
+      if (grant.companyId !== companyId) {
+        throw new ApplicationRuleError('RESOURCE_NOT_FOUND', 'CV not found');
+      }
+      const linked = await this.repository.isLinkedToCompany(cvId, companyId, tx);
+      if (!linked) {
+        throw new ApplicationRuleError('RESOURCE_NOT_FOUND', 'CV not found');
+      }
+      const info = await this.repository.findForDownload(cvId, tx);
+      if (!info || info.status !== 'READY' || !info.storageVersionId) {
+        throw new ApplicationRuleError('STATE_CONFLICT', 'CV file is not available');
+      }
+      return { objectKey: info.objectKey, storageVersionId: info.storageVersionId };
+    });
+    return this.store.signedDownload(cv.objectKey, cv.storageVersionId, 300);
   }
 
   async requestDelete(actor: Actor, cvId: string): Promise<void> {
