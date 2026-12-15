@@ -6,13 +6,16 @@ import { ValidationError } from '../../../../../../libs/platform/errors/domain.e
 
 describe('Identity Rules (Phase 3)', () => {
   describe('PasswordRules', () => {
-    it('accepts passwords with >= 10 characters and <= 72 bytes', () => {
+    it('accepts passwords with >= 8 code points and <= 72 bytes', () => {
+      expect(() => PasswordRules.validate('12345678')).not.toThrow();
+      expect(() => PasswordRules.validate('😀'.repeat(8))).not.toThrow();
       expect(() => PasswordRules.validate('1234567890')).not.toThrow();
       expect(() => PasswordRules.validate('P@ssword12345!')).not.toThrow();
     });
 
-    it('rejects passwords with < 10 characters', () => {
-      expect(() => PasswordRules.validate('123456789')).toThrow(ValidationError);
+    it('rejects passwords with fewer than 8 code points', () => {
+      expect(() => PasswordRules.validate('1234567')).toThrow(ValidationError);
+      expect(() => PasswordRules.validate('😀'.repeat(7))).toThrow(ValidationError);
       expect(() => PasswordRules.validate('')).toThrow(ValidationError);
     });
 
@@ -27,7 +30,7 @@ describe('Identity Rules (Phase 3)', () => {
       expect(() => PasswordRules.validate(multiByteTooLong)).toThrow(ValidationError);
     });
 
-    it('accepts multibyte passwords under 72 bytes with >= 10 characters', () => {
+    it('accepts multibyte passwords under 72 bytes with >= 8 characters', () => {
       // 'TiếngViệt123' has 12 code points, 15 bytes UTF-8
       expect(() => PasswordRules.validate('TiếngViệt123')).not.toThrow();
     });

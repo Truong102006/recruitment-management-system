@@ -58,6 +58,7 @@ const mockMembers: CompanyMemberDto[] = [
 describe('CompanyMembersPage (UI16)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(companiesApi.getCompany).mockResolvedValue(mockCompany);
     vi.spyOn(CompanyContextModule, 'useCompanyContext').mockReturnValue({
       currentCompanyId: mockCompany.id,
       currentCompany: mockCompany,

@@ -34,6 +34,10 @@
 
 ## Tổng quan hiện tại
 
+**15/12/2026 00:28 (Asia/Saigon) — MODULE-A-CONTINUE: IN_PROGRESS** — Tô Quang Trường / Codex tiếp tục hoàn thiện UC01, UC04, UC05, UC10, UC11 và kiểm thử trên `feat/module-a`; chưa gộp main.
+
+**14/12/2026 23:42 (Asia/Saigon) — MODULE-A-QA: IN_PROGRESS** — Tô Quang Trường / Codex triển khai và kiểm thử UC01, UC04, UC05, UC10, UC11 cùng i18n, Blog, Tools trên nhánh `feat/module-a`; chưa gộp main. Đang chuẩn bị môi trường local và bằng chứng, chưa nghiệm thu chức năng.
+
 **26/10/2026 09:08 (Asia/Saigon) — SHIP-INTEGRATION-20261026: DONE (phạm vi tích hợp Git)** — PR [#13](https://github.com/Truong102006/recruitment-management-system/pull/13) đã qua backend/quality-gate của cả push và PR, squash merge vào `main` tại `2c4f72d`. Local đạt 413 unit, 135 integration, 25 contract và 241 FE test; các UC tổng thể giữ trạng thái nghiệm thu theo bảng bên dưới.
 
 **26/10/2026 07:55 (Asia/Saigon) — TALENTO-TABS-STYLE-FIX-01: DONE (Làm lại khung bọc các tab trạng thái tin tuyển dụng: Xóa bỏ khung bọc màu xám vuông)** — Antigravity đã hoàn thành theo yêu cầu người dùng: (1) Xóa bỏ triệt để khung bọc màu xám vuông vức của cụm tab lọc trạng thái tin tuyển dụng ("Tất cả", "Bản nháp", "Đang công bố", "Đã đóng") tại `apps/web/src/features/jobs/recruiter/pages/recruiter-jobs-list-page.tsx`; (2) Thiết kế lại thanh tab hiện đại, trong suốt (`background: transparent`), không viền xám (`border: none`); (3) Nút tab active sử dụng nền highlight mềm mại (`var(--over-bg)`), chữ xanh dương (`var(--blue)`), bo góc 8px; các tab còn lại chữ màu xám thanh lịch (`var(--muted)`) kèm hover hiệu ứng nhẹ (`var(--soft2)`); (4) Thêm định nghĩa chuẩn `.tabs` và `.tabs button` vào `global.css` đồng bộ cho toàn bộ hệ thống; (5) 5/5 tests `recruiter-jobs-list-page.test.tsx` PASS 100%, `npm run typecheck` đạt 100%, `npm run lint` đạt 0 error/0 warning, `npm run build --workspace @rms/web` đạt 100%.
@@ -203,6 +207,8 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ### Phối hợp hiện hành sau đối chiếu source 25/10/2026
 
+- MODULE-A-QA: Tô Quang Trường / Codex đang rà soát FE–BE, CR-DEF-07/08/10 và test Lab trên `feat/module-a`. PostgreSQL QA riêng ở 55433, mock tắt. SRS COS/Lab yêu cầu password tối thiểu 8 ký tự còn đặc tả dự án/source yêu cầu 10: chờ nhóm thống nhất. Tìm kiếm admin lọc các trang ở FE, cần đánh giá hiệu năng và hợp đồng server khi dữ liệu lớn. Tiếp theo kiểm thử local và ghi bằng chứng.
+
 - Công việc tích hợp 26/10: SHIP-INTEGRATION-20261026 DONE cho Git; PR #13 qua backend/quality-gate push và PR, squash merge `main` `2c4f72d`. Không có blocker tích hợp. E2E/provider và nghiệm thu UC toàn hệ thống vẫn mở; bước tiếp theo là chủ sở hữu từng UC kiểm chứng liên thông và cập nhật sổ theo bằng chứng mới.
 - Công việc cloud 26/10: CLOUD-ROLE-ACCOUNTS-01 và CLOUD-PROFILE-REPAIR-01 DONE đúng phạm vi; cloud đủ 6 migration, 8 profile và API/browser profile đã kiểm thật. Migration backfill/test/tài liệu đã vào Git qua PR #13. Có schema không thay nghiệm thu toàn BE2/BE3; các nhóm tiếp tục hoàn thiện API/provider còn thiếu.
 - Công việc QA auth hiện tại: QA-AUTH-ROLES-01 DONE cho source/fixture local; sửa BE3 binding và GET `/api/companies`, public DTO/OpenAPI/đặc tả/contract đã vào main qua PR #13. 7 tài khoản và test/browser có bằng chứng trên lượt QA local; cần nghiệm thu provider riêng.
@@ -221,6 +227,36 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-15 00:28 (Asia/Saigon) — Phân hệ A — Tiếp tục hoàn thiện chức năng
+
+- Mã báo cáo: 20261215-0028-A-tiep-tuc-module-a
+- Người thực hiện / AI hỗ trợ: Tô Quang Trường / Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC01, UC04, UC05, UC10, UC11; BB-A01–A14, CR-DEF-07/08/10, JUnit và Playwright.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `feat/module-a`, dựa trên `a4be985`; chưa commit, chưa PR, chưa gộp main.
+- Đã hoàn thành: Tiếp nhận yêu cầu tiếp tục, kiểm tra trạng thái source và runtime QA hiện có. Bổ sung UI/API client tạo doanh nghiệp; tìm kiếm admin lọc toàn bộ các trang API hiện có ở FE để không gửi `q` mà endpoint không hỗ trợ. Browser xác minh tạo company PENDING, chuẩn hóa tax code và tìm kiếm admin với API thật. Sửa màn hình thành viên lấy version công ty mới trước mutation. Theo xác nhận người dùng đã sửa BE/FE/JUnit theo SRS COS: password tối thiểu 8 code point, tax code 1–50; test biên và browser đạt. Sửa returnTo mã hóa sai và đếm code point tên. Sửa adapter audit ánh xạ reason, suy ra loại từ action của bản ghi RESOURCE và lọc dữ liệu thật. Browser kiểm tin fixture bị ẩn khi đình chỉ company, thu hồi phiên user bị khóa và bảo vệ ADMIN cuối.
+- File / bằng chứng: `progress/README.md`, `apps/api/src/modules/{identity,company,job}/`, `apps/web/src/features/{auth,companies,admin}/`, `tests/junit/` (các file được giao), `tests/e2e/module-a.spec.ts` và báo cáo Phân hệ A trên working tree.
+- Kiểm tra đã chạy: API 3000, FE 5173, PostgreSQL QA 55433; Playwright module A 8/8 sau thay policy, gồm biên password, lỗi mock, audit DB/UI, ẩn tin khi đình chỉ, thu hồi phiên và bảo vệ ADMIN cuối; reset dùng token từ outbox QA. `auth-roles.spec.ts` desktop 9/9 trước thay policy. Lượt E2E audit UI đầu lỗi locator trùng nhiều bản ghi, sửa locator theo ID và chạy lại đạt. Lint/build đạt, Vitest auth/company/admin 39/39 và test audit 9/9 đạt; Jest identity/company/job 228/228 sau sửa fixture deadline; JUnit live 35/35. Kiểm Mailpit: mail mẫu gửi được nhưng không chứa link verify/reset.
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại kiểm thử trong lượt tiếp tục; coverage chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Đang điều chỉnh validation password 8 ký tự và tax code 1–50 ký tự theo SRS COS sau xác nhận của người dùng; cần cập nhật `Docs/project-specification.md` nhưng file này nằm ngoài danh sách file người dùng cho phép sửa. Tìm kiếm admin tải các trang về FE khi có từ khóa, cần đánh giá hiệu năng khi dữ liệu lớn.
+- Phần còn thiếu / blocker: Còn nghiệm thu thủ công và các luồng chưa kiểm. `Docs/project-specification.md` còn ghi password tối thiểu 10 và quy tắc tax cũ; worker email đã kiểm trên Mailpit nhưng mẫu mail không chứa link verify/reset. Người dùng yêu cầu giữ nguyên phạm vi file ban đầu cho cả hai, do đó cần thành viên có quyền sửa đặc tả và worker phối hợp trước nghiệm thu đầy đủ.
+- Bước tiếp theo: Hoàn thiện các chức năng trong phạm vi file được phép, chạy kiểm thử với API và DB thật, cập nhật bằng chứng.
+
+### 2026-12-14 23:42 (Asia/Saigon) — Phân hệ A — Bắt đầu rà soát và kiểm thử
+
+- Mã báo cáo: 20261214-2342-A-module-a-qa
+- Người thực hiện / AI hỗ trợ: Tô Quang Trường / Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC01, UC04, UC05, UC10, UC11; BB-A01–A14, Function1/2, E2E-A01–A04, CR-DEF-07/08/10, i18n/Blog/Tools.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `feat/module-a`, dựa trên `a4be985`; chưa commit, chưa PR, chưa gộp main.
+- Đã hoàn thành: Đọc và trích xuất tài liệu yêu cầu, xác định phạm vi và tạo nhánh; đã sinh Prisma client, tắt mock trong env local, áp 6 migration và seed vào PostgreSQL QA riêng. CR-DEF-08: gom kiểm tra text và đặt tên giới hạn. Tạo mô hình Java, 20 ca Lab 2, 4 HTTP test và 4 kịch bản Playwright; mô hình Java độc lập, không thay test code TypeScript. Sửa FE lương thỏa thuận gửi currency, duyệt công ty thiếu reason, đình chỉ thiếu status, khôi phục thiếu status/reason và mở tin lương 0 bị nhận nhầm thỏa thuận. E2E đạt 4/4 với tương tác Blog/Tools; bổ sung file kết quả riêng. SRS COS/Lab yêu cầu password tối thiểu 8 ký tự trong khi đặc tả dự án/source yêu cầu 10.
+- File / bằng chứng: `progress/README.md`, `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_A_ToQuangTruong/result_template.md`, `apps/api/src/modules/job/rules/publication.rules.ts`, `apps/web/src/features/jobs/recruiter/pages/job-form-page{,.test}.tsx`, `apps/web/src/features/admin/pages/admin-companies-page{,.test}.tsx`, `apps/web/src/features/admin/api/admin.api{,.test}.ts`, `tests/junit/src/{main,test}/java/com/rms/rules/{JobPublicationRules,AuthRules}*.java`, `tests/junit/src/test/java/com/rms/api/ModuleAApiTest.java`, `tests/e2e/module-a.spec.ts`; cấu hình env local bị Git bỏ qua.
+- Kiểm tra đã chạy: `git pull --ff-only origin main`, `npm run db:generate`, `prisma migrate deploy` và seed DB QA riêng 55433 thành công. `npm run build`, `npm run lint`, `npm run typecheck` đạt; Jest 44/44, Vitest 92/92 trước sửa FE và 17/17 liên quan sau sửa; Maven offline 30/30 (API chưa chạy), Maven live 34/34 gồm 4 HTTP test; Playwright 4/4 gồm khôi phục công ty. Bằng chứng `tests/junit/target/surefire-reports/`, `reports/frontend/junit.xml`, `reports/e2e/html/index.html`.
+- Kiểm tra chưa chạy / coverage: Chưa chạy thủ công 14 ca black-box; coverage chưa đo cho đợt này. Các ca browser tự động không thay nghiệm thu thủ công.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Chưa phát sinh.
+- Phần còn thiếu / blocker: Còn black-box thủ công, tìm kiếm admin gửi `q` không được API chấp nhận, phạm vi đầy đủ CR-DEF-07/10 và xác minh chênh lệch password 8/10 ký tự. Không thay contract hoặc policy ngoài phạm vi cho phép.
+- Bước tiếp theo: Thống nhất hợp đồng tìm kiếm và password với nhóm; chạy 14 ca manual và bổ sung bằng chứng, hoàn thiện các phần CR-DEF còn lại trước PR.
 
 ### 2026-10-26 09:08 (Asia/Saigon) — Codex — PR #13 đã merge main
 

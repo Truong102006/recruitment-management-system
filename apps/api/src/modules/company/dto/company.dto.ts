@@ -32,7 +32,7 @@ export class CreateCompanyDto implements CreateCompanyRequest {
   @NormalizeText()
   @IsString()
   @IsNotEmpty()
-  @CodePointLength(8, 50)
+  @CodePointLength(1, 50)
   taxCode!: string;
 
   @NormalizeText()

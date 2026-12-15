@@ -70,10 +70,11 @@ export const CompanyMembersPage: React.FC = () => {
     setSuccessMessage(null);
 
     try {
+      const latestCompany = await companiesApi.getCompany(currentCompanyId);
       await companiesApi.updateCompanyMember(currentCompanyId, member.userId, {
         active: !member.active,
         version: member.version,
-        companyVersion: currentCompany.version,
+        companyVersion: latestCompany.version,
       });
       setSuccessMessage(
         `Đã ${member.active ? 'vô hiệu hóa' : 'kích hoạt'} thành viên ${member.fullName || member.email} thành công!`,
@@ -131,10 +132,11 @@ export const CompanyMembersPage: React.FC = () => {
     setTransferError(null);
 
     try {
+      const latestCompany = await companiesApi.getCompany(currentCompanyId);
       await companiesApi.transferOwner(currentCompanyId, {
         targetUserId: transferTarget.userId,
         targetMemberVersion: transferTarget.version,
-        companyVersion: currentCompany.version,
+        companyVersion: latestCompany.version,
       });
       setTransferTarget(null);
       setSuccessMessage(
