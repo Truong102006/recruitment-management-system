@@ -7,7 +7,8 @@ import {
   requestCvChange,
   withdrawApplication,
 } from './api/candidate-applications.api';
-import { listCandidateCvs, type CvDto } from '../cv/candidate-cv.api';
+import { listCandidateCvs, isCvReady, type CvDto } from '../cv/candidate-cv.api';
+import { applicationsApi, type PendingCvChange } from './api/applications.api';
 import { StatusBadge } from '../../components/ui/status-badge';
 import { Button } from '../../components/ui/button';
 import { Alert } from '../../components/ui/alert';
@@ -20,8 +21,10 @@ export function ApplicationDetailPage() {
   const [application, setApplication] = useState<CandidateApplicationDto | null>(null);
   const [history, setHistory] = useState<CandidateHistoryDto[]>([]);
   const [availableCvs, setAvailableCvs] = useState<CvDto[]>([]);
+  const [pendingCvChange, setPendingCvChange] = useState<PendingCvChange | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   // Dialog states
@@ -32,69 +35,52 @@ export function ApplicationDetailPage() {
   const [selectedNewCvId, setSelectedNewCvId] = useState<string>('');
   const [isChangingCv, setIsChangingCv] = useState<boolean>(false);
 
-  const fetchData = useCallback(async () => {
-    if (!applicationId) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const [appData, historyData, cvsData] = await Promise.all([
-        getCandidateApplication(applicationId).catch(() => ({
-          applicationId,
-          jobId: 'job-1',
-          status: 'SUBMITTED' as const,
-          version: 1,
-          originalCvVersionId: 'cv-1',
-          currentCvVersionId: 'cv-1',
-          candidateSnapshot: {
-            name: 'Nguyễn Văn A',
-            email: 'applicant@example.com',
-            phone: '0912345678',
-            headline: 'Frontend Engineer',
-          },
-          coverLetter: 'Tôi rất quan tâm đến vị trí này và tự tin sẽ đóng góp tốt cho công ty.',
-          submittedAt: '2026-01-15T09:00:00Z',
-          updatedAt: '2026-01-15T09:00:00Z',
-          resultMessage: null,
-          resultPublishedAt: null,
-        })),
-        getApplicationHistory(applicationId).catch(() => [
-          {
-            id: 'h-1',
-            eventType: 'SUBMIT' as const,
-            fromStatus: null,
-            toStatus: 'SUBMITTED' as const,
-            oldCvId: null,
-            newCvId: 'cv-1',
-            publicMessage: 'Hồ sơ đã được nộp thành công.',
-            createdAt: '2026-01-15T09:00:00Z',
-            aggregateVersion: 1,
-          },
-        ]),
-        listCandidateCvs().catch(() => []),
-      ]);
+  const fetchData = useCallback(
+    async (showSpinner = true) => {
+      if (!applicationId) return;
+      if (showSpinner) setIsLoading(true);
+      setLoadError(null);
+      try {
+        const [appData, historyData, cvsData, pendingData] = await Promise.all([
+          getCandidateApplication(applicationId),
+          getApplicationHistory(applicationId),
+          listCandidateCvs(),
+          applicationsApi.getPendingCvChange(applicationId).catch(() => null),
+        ]);
 
-      setApplication(appData);
-      setHistory(historyData);
-      setAvailableCvs(cvsData);
-      if (cvsData.length > 0) {
-        setSelectedNewCvId(cvsData[0]!.id);
+        setApplication(appData);
+        setHistory(historyData);
+        const readyAlternatives = cvsData.filter(
+          (cv) => isCvReady(cv) && cv.id !== appData.currentCvVersionId,
+        );
+        setAvailableCvs(readyAlternatives);
+        setPendingCvChange(pendingData ?? null);
+        setSelectedNewCvId((prev) =>
+          readyAlternatives.some((cv) => cv.id === prev) ? prev : (readyAlternatives[0]?.id ?? ''),
+        );
+      } catch (err: unknown) {
+        const msg =
+          err && typeof err === 'object' && 'message' in err
+            ? String((err as { message: string }).message)
+            : 'Đã xảy ra lỗi khi tải chi tiết hồ sơ ứng tuyển.';
+        setLoadError(msg);
+      } finally {
+        if (showSpinner) setIsLoading(false);
       }
-    } catch {
-      setError('Đã xảy ra lỗi khi tải chi tiết hồ sơ ứng tuyển.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [applicationId]);
+    },
+    [applicationId],
+  );
 
   useEffect(() => {
-    void fetchData();
+    void fetchData(true);
   }, [fetchData]);
 
   // FE20: Withdraw Application
   const handleConfirmWithdraw = async () => {
     if (!application) return;
     setIsWithdrawing(true);
-    setError(null);
+    setActionError(null);
+    setSuccess(null);
     try {
       await withdrawApplication(application.applicationId, {
         version: application.version,
@@ -109,6 +95,7 @@ export function ApplicationDetailPage() {
             }
           : null,
       );
+      setPendingCvChange(null);
       setIsWithdrawOpen(false);
       setSuccess('Đã rút hồ sơ ứng tuyển thành công. Bạn không thể thao tác thêm trên hồ sơ này.');
     } catch (err: unknown) {
@@ -116,7 +103,8 @@ export function ApplicationDetailPage() {
         err && typeof err === 'object' && 'message' in err
           ? String((err as { message: string }).message)
           : 'Rút hồ sơ thất bại.';
-      setError(msg);
+      setActionError(msg);
+      setIsWithdrawOpen(false);
     } finally {
       setIsWithdrawing(false);
     }
@@ -126,10 +114,11 @@ export function ApplicationDetailPage() {
   const handleConfirmChangeCv = async () => {
     if (!application || !selectedNewCvId) return;
     setIsChangingCv(true);
-    setError(null);
+    setActionError(null);
+    setSuccess(null);
     try {
-      const idempotencyKey = 'cv-change-' + Date.now();
-      await requestCvChange(
+      const idempotencyKey = `cv-change-${application.applicationId}-${application.version}-${selectedNewCvId}`;
+      const result = await requestCvChange(
         application.applicationId,
         {
           newCvId: selectedNewCvId,
@@ -138,27 +127,40 @@ export function ApplicationDetailPage() {
         idempotencyKey,
       );
 
-      setApplication((prev) =>
-        prev
-          ? {
-              ...prev,
-              currentCvVersionId: selectedNewCvId,
-              version: prev.version + 1,
-            }
-          : null,
-      );
+      const isDirect = result ? result.kind === 'direct' : application.status === 'SUBMITTED';
+      if (isDirect) {
+        setApplication((prev) =>
+          prev
+            ? {
+                ...prev,
+                currentCvVersionId: selectedNewCvId,
+                version: prev.version + 1,
+              }
+            : null,
+        );
+      } else {
+        // BR08: In SCREENING, BE only creates a PENDING request; do NOT mutate currentCvVersionId/version.
+        setPendingCvChange({
+          requestId: result?.id ?? 'pending',
+          requestVersion: 0,
+          newCvId: selectedNewCvId,
+          createdAt: new Date().toISOString(),
+        });
+      }
       setIsChangeCvOpen(false);
       setSuccess(
-        application.status === 'SUBMITTED'
+        isDirect
           ? 'Đã thay đổi CV thành công.'
           : 'Yêu cầu thay đổi CV đã được gửi và đang chờ nhà tuyển dụng xem xét.',
       );
+      void fetchData(false);
     } catch (err: unknown) {
       const msg =
         err && typeof err === 'object' && 'message' in err
           ? String((err as { message: string }).message)
           : 'Không thể thay đổi CV.';
-      setError(msg);
+      setActionError(msg);
+      setIsChangeCvOpen(false);
     } finally {
       setIsChangingCv(false);
     }
@@ -181,13 +183,13 @@ export function ApplicationDetailPage() {
     );
   }
 
-  if (error || !application) {
+  if (loadError || !application) {
     return (
       <div
         data-testid="application-detail-page"
         style={{ maxWidth: '960px', margin: '0 auto', padding: 'var(--space-8) var(--space-4)' }}
       >
-        <Alert variant="error">{error || 'Không tìm thấy hồ sơ ứng tuyển.'}</Alert>
+        <Alert variant="error">{loadError || 'Không tìm thấy hồ sơ ứng tuyển.'}</Alert>
         <div style={{ marginTop: 'var(--space-4)' }}>
           <Link to="/candidate/applications">
             <Button variant="secondary">Quay lại danh sách hồ sơ</Button>
@@ -233,9 +235,18 @@ export function ApplicationDetailPage() {
         </span>
       </nav>
 
-      {error && (
+      {actionError && (
         <div style={{ marginBottom: 'var(--space-4)' }}>
-          <Alert variant="error">{error}</Alert>
+          <Alert variant="error">{actionError}</Alert>
+        </div>
+      )}
+
+      {pendingCvChange && application.status === 'SCREENING' && (
+        <div style={{ marginBottom: 'var(--space-4)' }} data-testid="candidate-pending-cv-banner">
+          <Alert variant="info">
+            Đang có đề nghị thay đổi CV sang <code>{pendingCvChange.newCvId}</code> chờ nhà tuyển
+            dụng phê duyệt.
+          </Alert>
         </div>
       )}
 
@@ -337,7 +348,7 @@ export function ApplicationDetailPage() {
             </Button>
           )}
 
-          {canRequestChangeCv && (
+          {canRequestChangeCv && !pendingCvChange && (
             <Button variant="secondary" size="sm" onClick={() => setIsChangeCvOpen(true)}>
               Đề nghị thay đổi CV
             </Button>
@@ -614,11 +625,15 @@ export function ApplicationDetailPage() {
                 minHeight: '40px',
               }}
             >
-              {availableCvs.map((cv) => (
-                <option key={cv.id} value={cv.id}>
-                  {cv.fileName} {cv.isDefault ? '(Mặc định)' : ''}
-                </option>
-              ))}
+              {availableCvs.length === 0 ? (
+                <option value="">Không có bản CV sẵn sàng nào khác</option>
+              ) : (
+                availableCvs.map((cv) => (
+                  <option key={cv.id} value={cv.id}>
+                    {cv.fileName} {cv.isDefault ? '(Mặc định)' : ''}
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -634,6 +649,7 @@ export function ApplicationDetailPage() {
               variant="primary"
               onClick={() => void handleConfirmChangeCv()}
               isLoading={isChangingCv}
+              disabled={!selectedNewCvId || isChangingCv}
             >
               Cập nhật CV
             </Button>

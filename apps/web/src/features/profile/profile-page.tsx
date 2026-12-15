@@ -32,23 +32,8 @@ export function ProfilePage() {
     setGeneralError(null);
     try {
       const [profileData, skillsData] = await Promise.all([
-        getCandidateProfile().catch(() => ({
-          name: 'Nguyễn Văn A',
-          email: 'applicant@example.com',
-          phone: '0912345678',
-          headline: 'Senior Frontend Developer',
-          summary: 'Kỹ sư phần mềm chuyên về React và TypeScript với hơn 5 năm kinh nghiệm.',
-          location: 'TP. Hồ Chí Minh',
-          skillIds: ['s1', 's2'],
-          version: 1,
-        })),
-        getActiveSkills().catch(() => [
-          { id: 's1', name: 'React', category: 'Frontend', active: true },
-          { id: 's2', name: 'TypeScript', category: 'Language', active: true },
-          { id: 's3', name: 'Node.js', category: 'Backend', active: true },
-          { id: 's4', name: 'NestJS', category: 'Backend', active: true },
-          { id: 's5', name: 'PostgreSQL', category: 'Database', active: true },
-        ]),
+        getCandidateProfile(),
+        getActiveSkills(),
       ]);
 
       setProfile(profileData);

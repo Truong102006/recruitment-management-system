@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCompanyContext } from '../../companies/context/company-context';
-import { applicationsApi } from '../api/applications.api';
+import { applicationsApi, type RecruiterApplicationItem } from '../api/applications.api';
 import { recruiterJobsApi } from '../../jobs/recruiter/api/recruiter-jobs.api';
 import { DataTable, type ColumnDef } from '../../../components/data-table/data-table';
 import { StatusBadge } from '../../../components/ui/status-badge';
 import { ApiException } from '../../../lib/http/api-client';
 import { burst } from '../../../lib/talento-effects';
 import type { ApplicationStatus, JobSummaryDto } from '@rms/contracts/public';
-import type { DevApplicationItem } from '../../../lib/mocks/dev-mock-store';
 
 const STATUS_OPTIONS: { value: 'ALL' | ApplicationStatus; label: string }[] = [
   { value: 'ALL', label: 'Tất cả trạng thái' },
@@ -26,7 +25,7 @@ export const RecruiterApplicationsListPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentCompanyId } = useCompanyContext();
 
-  const [applications, setApplications] = useState<DevApplicationItem[]>([]);
+  const [applications, setApplications] = useState<RecruiterApplicationItem[]>([]);
   const [jobs, setJobs] = useState<JobSummaryDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +90,9 @@ export const RecruiterApplicationsListPage: React.FC = () => {
     }
   };
 
-  const columns = useMemo<ColumnDef<DevApplicationItem>[]>(
+  const jobTitleById = useMemo(() => new Map(jobs.map((job) => [job.id, job.title])), [jobs]);
+
+  const columns = useMemo<ColumnDef<RecruiterApplicationItem>[]>(
     () => [
       {
         key: 'candidate',
@@ -124,7 +125,9 @@ export const RecruiterApplicationsListPage: React.FC = () => {
         key: 'job',
         header: 'Vị trí ứng tuyển',
         render: (row) => (
-          <span style={{ fontWeight: 500 }}>{row.jobTitle || 'Vị trí công việc'}</span>
+          <span style={{ fontWeight: 500 }}>
+            {row.jobTitle || jobTitleById.get(row.jobId) || 'Vị trí công việc'}
+          </span>
         ),
       },
       {
@@ -198,7 +201,7 @@ export const RecruiterApplicationsListPage: React.FC = () => {
         ),
       },
     ],
-    [navigate],
+    [jobTitleById, navigate],
   );
 
   if (!currentCompanyId) {
@@ -220,7 +223,12 @@ export const RecruiterApplicationsListPage: React.FC = () => {
     { id: 'SUBMITTED', name: 'Ứng tuyển', color: 'var(--cyan)' },
     { id: 'SCREENING', name: 'Sàng lọc', color: 'var(--blue)' },
     { id: 'SHORTLISTED', name: 'Danh sách ngắn', color: '#8b5cf6' },
-    { id: 'INTERVIEWS', name: 'Phỏng vấn', color: 'var(--amber)', statuses: ['INTERVIEW_SCHEDULED', 'INTERVIEWED'] },
+    {
+      id: 'INTERVIEWS',
+      name: 'Phỏng vấn',
+      color: 'var(--amber)',
+      statuses: ['INTERVIEW_SCHEDULED', 'INTERVIEWED'],
+    },
     { id: 'HIRED', name: 'Trúng tuyển', color: 'var(--green)' },
     { id: 'REJECTED', name: 'Từ chối', color: 'var(--red)', statuses: ['REJECTED', 'WITHDRAWN'] },
   ];
@@ -272,7 +280,8 @@ export const RecruiterApplicationsListPage: React.FC = () => {
             Hồ sơ Ứng viên (UI19)
           </h1>
           <p style={{ color: 'var(--muted)', fontSize: '14px', margin: '4px 0 0' }}>
-            Quản lý toàn bộ hồ sơ ứng tuyển, lọc theo vị trí tuyển dụng và trạng thái xét duyệt (FE30).
+            Quản lý toàn bộ hồ sơ ứng tuyển, lọc theo vị trí tuyển dụng và trạng thái xét duyệt
+            (FE30).
           </p>
         </div>
 
@@ -467,12 +476,17 @@ export const RecruiterApplicationsListPage: React.FC = () => {
                       style={{ cursor: 'pointer' }}
                     >
                       <div className="kc-top">
-                        <span className={`av p${getPalIndex(app.candidateSnapshot.name)}`} style={{ '--s': '32px' } as React.CSSProperties}>
+                        <span
+                          className={`av p${getPalIndex(app.candidateSnapshot.name)}`}
+                          style={{ '--s': '32px' } as React.CSSProperties}
+                        >
                           {getInitials(app.candidateSnapshot.name)}
                         </span>
                         <div>
                           <b>{app.candidateSnapshot.name}</b>
-                          <span className="j">{app.jobTitle || 'Vị trí công việc'}</span>
+                          <span className="j">
+                            {app.jobTitle || jobTitleById.get(app.jobId) || 'Vị trí công việc'}
+                          </span>
                         </div>
                       </div>
                       <div className="kc-meta">

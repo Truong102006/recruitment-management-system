@@ -8,6 +8,12 @@ import type {
   WithdrawApplicationRequest,
 } from '@rms/contracts/public';
 
+export interface CvChangeResult {
+  kind: 'direct' | 'request';
+  id: string;
+  replay: boolean;
+}
+
 export async function listCandidateApplications(
   page: number = 1,
   pageSize: number = 20,
@@ -43,8 +49,8 @@ export async function requestCvChange(
   applicationId: string,
   payload: ChangeCvRequest,
   idempotencyKey?: string,
-): Promise<void> {
-  return apiClient.post<void>(
+): Promise<CvChangeResult | void> {
+  return apiClient.post<CvChangeResult | void>(
     `/api/applications/${encodeURIComponent(applicationId)}/cv-change`,
     payload,
     { idempotencyKey },

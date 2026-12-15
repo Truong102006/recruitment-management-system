@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
 import { Alert } from '../../../components/ui/alert';
 import { apiClient } from '../../../lib/http/api-client';
+import { listCandidateCvs, isCvReady, type CvDto } from '../../cv/candidate-cv.api';
 
 export interface ApplyJobDialogProps {
   isOpen: boolean;
@@ -21,21 +22,54 @@ export function ApplyJobDialog({
   companyName,
   onSuccess,
 }: ApplyJobDialogProps) {
-  const [cvId, setCvId] = useState<string>('cv-default-1');
+  const [readyCvs, setReadyCvs] = useState<CvDto[]>([]);
+  const [isLoadingCvs, setIsLoadingCvs] = useState<boolean>(false);
+  const [cvId, setCvId] = useState<string>('');
   const [coverLetter, setCoverLetter] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
 
-  // FE17: Stable idempotency key for retries
+  // FE17: Stable idempotency key for retries within a single dialog session
   const [idempotencyKey] = useState<string>(() => {
     return 'apply-' + Math.random().toString(36).substring(2, 15) + '-' + Date.now();
   });
 
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setIsLoadingCvs(true);
+    setError(null);
+    void listCandidateCvs()
+      .then((cvs) => {
+        if (cancelled) return;
+        const usable = cvs.filter(isCvReady);
+        setReadyCvs(usable);
+        const preferred = usable.find((c) => c.isDefault) ?? usable[0];
+        setCvId((prev) => (usable.some((c) => c.id === prev) ? prev : (preferred?.id ?? '')));
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const msg =
+          err && typeof err === 'object' && 'message' in err
+            ? String((err as { message: string }).message)
+            : 'Không thể tải danh sách CV sẵn sàng.';
+        setError(msg);
+        setReadyCvs([]);
+        setCvId('');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingCvs(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cvId) {
-      setError('Vui lòng chọn hoặc tải lên một bản CV để ứng tuyển');
+      setError('Vui lòng chọn hoặc tải lên một bản CV sẵn sàng để ứng tuyển.');
       return;
     }
 
@@ -130,7 +164,7 @@ export function ApplyJobDialog({
                 id="apply-cv"
                 value={cvId}
                 onChange={(e) => setCvId(e.target.value)}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isLoadingCvs || readyCvs.length === 0}
                 style={{
                   padding: 'var(--space-2) var(--space-3)',
                   borderRadius: 'var(--radius-md)',
@@ -142,9 +176,30 @@ export function ApplyJobDialog({
                   outline: 'none',
                 }}
               >
-                <option value="cv-default-1">CV Chính - Software Engineer (PDF)</option>
-                <option value="cv-alt-2">CV Tiếng Anh - Fullstack Developer (PDF)</option>
+                {isLoadingCvs ? (
+                  <option value="">Đang tải danh sách CV...</option>
+                ) : readyCvs.length === 0 ? (
+                  <option value="">Chưa có CV PDF sẵn sàng</option>
+                ) : (
+                  readyCvs.map((cv) => (
+                    <option key={cv.id} value={cv.id}>
+                      {cv.fileName} {cv.isDefault ? '(Mặc định)' : ''}
+                    </option>
+                  ))
+                )}
               </select>
+              {!isLoadingCvs && readyCvs.length === 0 && (
+                <p
+                  style={{
+                    fontSize: 'var(--font-size-xs)',
+                    color: 'var(--color-muted)',
+                    margin: 0,
+                  }}
+                >
+                  Bạn cần tải lên ít nhất một bản CV PDF hợp lệ tại{' '}
+                  <a href="/candidate/cvs">Quản lý CV cá nhân</a> trước khi ứng tuyển.
+                </p>
+              )}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
@@ -199,7 +254,12 @@ export function ApplyJobDialog({
               <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
                 Hủy bỏ
               </Button>
-              <Button type="submit" variant="primary" isLoading={isSubmitting}>
+              <Button
+                type="submit"
+                variant="primary"
+                isLoading={isSubmitting}
+                disabled={isLoadingCvs || !cvId || isSubmitting}
+              >
                 Gửi hồ sơ
               </Button>
             </div>
