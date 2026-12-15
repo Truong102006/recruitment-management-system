@@ -100,14 +100,14 @@ Các công việc trên nhánh cá nhân chưa được báo cáo vào đây ch�
 | UC06 | Quản lý CV và thay CV đã nộp | BE2 | IN_PROGRESS | Workflow thay CV đã trên main; FE CV còn dùng localStorage/mock fallback; thiếu API CV, S3/scanner và nghiệm thu lưu/quét thật. |
 | UC07 | Xét duyệt và rút hồ sơ | BE2 | IN_PROGRESS | Review/read/withdraw route và InterviewLifecycle adapter đã có trên main; chưa kiểm HTTP, transaction và quyền liên thông với BE3. |
 | UC08 | Quản lý lịch phỏng vấn | BE3 | IN_PROGRESS | Repository/rules, expire-proposals worker và reconciliation đã vào main PR #12; chưa có interview controller HTTP, chưa nghiệm thu lên lịch/xác nhận/hủy E2E. |
-| UC09 | Công bố kết quả | BE3 | IN_PROGRESS | Outbox/consumer/notification đã vào main PR #12; chưa có API công bố kết quả đầy đủ và chưa kiểm transaction, giao thư, hiển thị FE E2E. |
+| UC09 | Công bố kết quả | BE3 | IN_PROGRESS | feat/module-d: 5 ca HTTP D kiểm gồm preview, HIRED/REJECTED, retry và Candidate DTO. SQL xác nhận mỗi kết quả có 1 OutboxEvent và 1 notification. Chờ điểm gắn UI23 và email kết quả. |
 | UC10 | Quản trị và kiểm duyệt | BE1 | IN_PROGRESS | Main có API/ports; QA local nối ports thật, ma trận ADMIN lock/unlock/audit/revoke và browser guard đạt. Chưa gộp sửa; chưa nghiệm thu revoke phòng thật/provider và toàn luồng moderation. |
 | UC11 | Doanh nghiệp và thành viên | BE1 | IN_PROGRESS | API/FE đã trên main; QA local thêm GET `/api/companies` theo actor và lấy membership thật, phân biệt OWNER/RECRUITER/INTERVIEWER/cross-company đã kiểm. Chưa gộp sửa, chưa nghiệm thu toàn bộ conflict/schedule/provider. |
 | UC12 | Hồ sơ cá nhân | BE2 | IN_PROGRESS | Source GET/PATCH có trên main; cloud 26/10 đã có schema/profile, 33 kiểm API + browser đọc/lưu thật đạt với ports working tree. Kiểm version conflict/CSRF/actor và Outbox đạt; migration backfill/test chưa commit, chưa nghiệm thu toàn bộ phạm vi UC liên nhóm. |
-| UC13 | Đánh giá và hoàn tất phỏng vấn | BE3 | IN_PROGRESS | Schema Evaluation và `EvaluationModule` đã vào main, nhưng module chưa có controller/service; FE evaluation dùng fallback dev. Chưa có luồng hoàn tất thật. |
+| UC13 | Đánh giá và hoàn tất phỏng vấn | BE3 | IN_PROGRESS | feat/module-d: HTTP qua PostgreSQL đạt điểm danh, phiếu, COMPLETED/INTERVIEWED và NO_SHOW; NO_SHOW giải phóng 2 reservation fixture. Chờ điểm gắn UI22 và điểm danh trong màn hình C. |
 | UC14 | Lưu tin quan tâm | BE2 | IN_PROGRESS | GET/PUT/DELETE, DB adapter và Outbox port có trên main; chưa nghiệm thu HTTP/FE liên thông. |
-| UC15 | Thông báo | BE3 | IN_PROGRESS | Notification API, repositories, worker email/retry đã vào main PR #12; chưa kiểm SMTP thật, delivery/retry E2E và FE. |
-| UC16 | Thống kê tuyển dụng | BE3 | IN_PROGRESS | `ReportingModule` trên main hiện rỗng (không controller/service); FE thống kê dùng fallback dev. Audit API là phần khác, chưa thay thế UC16. |
+| UC15 | Thông báo | BE3 | IN_PROGRESS | feat/module-d: HTTP và Playwright đạt giới hạn owner, unreadCount và readAt idempotent; BB-D09 Pass. Trường hợp target lịch sau thu hồi membership và email công bố còn chờ liên phân hệ. |
+| UC16 | Thống kê tuyển dụng | BE3 | IN_PROGRESS | feat/module-d: HTTP, E2E-D04 và BB-D11 đạt đếm distinct và tỷ lệ null. API kiểm Admin và biên 366/367 ngày. Chờ route thống kê Admin. |
 
 ### Frontend
 
@@ -117,6 +117,10 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 | Mã | Phạm vi | Trạng thái source / tích hợp | Bằng chứng / còn thiếu |
 | --- | --- | --- | --- |
+| UI22 | Điểm danh và phiếu đánh giá | IN_PROGRESS trên feat/module-d | API và component D có source; chờ C kết nối trên route phỏng vấn. |
+| UI23 | Xem trước và công bố kết quả | IN_PROGRESS trên feat/module-d | API đã kiểm và Candidate xem kết quả trên UI thật; chờ B kết nối component công bố vào chi tiết hồ sơ. |
+| UI24 | Thông báo | IN_REVIEW trên feat/module-d | BB-D09 và E2E-D03 Pass; HTTP từ chối đọc chéo user. BB-D10 chưa đủ ca target lịch bị thu hồi quyền. |
+| UI25 | Thống kê tuyển dụng | IN_PROGRESS trên feat/module-d | Recruiter BB-D11/E2E-D04 Pass và biên ngày đã kiểm; Admin tổng hợp qua API, chờ route UI. |
 | FE1 | UI01–UI12, UI24, UI29 | DONE (source UI trên main); nghiệm thu IN_PROGRESS | PR #9 `ca4ff6c`, route public/auth/candidate và component tests; CV thật, mail/session, E2E FE–BE còn mở. |
 | FE1-AUTH | UI03–UI06, UI29 | DONE (source UI trên main); nghiệm thu IN_PROGRESS | Form/guard/auth context trên main; cần kiểm browser thật, session và email. |
 | FE2 | UI13–UI23, UI25–UI28 | DONE (source UI trên main); nghiệm thu IN_PROGRESS | Các pha FE2 hiện diện trong lịch sử Git và router; interview/evaluation/statistics còn thiếu BE HTTP, nhiều trang dùng fallback dev. |
@@ -201,6 +205,12 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 | SHIP-BE1      | Chia commit, push và merge PR / Truong102006 + Codex                              | DONE        | PR #1 đã merge main tại ae869e7; 12 commit được push từng đợt, bảo toàn source/model/lịch sử BE2. DONE chỉ cho Git publishing.                                                                                    |
 | OPS-01        | Hiệu năng, backup/restore và vận hành / BE3 điều phối, cả nhóm kiểm chứng         | TODO        | Chưa đo/chưa diễn tập                                                                                                                                                                                             |
 
+### Phối hợp Phân hệ D trên feat/module-d
+
+- Đã kiểm: 35 JUnit (20 Rules D, 5 HTTP D, 10 mẫu), 40 Jest, 13 Vitest, Playwright 3 Pass/2 Skipped và manual BB-D09/BB-D11 Pass. Các bằng chứng thuộc nhánh cá nhân.
+- Chờ tích hợp: B gắn component công bố, C gắn component điểm danh/đánh giá và nối quyền đọc target lịch. Cần route thống kê Admin và consumer email kết quả. Đặc tả dùng chung chờ phối hợp, contract thực thi đã ghi tại báo cáo riêng D.
+- Bước tiếp theo: Chạy E2E-D01/D02 đầy đủ sau khi gắn UI, hoàn tất các ca manual còn Blocked và kiểm Mailpit trước khi đóng ST-DEF-03.
+
 ### Phối hợp hiện hành sau đối chiếu source 25/10/2026
 
 - Công việc tích hợp 26/10: SHIP-INTEGRATION-20261026 DONE cho Git; PR #13 qua backend/quality-gate push và PR, squash merge `main` `2c4f72d`. Không có blocker tích hợp. E2E/provider và nghiệm thu UC toàn hệ thống vẫn mở; bước tiếp theo là chủ sở hữu từng UC kiểm chứng liên thông và cập nhật sổ theo bằng chứng mới.
@@ -221,6 +231,70 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-15 15:57 (Asia/Saigon) — Phân hệ D — Chuẩn bị cập nhật nhánh riêng
+
+- Mã báo cáo: 20261215-1557-D-cap-nhat-nhanh
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Xuất bản code và kết quả Phân hệ D cho UC09/13/15/16, UI22–UI25.
+- Trạng thái: IN_PROGRESS ở cấp phân hệ, đang chờ các điểm tích hợp.
+- Nhánh / commit / PR / tích hợp main: feat/module-d từ a4be985, commit chứa báo cáo này, đích origin/feat/module-d, chưa gộp main.
+- Đã hoàn thành: Rà soát phạm vi file và chuẩn bị commit code, test và kết quả Lab của D lên nhánh riêng.
+- File / bằng chứng: progress/README.md và [báo cáo kết quả D](../Docs/Docs%26Guides%26Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md). XML Surefire và Playwright HTML/JUnit từ lượt xác minh trước còn lưu cục bộ.
+- Kiểm tra đã chạy: git diff --check, npm run typecheck và npm run lint đều thoát 0. git ls-remote xác nhận main tại a4be985 và nhánh feat/module-d chưa có trên origin.
+- Kiểm tra chưa chạy / coverage: Lượt cập nhật nhánh dùng bằng chứng Lab ở báo cáo 20261215-0013-D-xac-minh. Coverage chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh trong lượt cập nhật nhánh.
+- Phần còn thiếu / blocker: Chờ các điểm gắn UI22/UI23, route thống kê Admin, email kết quả và cập nhật đặc tả dùng chung theo phân công.
+- Bước tiếp theo: Đẩy nhánh riêng, kiểm SHA trên origin và phối hợp retest các ca còn chờ.
+
+
+### 2026-12-15 00:13 (Asia/Saigon) — Phân hệ D — Xác minh backend và UI trong phạm vi
+
+- Mã báo cáo: 20261215-0013-D-xac-minh
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC09/13/15/16, UI22–UI25, FR11/12/14, BR13–BR20, BB-D01..D12, Function7/8, E2E-D01..D04, CR-DEF-01/06, UT-DEF-03/04, ST-DEF-03.
+- Trạng thái: IN_PROGRESS. CR-DEF-01, CR-DEF-06 và UT-DEF-03/04 đã retest trong phạm vi backend. ST-DEF-03 còn mở ở UI22/UI23.
+- Nhánh / commit / PR / tích hợp main: feat/module-d trên a4be985, chưa commit, chưa mở PR, chưa gộp main.
+- Đã hoàn thành: API Evaluation/Reporting, điểm vào Notification và thống kê Recruiter; chuẩn bị component UI22/UI23 cho chủ route, kiểm public Candidate DTO và Outbox ghi đúng một event mỗi kết quả.
+- File / bằng chứng: [Báo cáo 5 phần Phân hệ D](../Docs/Docs%26Guides%26Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md). Artifact cục bộ: tests/junit/target/surefire-reports/, reports/e2e/html/index.html, reports/module-d-runtime/db-verification.txt.
+- Kiểm tra đã chạy: npm ci, db:generate, typecheck, lint, build. Jest 40/40, Vitest 13/13. Maven 30/30 unit và 35/35 khi bật API thật, có 20 ca UTC của D và 5 HTTP D. Playwright desktop 3 Pass/2 Skipped. Manual BB-D09 và BB-D11 Pass; D08/D10/D12 có bằng chứng từng phần. PostgreSQL 17.12 loopback, 6 migration và worker thật; SQL kiểm mỗi kết quả đúng 1 OutboxEvent và 1 notification, NO_SHOW giải phóng 2 reservation.
+- Kiểm tra chưa chạy / coverage: Coverage chưa đo. Toàn bộ Lab 1 chưa nghiệm thu vì điểm gắn UI, route Admin và email kết quả còn chờ.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không thêm migration. API mới theo UC09/13/16, có bảng hợp đồng bàn giao ở báo cáo D. Đặc tả dùng chung chờ cập nhật phối hợp.
+- Phần còn thiếu / blocker: Route B/C gắn UI22/UI23, route UI25 Admin và consumer gửi email chưa thuộc phạm vi chỉnh sửa được phép. Candidate UI/DTO và thông báo trong ứng dụng đã kiểm, chưa kiểm email kết quả trên Mailpit.
+- Bước tiếp theo: Phối hợp chủ file để gắn các điểm trên và chạy lại D01/D02, các ca BB còn thiếu và retest ST-DEF-03.
+
+
+### 2026-12-14 23:57 (Asia/Saigon) — Phân hệ D — Triển khai API, Notification và UI25
+
+- Mã báo cáo: 20261214-2357-D-api-ui
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC09/13/15/16, UI24/25, FR11/12/14, BR13/14/17–20, CR-DEF-01/06.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: feat/module-d, chưa commit, chưa gộp main.
+- Đã hoàn thành: Dùng kiểu Prisma trong các callback Notification/Outbox/Audit, bổ sung API Evaluation và Reporting, nối UI24/UI25 với contract thật, thêm hai bộ JUnit Rules.
+- File / bằng chứng: evaluation/, reporting/, notification/, audit/repositories/prisma-audit.repository.ts, features/notifications/, features/statistics/, tests/junit/.
+- Kiểm tra đã chạy: npm ci cài 733 gói; npm run db:generate thành công với Prisma 6.19.0 sau lần thử sandbox báo ENOTFOUND. Typecheck sau generate phát hiện các row truy vấn có thể undefined, đã bổ sung kiểm tra và đang chạy lại.
+- Kiểm tra chưa chạy / coverage: Chưa có kết quả Lab hoặc số đo coverage cho bản này.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Dùng schema hiện có. Route và DTO triển khai ghi tại báo cáo riêng D, chờ phối hợp cập nhật đặc tả dùng chung.
+- Phần còn thiếu / blocker: UI22/23, admin route và email kết quả cần phối hợp, Webapp và PostgreSQL thật đang được dựng để kiểm.
+- Bước tiếp theo: Retest các lệnh tĩnh, HTTP, JUnit và Playwright trên nhánh.
+
+
+### 2026-12-14 23:46 (Asia/Saigon) — Phân hệ D — Bắt đầu triển khai
+
+- Mã báo cáo: 20261214-2346-D-khoi-dong
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC09, UC13, UC15, UC16, UI22–UI25, FR11/12/14, CR-DEF-01/06, UT-DEF-03/04, ST-DEF-03.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: feat/module-d từ main a4be985, chưa gộp main.
+- Đã hoàn thành: Đối chiếu tài liệu Lab và source, đồng bộ main, tạo nhánh.
+- File / bằng chứng: progress/README.md.
+- Kiểm tra đã chạy: git pull --ff-only origin main báo Already up to date. Typecheck trước khi cài dependency thoát 1 vì thiếu tsc. Docker CLI chưa kết nối được Docker Desktop Linux Engine.
+- Kiểm tra chưa chạy / coverage: Chưa chạy Lab hoặc đo coverage.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Chưa phát sinh.
+- Phần còn thiếu / blocker: Điểm gắn UI22/UI23, route thống kê Admin và email kết quả cần chủ file tương ứng. Môi trường local cần dependency và PostgreSQL thật.
+- Bước tiếp theo: Cài dependency, sinh Prisma, xử lý CR-DEF-01; triển khai và xác minh trong phạm vi D.
+
 
 ### 2026-10-26 09:08 (Asia/Saigon) — Codex — PR #13 đã merge main
 

@@ -1,55 +1,74 @@
 # Kết quả Kiểm thử — Phân hệ D (Hồ Đình Phước Thịnh — MSSV: 24521679)
 
-- **Phạm vi:** `EvaluationModule` (`UC13`: attendance, scorecard 1–5, COMPLETED/NO_SHOW; `UC09`: preview & công bố `HIRED/REJECTED`), `ReportingModule` (`UC16`: cohort statistics), nối `Notification` (`UC15`), bỏ mock FE UI22–UI25.
-- **Trạng thái hoàn thiện code (`EvaluationModule`, `ReportingModule`, bỏ mock FE):** `[ ] Chưa xong  |  [ ] Đã hoàn tất`
-- **Ngày thực hiện:** *(tự điền)*
+- **Ngày kiểm** 14–15/12/2026 (Asia/Saigon). Nhánh `feat/module-d` từ `a4be985`, chưa tích hợp main.
+- **Phạm vi** UC09, UC13, UC15, UC16 và UI22–UI25. API và UI24/UI25 Recruiter đã được kiểm trên PostgreSQL 17.12 cục bộ với đủ 6 migration. Webapp chạy tại `http://127.0.0.1:5173` với `VITE_ENABLE_DEMO_MOCKS=false`.
+- **Trạng thái** `IN_PROGRESS`. Đã có component điểm danh, đánh giá và công bố trong thư mục D. Các điểm gắn trên màn hình B/C, route thống kê Admin và email kết quả vẫn chờ tích hợp.
+- **Cổng chất lượng** `npm run db:generate` sinh Prisma 6.19.0. `npm run typecheck`, `npm run lint` và `npm run build` đã thoát mã 0. Vite báo cảnh báo kích thước bundle. Jest Notification + Application Transition đạt 40/40. Vitest UI24, UI25 và FE2 flows đạt 13/13. Coverage chưa đo.
 
-## 1. Kết quả Lab 1 — Black-Box Manual trên Webapp chính (`Module_D`)
-| TC ID | Mô tả ngắn | Result (`Pass`/`Fail`/`Blocked`) | Ngày test | Ghi chú / Bằng chứng |
-| --- | --- | --- | --- | --- |
-| BB-D01 | Ghi nhận Attendance & bắt buộc lý do ABSENT | Untested | | |
-| BB-D02 | Nộp phiếu điểm 1–5 & chặn biên 0, 6 | Untested | | |
-| BB-D03 | Chặn sửa phiếu sau COMPLETED / sửa phiếu người khác | Untested | | |
-| BB-D04 | Chốt COMPLETED & chặn khi thiếu phiếu/UNKNOWN | Untested | | |
-| BB-D05 | Chốt NO_SHOW đúng mốc >= end_at + 30p | Untested | | |
-| BB-D06 | Xem trước & công bố HIRED từ INTERVIEWED | Untested | | |
-| BB-D07 | Chặn công bố HIRED sớm & bắt lý do REJECTED | Untested | | |
-| BB-D08 | Bảo mật DTO: ứng viên không thấy điểm/note nội bộ | Untested | | |
-| BB-D09 | Đọc thông báo, unread_count & mark-read | Untested | | |
-| BB-D10 | Kiểm quyền target thông báo & chặn đọc chéo user | Untested | | |
-| BB-D11 | Thống kê cohort & chống nhân bản đếm | Untested | | |
-| BB-D12 | Biên >366 ngày, from>=to & phạm vi ADMIN | Untested | | |
+## 1. Lab 1 — Black-Box Manual trên Webapp chính
 
-## 2. Kết quả Lab 2 & Lab 3 — Java JUnit 5 (`Function7`, `Function8`, `ModuleDApiTest`)
-- **Lệnh chạy thực tế:** `mvn -f tests/junit/pom.xml test -Dtest="*Evaluation*,*Cohort*,*ModuleDApi*" -Drms.api.enabled=true`
-- **Function7 (`validateEvaluationAndCompletion` — 10 UTC):** `UTCID01..UTCID10` -> *(điền P/F từng ID)*
-- **Function8 (`computeCohortStatistics` — 10 UTC):** `UTCID01..UTCID10` -> *(điền P/F từng ID)*
-- **API Integration (`ModuleDApiTest`):** *(Pass/Fail + đường dẫn `target/surefire-reports/*.xml`)*
-
-## 3. Kết quả Lab 3B — Playwright UI E2E Automation (`tests/e2e/module-d.spec.ts`)
-- **Lệnh chạy thực tế:** `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` (`VITE_ENABLE_DEMO_MOCKS=false`)
-
-| Spec Case | Luồng giao diện E2E (`Module D`) | Result (`Pass`/`Fail`) | Báo cáo HTML / Ảnh chụp |
+| TC ID | Result | Ngày test | Diễn biến và bằng chứng |
 | --- | --- | --- | --- |
-| E2E-D01 | Điểm danh & nộp phiếu đánh giá 1–5 điểm, chốt COMPLETED | Untested | |
-| E2E-D02 | Công bố HIRED/REJECTED & kiểm UI ứng viên không lộ điểm nội bộ | Untested | |
-| E2E-D03 | Hiển thị & đánh dấu đã đọc thông báo (`/notifications`) | Untested | |
-| E2E-D04 | Thống kê Cohort tuyển dụng trên UI25 với DB thật | Untested | |
+| BB-D01 | Blocked | 15/12/2026 | Chờ gắn điểm danh vào UI của C. API lưu ATTENDED, chặn ABSENT thiếu lý do qua JUnit. |
+| BB-D02 | Blocked | 15/12/2026 | Chờ gắn phiếu đánh giá vào UI của C. API nhận điểm 1–5, chặn điểm 6. Biên 0 và thập phân được kiểm trong Function7. |
+| BB-D03 | Blocked | 15/12/2026 | Chờ UI22. JUnit API chặn sửa phiếu sau COMPLETED. |
+| BB-D04 | Blocked | 15/12/2026 | Chờ điểm gắn hoàn tất trên UI. JUnit API chặn thiếu phiếu, sau đó chốt COMPLETED và INTERVIEWED khi đủ. |
+| BB-D05 | Blocked | 15/12/2026 | Chờ điểm gắn NO_SHOW trên UI. JUnit API kiểm trước/sau mốc 30 phút. SQL xác nhận hai reservation đã được giải phóng. |
+| BB-D06 | Blocked | 15/12/2026 | Chờ dialog UI23 của B. JUnit API xác nhận preview giữ nguyên INTERVIEWED, công bố HIRED và replay cùng khóa chỉ tạo một OutboxEvent. |
+| BB-D07 | Blocked | 15/12/2026 | Chờ dialog UI23. JUnit API trả 409 khi HIRED sớm, 400 khi REJECTED thiếu lý do và 200 khi đủ dữ liệu. |
+| BB-D08 | Blocked một phần | 15/12/2026 | Trình duyệt ứng viên hiển thị thông điệp công khai cho cả HIRED và REJECTED. HTTP chi tiết/lịch sử không chứa điểm, khuyến nghị hay lý do nội bộ. Consumer hiện tạo thông báo trong ứng dụng. Chưa có email kết quả trong Mailpit. |
+| BB-D09 | Pass | 15/12/2026 | Trên UI24 mở thông báo HIRED, số chưa đọc giảm 3 → 2. Mở lại cùng thông báo vẫn là 2. JUnit HTTP kiểm `readAt` lần đọc đầu được giữ nguyên. |
+| BB-D10 | Blocked một phần | 15/12/2026 | HTTP đánh dấu hộ user khác trả 404. Vitest kiểm chặn điều hướng khi API đích trả 404. Chưa chạy tay trường hợp thu hồi membership của lịch phỏng vấn trên UI hiện tại. |
+| BB-D11 | Pass | 15/12/2026 | Recruiter chọn từ 01/01/2020 đến trước 01/02/2020. UI hiển thị 2 hồ sơ, 2 đạt mốc xếp lịch dù mỗi hồ sơ có mốc này hai lần. Khoảng không có hồ sơ cho thấy mẫu số 0 và tỷ lệ hiển thị dấu gạch. |
+| BB-D12 | Blocked một phần | 15/12/2026 | UI25 Recruiter chặn 367 ngày và ngày bằng nhau. API kiểm Admin tổng hợp, biên 366/367 ngày. Admin vào route hiện hữu của Recruiter nhận trang 403 vì thiếu route Admin. |
 
-## 4. Defect Log cập nhật & phát hiện mới — Bổ sung cho Lab 4
-*(Nhớ cập nhật trạng thái `UT-DEF-03`, `UT-DEF-04` và `ST-DEF-03` sau khi triển khai `EvaluationModule`, `ReportingModule` & nối FE thật)*
+## 2. Lab 2 và Lab 3A — Java JUnit 5
 
-| Defect ID | Loại (`Unit`/`System`) | Mô tả (Steps / Expected / Actual) | Severity | Priority | Trạng thái (`Open`/`Fixed`/`Closed`) |
-| --- | --- | --- | --- | --- | --- |
-| UT-DEF-03 | Unit / Empty Module | `EvaluationModule` đang trống | Critical | High | Open -> cập nhật sau sửa |
-| UT-DEF-04 | Unit / Empty Module | `ReportingModule` đang trống | Major | High | Open -> cập nhật sau sửa |
-| ST-DEF-03 | System / UI22-23,25 | FE Đánh giá/Kết quả/Thống kê thiếu API BE | Critical | High | Open -> cập nhật sau sửa |
+| Bộ test | Kết quả | Báo cáo XML |
+| --- | --- | --- |
+| Function7 `EvaluationRulesTest` | `UTCID01 P, 02 P, 03 P, 04 P, 05 P, 06 P, 07 P, 08 P, 09 P, 10 P` | `tests/junit/target/surefire-reports/TEST-com.rms.rules.EvaluationRulesTest.xml` |
+| Function8 `CohortStatisticsRulesTest` | `UTCID01 P, 02 P, 03 P, 04 P, 05 P, 06 P, 07 P, 08 P, 09 P, 10 P` | `tests/junit/target/surefire-reports/TEST-com.rms.rules.CohortStatisticsRulesTest.xml` |
+| `ModuleDApiTest` | 5/5 Pass với NestJS + PostgreSQL thật. Kiểm COMPLETED/HIRED, NO_SHOW, REJECTED, bảo mật DTO, thông báo và cohort. | `tests/junit/target/surefire-reports/TEST-com.rms.api.ModuleDApiTest.xml` |
 
-## 5. Static Testing, Code Review & Clean Code (`Lab4_Static_Testing_And_Code_Review_Defect_List.xlsx`)
-*(Cập nhật `CR-DEF-01, 06` và tự rà soát ghi thêm 3–5 vấn đề Clean Code / Type Safety / Logic trong Phân hệ D)*
+- `mvn -f tests/junit/pom.xml test` — 30 Pass, trong đó 20 ca của D. Lớp Live API dừng ở `@BeforeAll` khi cờ chưa bật.
+- `mvn -f tests/junit/pom.xml test -Drms.api.enabled=true -Drms.api.baseUrl=http://127.0.0.1:3000/api` — 35 Pass toàn suite, gồm 25 ca D. Hai ca công bố ở lượt live đầu trả 404 khi lời gọi đọc hồ sơ Recruiter thiếu `companyId`. Đã sửa test theo contract BE2 và retest bằng fixture mới.
+- Bộ live dùng tài khoản demo và biến `RMS_D_*` cho các fixture tổng hợp. Script fixture và file biến ID từ đợt chạy nằm ở `reports/module-d-runtime/seed-d.mjs` và `reports/module-d-runtime/fixtures.env`. Lệnh Java và Playwright đọc `SEED_DEMO_PASSWORD` từ môi trường cục bộ. Chạy lại test mutation cần một bộ ID mới.
 
-| Defect ID | File Path & Line | Category (`Static Analysis`/`Missing Module`/`Clean Code`) | Mô tả & Cách đã sửa | Trạng thái (`Open`/`Fixed`/`Closed`) |
+## 3. Lab 3B — Playwright UI E2E
+
+Lệnh `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` được chạy qua `npx.cmd --no-install` với `--workers=1`, Chromium và mock tắt. Báo cáo `reports/e2e/html/index.html` và `reports/e2e/junit.xml`. Lượt cuối đạt 3 Pass, 2 Skipped. Lượt đầu không tới trang đăng nhập do lệnh Vite nhận thêm đối số root. Lượt sau dùng script `npm run dev:web` mặc định.
+
+| Luồng | Kết quả | Ghi chú |
+| --- | --- | --- |
+| E2E-D01 — Điểm danh, phiếu và COMPLETED | Skipped | Chờ C kết nối `InterviewAttendance` và `EvaluationScorecard`. Nghiệp vụ đã kiểm qua HTTP. |
+| E2E-D02 — Recruiter công bố kết quả trên UI | Skipped | Chờ B kết nối `ResultPublication` vào chi tiết hồ sơ. |
+| E2E-D02 — Candidate đọc kết quả công bố | Pass | Đọc trên giao diện thật, qua kết quả HIRED được tạo bởi `ModuleDApiTest`. |
+| E2E-D03 — Thông báo | Pass | Mark-read từ UI24, số chưa đọc giảm, trạng thái đọc được giữ sau reload. |
+| E2E-D04 — Cohort | Pass | Đổi ngày trực tiếp trên UI25, đối chiếu response PostgreSQL, kiểm hồ sơ lặp mốc và cohort rỗng. |
+
+## 4. Defect Log — Lab 4
+
+| Defect ID | Loại | Kết quả retest | Severity / Priority | Trạng thái |
 | --- | --- | --- | --- | --- |
-| CR-DEF-01 | `prisma-notification.repository.ts:59-69` & `audit/outbox repo` | Static Analysis | Chạy `npm run db:generate` + thêm explicit type fix 19 lỗi `tsc` | Open -> cập nhật sau sửa |
-| CR-DEF-06 | `apps/api/src/modules/evaluation/` & `reporting/` | Missing Module | Triển khai đầy đủ `EvaluationModule` & `ReportingModule` | Open -> cập nhật sau sửa |
-| CR-D-NEW-01 | *(tự thêm 3-5 dòng)* | | | |
+| UT-DEF-03 | Unit / Missing implementation | API Evaluation và Result chạy qua NestJS với PostgreSQL, JUnit Function7 và API xanh. | Critical / High | Closed trong phạm vi backend |
+| UT-DEF-04 | Unit / Missing implementation | API cohort chạy SQL thật, kiểm 366/367 ngày, phạm vi Recruiter/Admin, DISTINCT và null. | Major / High | Closed |
+| ST-DEF-03 | System / UI22, UI23, UI25 | UI25 đã chạy DB thật, UI22/UI23 có component D và API. Điểm gắn trên route chính vẫn chờ tích hợp. | Critical / High | Open một phần |
+
+## 5. Static Testing, Code Review & Clean Code
+
+| Defect ID | File / vị trí | Phát hiện và cách xử lý | Trạng thái |
+| --- | --- | --- | --- |
+| CR-DEF-01 | Các repository Notification, Outbox và Audit | Sinh lại Prisma Client và dùng kiểu model sinh sẵn cho mỗi callback. Typecheck thoát 0 sau generate. | Closed |
+| CR-DEF-06 | `apps/api/src/modules/{evaluation,reporting}/` | Đăng ký controller/provider trong hai module hiện có. Nest khởi động và JUnit gọi route thật thành công. | Closed trong phạm vi backend |
+| CR-D-NEW-01 | `notification/controllers/notifications.controller.ts` | `parseInt` chấp nhận tiền tố số và để giá trị không hợp lệ lọt xuống Prisma. Chặn phân trang không phải số nguyên dương hoặc vượt giới hạn. | Fixed |
+| CR-D-NEW-02 | `notification/repositories/prisma-notification.repository.ts` | Nội dung kết quả có thể tới 3000 code point trong khi cột notification chỉ chứa 1000. Giới hạn đoạn trích theo code point, giữ thông điệp đầy đủ trong hồ sơ. | Fixed, chưa retest thông báo dài ở đúng biên |
+| CR-D-NEW-03 | `features/statistics` | Bộ lọc cũ làm mất hai đầu ngày và hiển thị tỷ lệ không xác định như 0%. Gửi thời điểm cụ thể ở UTC+7, hiển thị null bằng dấu gạch. Playwright và kiểm tra thủ công đã xác nhận. | Closed |
+| CR-D-NEW-04 | `features/statistics/pages/recruiter-statistics-page.tsx` | Request cũ có thể cập nhật giao diện sau khi đổi công ty hoặc khoảng ngày. Hủy request hết hiệu lực và chỉ hiển thị kết quả đúng phạm vi đang chọn. | Fixed |
+| CR-D-NEW-05 | `features/notifications/notifications-page.tsx` | Màn hình cũ suy quyền từ chuỗi URL và chỉ dựa trên nội dung trang hiện tại để đếm thông báo. Dùng `meta.unreadCount`, preflight quyền tài nguyên đích và endpoint đọc idempotent. | Fixed, đã kiểm UI và Vitest phần trong phạm vi D |
+
+### Hợp đồng thực thi và điểm bàn giao
+
+- UC13 dùng `GET /api/interviews/:id/evaluation-context` cho Recruiter, `PATCH /api/interviews/:id/attendance` với `participantId, attendance, version, reason?`. `GET/PUT /api/interviews/:id/evaluation` dùng cho interviewer được phân công. Payload phiếu gồm `technicalScore, communicationScore, fitScore, recommendation, note, version?`. Lệnh chốt `POST /complete` hoặc `POST /no-show` nhận version lịch, với `reason` bắt buộc khi NO_SHOW.
+- UC09 dùng `POST /api/applications/:id/result/preview` và `POST /api/applications/:id/result` với `result, publicMessage, internalReason?, version`. Lệnh công bố yêu cầu `Idempotency-Key`. REJECTED chặn khi còn CONFIRMED và chỉ hủy PROPOSED trong cùng transaction theo UC09. Mọi phiếu nội bộ do `GET /api/applications/:id/evaluations` giới hạn Recruiter đúng công ty.
+- UC16 dùng `GET /api/statistics?from=…&to=…&companyId=…&jobId=…`. Recruiter phải chọn company trong membership còn hiệu lực. Admin có thể bỏ company để lấy tổng hợp. Response gồm `from, to, companyId, jobId, asOf, publishedJobs, denominator, stages`, mỗi stage có `status, count, rate`.
+- Chờ B/C gắn component D vào các route chính. Chờ duyệt route Admin, cập nhật đặc tả dùng chung và nối email kết quả vào Worker. Các lệnh mới sử dụng schema đã migrate. Đối soát SQL lưu tại `reports/module-d-runtime/db-verification.txt`.
