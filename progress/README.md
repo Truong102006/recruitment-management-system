@@ -222,6 +222,30 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ## Nhật ký báo cáo
 
+### 2026-12-15 23:55 (Asia/Saigon) — Phân hệ B (Phan Viết Thiện / neiht-19) — Sửa 1 dòng fixture ngày hardcode trong `services.spec.ts` để gỡ chặn CI `BE quality`
+
+- Mã báo cáo: 20261215-2355-MODB-fix-ci-job-test-deadline
+- Người thực hiện / AI hỗ trợ: Phan Viết Thiện (MSSV: 24521666, GitHub: `neiht-19`) / Antigravity (AI).
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Gỡ chặn CI `BE quality` (`.github/workflows/ci.yml`) cho PR `feat/module-b` → `main` — chỉ sửa 1 dòng fixture ngày trong unit test `apps/api/src/modules/job/tests/services.spec.ts:235` (Phân hệ A / UC01, theo yêu cầu trực tiếp của người dùng sau khi GitHub Actions báo `1 failed, 53 passed, 54 total` tại dòng này). Không đụng code production của Phân hệ A/C/D.
+- Trạng thái: IN_REVIEW *(chờ GitHub Actions `BE quality` chạy lại trên PR sau khi push commit này; không thay đổi trạng thái các UC tổng thể)*.
+- Nhánh / commit / PR / tích hợp main: `feat/module-b` (sau `0235b4b`, tách từ `origin/main` `a4be985609`); Commit chứa báo cáo này; PR `feat/module-b` → `main` đã mở, chưa gộp `main`.
+- Đã hoàn thành:
+  - Thay `deadline: new Date('2026-11-20T00:00:00Z')` (đã quá khứ so với `2026-12-15`, gây `ValidationError: Application deadline must be in the future.` tại `PublicationRules.validateDeadline`) bằng `deadline: new Date(Date.now() + 86_400_000)` tại `apps/api/src/modules/job/tests/services.spec.ts:235` — khớp đúng quy ước có sẵn tại dòng `161` cùng khối `PublishJobService`.
+  - Cập nhật mục kết quả Jest unit & coverage trong `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_B_PhanVietThien/result_template.md`.
+- File / bằng chứng: `apps/api/src/modules/job/tests/services.spec.ts` (`+1/-1`), `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_B_PhanVietThien/result_template.md`, `progress/README.md`. Report local (ignored): `reports/backend/unit/junit.xml`, `reports/backend/coverage/coverage-summary.json`.
+- Kiểm tra đã chạy:
+  - `npx prettier --check apps/api/src/modules/job/tests/services.spec.ts` — **PASS**.
+  - `npm run lint` (`eslint apps libs tests --max-warnings=0`) — **PASS**.
+  - `npm run typecheck` (`tsconfig.backend.json` + `@rms/web`) — **PASS**.
+  - `npm run test:unit:ci -- --runInBand` — **54/54 suites PASS, 434/434 tests PASS** (`12.442 s`).
+  - `scripts/evidence/verify-evidence.mjs` (`verifyJunit` trên `unit` `434 cases` mới sinh + `integration` `135 cases` và `contract` `25 cases` có sẵn từ `0235b4b`, `verifyCoverage`, `scanTests('apps'|'libs'|'tests')`) — **PASS**.
+- Kiểm tra chưa chạy / coverage:
+  - Backend coverage (`reports/backend/coverage/coverage-summary.json`, đo trực tiếp trong lượt này): **`84.10%` lines** (`2106/2504`), **`72.75%` branches** (`932/1281`), **`83.49%` statements** (`2200/2635`), **`85.78%` functions** (`338/394`) — đạt ngưỡng `80%`/`70%`.
+  - Chưa chạy lại `test:integration:ci`, `test:contract:ci`, `vitest`, `mvn`, `playwright` ở local trong lượt này vì không thay đổi bất kỳ file production/integration/contract/FE nào (GitHub Actions CI sẽ chạy lại `test:integration:ci` và `test:contract:ci` ngay sau khi push).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi DB, API, contract hay code production. Chỉ sửa 1 dòng fixture trong `apps/api/src/modules/job/tests/services.spec.ts` (thuộc Phân hệ A — cần lưu ý/thông báo cho Tô Quang Trường khi review PR).
+- Phần còn thiếu / blocker: Không còn lỗi unit test ở backend. `apps/web/src/features/interviews/pages/interview-list-page.test.tsx:188,237` (Phân hệ C, hardcode `'2026-12-01T14:00'`) không thuộc `BE quality` CI và cố tình giữ nguyên để tránh sửa ngoài phạm vi. Lưu ý thêm `tests/contract/be1-contract.spec.ts:223` có hardcode `'2026-12-31T23:59:59.000Z'` (hiện vẫn ở tương lai, giữ nguyên).
+- Bước tiếp theo: Commit 3 file trên thành 1 commit riêng và push lên `origin/feat/module-b` để GitHub Actions `BE quality` chạy lại trên PR; cập nhật mô tả PR ghi rõ 1 dòng sửa fixture ở `services.spec.ts`.
+
 ### 2026-12-15 17:52 (Asia/Saigon) — Phân hệ B (Phan Viết Thiện / neiht-19) — Hoàn tất kiểm chứng live (Docker/MinIO/PostgreSQL), JUnit 5, Playwright E2E và Lab 1
 
 - Mã báo cáo: 20261215-1752-MODB-live-verification-complete

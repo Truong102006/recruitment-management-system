@@ -1,7 +1,7 @@
 # Kết quả Kiểm thử — Phân hệ B (Phan Viết Thiện — MSSV: 24521666)
 
 - **Phạm vi:** Candidate Profile (`UC12`), Kho CV & `CvController` + Storage/PDF Validator (`UC06`), Nộp CV (`UC02`), Thay CV, Xét duyệt & Rút hồ sơ (`UC07`), Lưu tin (`UC14`).
-- **Nhánh Git:** `feat/module-b` (tách từ `origin/main` `a4be985609`; Commit chứa báo cáo này; chưa tạo PR / chưa gộp `main`).
+- **Nhánh Git:** `feat/module-b` (tách từ `origin/main` `a4be985609`; đã push lên `origin/feat/module-b` và mở PR vào `main`, chưa gộp).
 - **Trạng thái hoàn thiện code (`CvController`, nối FE thật, bỏ mock):** `[ ] Chưa xong  |  [x] Đã hoàn tất`
 - **Ngày thực hiện:** `2026-12-15` (Asia/Saigon).
 - **Môi trường kiểm thử live:**
@@ -60,8 +60,8 @@
 - `npm run test:contract:ci`: **2/2 suites, 25/25 PASS** (`be1-contract.spec.ts`, `be2-contract.spec.ts`).
 - `npm run test:integration:ci -- --testTimeout=30000` (trên PostgreSQL `17.6-alpine` cổng `5433`): **18/18 suites, 135/135 PASS** (`32.87 s`). JUnit: `reports/backend/integration/junit.xml`.
 - Jest Module B (`libs/platform/storage`, `libs/platform/scanner`, `apps/api/src/modules/cv`, `application-read.service.spec.ts`, `prisma-application.repository.spec.ts`, `be2.module.spec.ts`): **7/7 suites, 29/29 PASS**.
-- Toàn bộ Jest unit (`npm run test:unit:ci -- --runInBand`): **52/54 suites PASS (431/433)** ở lượt quét coverage (`be2.module.spec.ts` đã sửa DI `CvModule` và PASS riêng; thêm 1 test `prisma-application.repository.spec.ts` PASS; 1 lỗi duy nhất còn lại là `apps/api/src/modules/job/tests/services.spec.ts:271` thuộc **Phân hệ A — ngoài phạm vi sửa**, hardcode hạn nộp `2026-11-20` đã quá khứ so với ngày `2026-12-15`).
-  - **Backend coverage:** `84.10%` lines (ngưỡng `80%`), `72.75%` branches (ngưỡng `70%`), `83.49%` statements. Riêng các file mới/sửa: `cv-warehouse.service.ts` (`96.58%` L / `88.67%` B), `pdf-safety.inspector.ts` (`98.21%` L / `87.50%` B), `local-quarantine.store.ts` (`96.61%` L / `92.68%` B), `s3-quarantine.store.ts` (`100%` L / `94.73%` B), `application-read.service.ts` (`75.67%` L / `80.00%` B).
+- Toàn bộ Jest unit (`npm run test:unit:ci -- --runInBand`): **54/54 suites PASS, 434/434 tests PASS** (`12.442 s`). *(Ghi chú: ở lượt chạy ban đầu và lần chạy CI đầu tiên trên PR, 53/54 suite và 433/434 test đã PASS; lỗi duy nhất là `apps/api/src/modules/job/tests/services.spec.ts:271` thuộc Phân hệ A do dòng `235` hardcode `new Date('2026-11-20T00:00:00Z')` đã quá khứ so với `2026-12-15`. Theo yêu cầu trực tiếp để gỡ chặn CI `BE quality`, đã sửa tối thiểu 1 dòng fixture này sang `new Date(Date.now() + 86_400_000)` theo đúng quy ước ở dòng `161` cùng file, không đụng code production.)*
+  - **Backend coverage:** `84.10%` lines (`2106/2504`, ngưỡng `80%`), `72.75%` branches (`932/1281`, ngưỡng `70%`), `83.49%` statements (`2200/2635`), `85.78%` functions (`338/394`). Riêng các file mới/sửa: `cv-warehouse.service.ts` (`96.58%` L / `88.67%` B), `pdf-safety.inspector.ts` (`98.21%` L / `87.50%` B), `local-quarantine.store.ts` (`96.61%` L / `92.68%` B), `s3-quarantine.store.ts` (`100%` L / `94.73%` B), `application-read.service.ts` (`75.67%` L / `80.00%` B).
 - Toàn bộ Vitest FE (`npm exec --workspace @rms/web -- vitest run --coverage --maxWorkers=2`): **48/49 test files PASS, 247/249 tests PASS** (toàn bộ 7 suite Phân hệ B + `fe2-end-to-end-flows.test.tsx` **PASS 100%**; đã chạy lại `src/features/saved-jobs` **2/2 PASS** sau khi thêm `data-testid`; 2 ca lỗi duy nhất nằm ở `src/features/interviews/pages/interview-list-page.test.tsx:188,237` thuộc **Phân hệ C — ngoài phạm vi sửa**, hardcode ngày `'2026-12-01T14:00'` đã quá khứ so với `2026-12-15`). Coverage tổng FE: Chưa xuất summary do Vitest dừng in bảng khi suite ngoài phạm vi fail.
 
 ## 4. Defect Log cập nhật & phát hiện mới — Bổ sung cho Lab 4
