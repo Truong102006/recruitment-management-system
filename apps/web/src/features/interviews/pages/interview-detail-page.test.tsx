@@ -97,9 +97,10 @@ describe('InterviewDetailPage (UI14, FE23, FE24)', () => {
   });
 
   it('FE23: displays pending confirmation banner when any participant has PENDING responseStatus', async () => {
-    vi.mocked(interviewsApi.getInterviewDetail).mockResolvedValue(
-      mockInterviewWithPendingParticipant,
-    );
+    vi.mocked(interviewsApi.getInterviewDetail).mockResolvedValue({
+      ...mockInterviewWithPendingParticipant,
+      status: 'PROPOSED',
+    });
 
     render(
       <MemoryRouter initialEntries={['/interviews/iv-001']}>

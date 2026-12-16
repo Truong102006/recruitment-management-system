@@ -1,15 +1,14 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { interviewsApi } from '../api/interviews.api';
+import { interviewsApi, type InterviewItem } from '../api/interviews.api';
 import { StatusBadge } from '../../../components/ui/status-badge';
 import { ApiException } from '../../../lib/http/api-client';
-import type { DevInterviewItem } from '../../../lib/mocks/dev-mock-store';
 
 export const InterviewDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [interview, setInterview] = useState<DevInterviewItem | null>(null);
+  const [interview, setInterview] = useState<InterviewItem | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -62,14 +61,49 @@ export const InterviewDetailPage: React.FC = () => {
 
   // FE23: If any participant is PENDING, overall schedule is pending confirmation
   const isPendingConfirmation = useMemo(() => {
-    if (!interview?.participants || interview.participants.length === 0) return false;
+    if (interview?.status !== 'PROPOSED' || !interview.participants?.length) return false;
     return interview.participants.some((p) => p.responseStatus === 'PENDING');
   }, [interview]);
+
+  const [action, setAction] = useState<'reschedule' | 'cancel'>();
+  const [actionError, setActionError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const runAction = async (work: () => Promise<InterviewItem>, replacement = false) => {
+    setSaving(true);
+    setActionError('');
+    try {
+      const updated = await work();
+      setAction(undefined);
+      if (replacement) {
+        navigate('/interviews/' + updated.id);
+      } else {
+        setInterview(updated);
+      }
+    } catch (cause) {
+      if (cause instanceof ApiException && cause.code === 'TIME_CONFLICT') {
+        setActionError(
+          'Trùng lịch phỏng vấn. Một người tham gia đã có lịch xác nhận trong khung giờ này.',
+        );
+      } else if (cause instanceof ApiException && cause.code === 'VERSION_CONFLICT') {
+        setActionError('Lịch đã thay đổi. Hãy tải lại và thử lại.');
+      } else {
+        setActionError(
+          cause instanceof Error ? cause.message : 'Không thể cập nhật lịch phỏng vấn.',
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // FE24: Room access window check (start_at - 10 min to end_at + 30 min)
   const roomWindow = useMemo(() => {
     if (!interview) {
       return { isAllowed: false, reason: 'Chưa có thông tin cuộc họp' };
+    }
+    if (interview.status !== 'CONFIRMED' || interview.canJoin === false) {
+      return { isAllowed: false, reason: 'Phòng chỉ mở cho người tham gia của lịch đã xác nhận.' };
     }
     const startMs = new Date(interview.startAt).getTime();
     const endMs = new Date(interview.endAt).getTime();
@@ -83,7 +117,7 @@ export const InterviewDetailPage: React.FC = () => {
         reason: `Phòng họp mở trước giờ bắt đầu 10 phút (còn khoảng ${minsLeft} phút).`,
       };
     }
-    if (currentTime > windowEndMs) {
+    if (currentTime > windowEndMs - 1000) {
       return {
         isAllowed: false,
         reason: 'Buổi phỏng vấn đã kết thúc quá 30 phút, phòng họp đã đóng.',
@@ -188,11 +222,20 @@ export const InterviewDetailPage: React.FC = () => {
         </button>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <h1 style={{ fontFamily: 'var(--font-d)', fontSize: '1.85rem', fontWeight: 600, letterSpacing: '-0.02em', margin: '0 0 0.35rem' }}>
+            <h1
+              style={{
+                fontFamily: 'var(--font-d)',
+                fontSize: '1.85rem',
+                fontWeight: 600,
+                letterSpacing: '-0.02em',
+                margin: '0 0 0.35rem',
+              }}
+            >
               Buổi phỏng vấn: {interview.candidateName}
             </h1>
             <p style={{ color: 'var(--ink2)', margin: 0, fontSize: '0.95rem' }}>
-              Vị trí tuyển dụng: <strong style={{ color: 'var(--blue)' }}>{interview.jobTitle}</strong>
+              Vị trí tuyển dụng:{' '}
+              <strong style={{ color: 'var(--blue)' }}>{interview.jobTitle}</strong>
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -201,6 +244,172 @@ export const InterviewDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {actionError && (
+        <div role="alert" data-testid="interview-action-error">
+          <p>{actionError}</p>
+          <button
+            className="btn sm"
+            type="button"
+            onClick={() => {
+              setActionError('');
+              void loadData();
+            }}
+          >
+            Tải lại lịch
+          </button>
+        </div>
+      )}
+
+      {interview.cancelReason && (
+        <p data-testid="interview-cancel-reason">
+          Lý do hủy:{' '}
+          {interview.cancelReason === 'RESCHEDULED' ? 'Đã đổi lịch' : interview.cancelReason}
+        </p>
+      )}
+      {interview.replacesInterviewId && (
+        <button
+          type="button"
+          className="btn sm"
+          onClick={() => navigate('/interviews/' + interview.replacesInterviewId)}
+        >
+          Xem lịch gốc
+        </button>
+      )}
+
+      {interview.version !== undefined && (
+        <div style={{ marginBottom: '1rem' }}>
+          {interview.canRespond &&
+            interview.status === 'PROPOSED' &&
+            (!interview.expiresAt || currentTime < Date.parse(interview.expiresAt)) && (
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button
+                  className="btn primary"
+                  type="button"
+                  disabled={saving}
+                  data-testid="interview-accept"
+                  onClick={() =>
+                    void runAction(() =>
+                      interviewsApi.respond(interview.id, interview.version!, 'ACCEPTED'),
+                    )
+                  }
+                >
+                  Chấp nhận lịch
+                </button>
+                <button
+                  className="btn"
+                  type="button"
+                  disabled={saving}
+                  data-testid="interview-decline"
+                  onClick={() =>
+                    void runAction(() =>
+                      interviewsApi.respond(interview.id, interview.version!, 'DECLINED'),
+                    )
+                  }
+                >
+                  Từ chối lịch
+                </button>
+              </div>
+            )}
+
+          {interview.canManage &&
+            currentTime < Date.parse(interview.startAt) &&
+            (interview.status === 'PROPOSED' || interview.status === 'CONFIRMED') && (
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                {interview.status === 'CONFIRMED' && (
+                  <button
+                    className="btn"
+                    type="button"
+                    data-testid="interview-reschedule"
+                    onClick={() => setAction('reschedule')}
+                  >
+                    Đổi lịch
+                  </button>
+                )}
+                <button
+                  className="btn"
+                  type="button"
+                  data-testid="interview-cancel"
+                  onClick={() => setAction('cancel')}
+                >
+                  Hủy lịch
+                </button>
+              </div>
+            )}
+
+          {action && (
+            <form
+              key={action}
+              data-testid="interview-action-form"
+              style={{ display: 'grid', gap: '0.5rem', maxWidth: 400, marginTop: '1rem' }}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = new FormData(event.currentTarget);
+                if (action === 'cancel') {
+                  void runAction(() =>
+                    interviewsApi.cancel(
+                      interview.id,
+                      interview.version!,
+                      String(form.get('reason') ?? ''),
+                    ),
+                  );
+                } else {
+                  const start = String(form.get('start') ?? '') + ':00+07:00';
+                  if (!(Date.parse(start) > Date.now())) {
+                    setActionError('Thời gian bắt đầu phải ở tương lai.');
+                    return;
+                  }
+                  void runAction(
+                    () =>
+                      interviewsApi.reschedule(interview.id, interview.version!, {
+                        startAt: start,
+                        durationMinutes: Number(form.get('duration')),
+                        interviewerIds: interview.interviewers.map((person) => person.userId),
+                      }),
+                    true,
+                  );
+                }
+              }}
+            >
+              {action === 'cancel' ? (
+                <label>
+                  Lý do hủy <textarea name="reason" required maxLength={1000} />
+                </label>
+              ) : (
+                <>
+                  <label>
+                    Giờ mới (giờ Việt Nam) <input type="datetime-local" name="start" required />
+                  </label>
+                  <label>
+                    Thời lượng (phút){' '}
+                    <input
+                      type="number"
+                      name="duration"
+                      min={15}
+                      max={120}
+                      defaultValue={interview.durationMinutes}
+                      required
+                    />
+                  </label>
+                </>
+              )}
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button className="btn primary" type="submit" disabled={saving}>
+                  {action === 'cancel' ? 'Xác nhận hủy' : 'Gửi đề xuất đổi lịch'}
+                </button>
+                <button
+                  className="btn"
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setAction(undefined)}
+                >
+                  Đóng
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
 
       {/* FE23: Pending confirmation banner */}
       {isPendingConfirmation && (
@@ -267,25 +476,57 @@ export const InterviewDetailPage: React.FC = () => {
         }}
       >
         <div>
-          <span style={{ fontSize: '0.8rem', color: 'var(--muted)', display: 'block', marginBottom: '2px' }}>
+          <span
+            style={{
+              fontSize: '0.8rem',
+              color: 'var(--muted)',
+              display: 'block',
+              marginBottom: '2px',
+            }}
+          >
             Thời gian bắt đầu
           </span>
-          <strong data-testid="interview-start-time" style={{ color: 'var(--ink)' }}>{formatDate(interview.startAt)}</strong>
+          <strong data-testid="interview-start-time" style={{ color: 'var(--ink)' }}>
+            {formatDate(interview.startAt)}
+          </strong>
         </div>
         <div>
-          <span style={{ fontSize: '0.8rem', color: 'var(--muted)', display: 'block', marginBottom: '2px' }}>
+          <span
+            style={{
+              fontSize: '0.8rem',
+              color: 'var(--muted)',
+              display: 'block',
+              marginBottom: '2px',
+            }}
+          >
             Thời gian kết thúc
           </span>
-          <strong data-testid="interview-end-time" style={{ color: 'var(--ink)' }}>{formatDate(interview.endAt)}</strong>
+          <strong data-testid="interview-end-time" style={{ color: 'var(--ink)' }}>
+            {formatDate(interview.endAt)}
+          </strong>
         </div>
         <div>
-          <span style={{ fontSize: '0.8rem', color: 'var(--muted)', display: 'block', marginBottom: '2px' }}>
+          <span
+            style={{
+              fontSize: '0.8rem',
+              color: 'var(--muted)',
+              display: 'block',
+              marginBottom: '2px',
+            }}
+          >
             Thời lượng
           </span>
           <span style={{ color: 'var(--ink)' }}>{interview.durationMinutes} phút</span>
         </div>
         <div>
-          <span style={{ fontSize: '0.8rem', color: 'var(--muted)', display: 'block', marginBottom: '2px' }}>
+          <span
+            style={{
+              fontSize: '0.8rem',
+              color: 'var(--muted)',
+              display: 'block',
+              marginBottom: '2px',
+            }}
+          >
             Hình thức & Địa điểm
           </span>
           <span data-testid="interview-location" style={{ color: 'var(--ink)' }}>
@@ -313,7 +554,14 @@ export const InterviewDetailPage: React.FC = () => {
           }}
         >
           <div>
-            <h3 style={{ margin: '0 0 0.3rem', fontSize: '1.15rem', fontWeight: 600, fontFamily: 'var(--font-d)' }}>
+            <h3
+              style={{
+                margin: '0 0 0.3rem',
+                fontSize: '1.15rem',
+                fontWeight: 600,
+                fontFamily: 'var(--font-d)',
+              }}
+            >
               📹 Phòng phỏng vấn trực tuyến Jitsi (UI15)
             </h3>
             <p
@@ -353,7 +601,14 @@ export const InterviewDetailPage: React.FC = () => {
           marginBottom: '1.5rem',
         }}
       >
-        <h3 style={{ margin: '0 0 1rem', fontSize: '1.15rem', fontWeight: 600, fontFamily: 'var(--font-d)' }}>
+        <h3
+          style={{
+            margin: '0 0 1rem',
+            fontSize: '1.15rem',
+            fontWeight: 600,
+            fontFamily: 'var(--font-d)',
+          }}
+        >
           Danh sách Người tham gia & Điểm danh
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>

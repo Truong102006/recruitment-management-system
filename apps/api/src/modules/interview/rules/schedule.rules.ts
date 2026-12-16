@@ -16,14 +16,14 @@ export class ScheduleRules {
   static validateSchedule(input: ValidateScheduleInput): void {
     const now = input.now ?? new Date();
 
-    if (input.startAt.getTime() <= now.getTime()) {
+    if (!(input.startAt.getTime() > now.getTime())) {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Interview start time must be in the future',
       });
     }
 
-    if (input.endAt.getTime() <= input.startAt.getTime()) {
+    if (!(input.endAt.getTime() > input.startAt.getTime())) {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Interview end time must be strictly after start time',
