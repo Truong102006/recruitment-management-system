@@ -232,6 +232,21 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ## Nhật ký báo cáo
 
+### 2026-12-16 17:52 (Asia/Saigon) — Phân hệ D — Sửa fixture deadline hết hạn để mở khóa CI
+
+- Mã báo cáo: 20261216-1752-D-fix-ci-deadline
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Antigravity
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: CI-01 trên `feat/module-d` (sửa test fixture ở `apps/api/src/modules/job/tests/services.spec.ts`).
+- Trạng thái: IN_PROGRESS (trên nhánh cá nhân `feat/module-d`, chưa tích hợp `main`).
+- Nhánh / commit / PR / tích hợp main: `feat/module-d`, commit chứa báo cáo này, chưa gộp `main`.
+- Đã hoàn thành: Đổi fixture `deadline` cố định `2026-11-20T00:00:00Z` trong `PublishJobService › publishes valid draft job and emits outbox event` sang `new Date(Date.now() + 86_400_000)` (giống PR #17) để giải quyết lỗi `ValidationError: Application deadline must be in the future.` khiến `test:unit:ci` trên `feat/module-d` (và `main` tại `a4be985`) bị đỏ.
+- File / bằng chứng: `apps/api/src/modules/job/tests/services.spec.ts`, `progress/README.md`.
+- Kiểm tra đã chạy: `npx jest --config jest.config.cjs --ci --coverage --runInBand` (local) — 55/55 suites, 439/439 tests PASS, coverage 83,39% stmts / 72,77% branch / 85,75% funcs / 83,87% lines; `npm run typecheck` — PASS; `npm run lint` — PASS (0 warning).
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại `test:integration:ci`, `test:contract:ci`, `verify:migrations` và `verify:evidence` trên local trong lượt này (chờ GitHub Actions CI chạy trên `feat/module-d` sau khi push).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh; lưu ý `progress/README.md` có thể cần gộp thủ công với PR #16/#17 nếu merge vào `main` (giữ đủ nhật ký của cả hai bên).
+- Phần còn thiếu / blocker: Các phần chờ tích hợp liên phân hệ của Module D (UI22/UI23, route Admin, email Mailpit) giữ nguyên như báo cáo trước; chờ CI GitHub Actions xác nhận xanh sau khi push.
+- Bước tiếp theo: Commit và push `feat/module-d`, theo dõi GitHub Actions CI và mở PR vào `main`.
+
 ### 2026-12-15 16:09 (Asia/Saigon) — Phân hệ D — Sửa coverage và kiểm kê test CI
 
 - Mã báo cáo: 20261215-1609-D-ci-coverage
