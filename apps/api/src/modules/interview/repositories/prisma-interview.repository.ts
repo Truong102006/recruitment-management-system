@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as crypto from 'node:crypto';
 import { Prisma } from '@prisma/client';
+import { planLocks, type LockTarget } from '../../../../../../libs/platform/database/lock-plan';
 import {
   ManagedUnitOfWork,
   TransactionContext as Tx,
@@ -20,6 +21,7 @@ import type { InterviewEvidence } from '../../../../../../libs/contracts/backend
 
 export interface InterviewRow {
   id: string;
+  jobTitle: string;
   applicationId: string;
   createdBy: string;
   startAt: Date;
@@ -39,6 +41,20 @@ export interface InterviewRow {
   version: number;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface InterviewApplicationScope {
+  applicationId: string;
+  candidateId: string;
+  companyId: string;
+  jobId: string;
+}
+
+export interface InterviewAccess {
+  operational: boolean;
+  recruiter: boolean;
+  candidate: boolean;
+  interviewer: boolean;
 }
 
 export interface CreateProposedInterviewInput {
@@ -66,6 +82,119 @@ export class PrismaInterviewRepository {
     @Inject(UNIT_OF_WORK)
     private readonly uow: ManagedUnitOfWork<Prisma.TransactionClient>,
   ) {}
+
+  async applicationScope(applicationId: string, tx: Tx): Promise<InterviewApplicationScope | null> {
+    const client = this.uow.clientFor(tx);
+    const rows = await client.$queryRaw<InterviewApplicationScope[]>`
+      SELECT a.id AS "applicationId", a.candidate_id AS "candidateId",
+        j.company_id AS "companyId", a.job_id AS "jobId"
+      FROM application a JOIN job_post j ON j.id = a.job_id
+      WHERE a.id = ${applicationId}::uuid
+    `;
+    return rows[0] ?? null;
+  }
+
+  async lock(targets: readonly LockTarget[], tx: Tx): Promise<void> {
+    const client = this.uow.clientFor(tx);
+    for (const { table, id } of planLocks(targets)) {
+      await client.$queryRaw`SELECT id FROM ${Prisma.raw(table)} WHERE id = ${id}::uuid FOR UPDATE`;
+    }
+  }
+
+  async now(tx: Tx): Promise<Date> {
+    const rows = await this.uow.clientFor(tx).$queryRaw<Array<{ now: Date }>>`
+      SELECT clock_timestamp() AS now
+    `;
+    return rows[0]!.now;
+  }
+
+  async access(companyId: string, userId: string, tx: Tx): Promise<InterviewAccess | null> {
+    const rows = await this.uow.clientFor(tx).$queryRaw<InterviewAccess[]>`
+      SELECT (
+        c.approval_status = 'APPROVED' AND EXISTS (
+          SELECT 1 FROM company_membership owner
+          JOIN user_account ou ON ou.id = owner.user_id
+          WHERE owner.company_id = c.id AND owner.active AND owner.role = 'OWNER'
+            AND ou.status = 'ACTIVE' AND ou.email_verified_at IS NOT NULL
+        )
+      ) AS operational,
+        (COALESCE(m.active AND m.role IN ('OWNER', 'RECRUITER'), false) AND
+          EXISTS (SELECT 1 FROM user_role r WHERE r.user_id = u.id AND r.role = 'RECRUITER')) AS recruiter,
+        EXISTS (SELECT 1 FROM user_role r WHERE r.user_id = u.id AND r.role = 'CANDIDATE') AS candidate,
+        (COALESCE(m.active, false) AND
+          EXISTS (SELECT 1 FROM user_role r WHERE r.user_id = u.id AND r.role = 'INTERVIEWER')) AS interviewer
+      FROM user_account u
+      JOIN company c ON c.id = ${companyId}::uuid
+      LEFT JOIN company_membership m ON m.user_id = u.id AND m.company_id = c.id
+      WHERE u.id = ${userId}::uuid AND u.status = 'ACTIVE' AND u.email_verified_at IS NOT NULL
+    `;
+    return rows[0] ?? null;
+  }
+
+  async findVisibleIds(
+    userId: string,
+    filter: { companyId?: string; applicationId?: string; status?: string; from?: Date; to?: Date },
+    tx: Tx,
+  ): Promise<
+    Array<{ id: string; recruiter: boolean; participant: boolean; operational: boolean }>
+  > {
+    const { companyId, applicationId, status, from, to } = filter;
+    const client = this.uow.clientFor(tx);
+    return client.$queryRaw`
+      SELECT i.id, COALESCE(m.role IN ('OWNER', 'RECRUITER') AND recruiter_role.user_id IS NOT NULL, false) AS recruiter,
+        ((p.participant_role = 'CANDIDATE' AND candidate_role.user_id IS NOT NULL)
+          OR (p.participant_role = 'INTERVIEWER' AND m.user_id IS NOT NULL AND interviewer_role.user_id IS NOT NULL)) IS TRUE AS participant,
+        (c.approval_status = 'APPROVED') AS operational
+      FROM interview i
+      JOIN application a ON a.id = i.application_id
+      JOIN job_post j ON j.id = a.job_id
+      JOIN company c ON c.id = j.company_id
+      LEFT JOIN interview_participant p ON p.interview_id = i.id AND p.user_id = ${userId}::uuid
+      LEFT JOIN company_membership m ON m.company_id = j.company_id AND m.user_id = ${userId}::uuid AND m.active
+      LEFT JOIN user_role recruiter_role ON recruiter_role.user_id = ${userId}::uuid AND recruiter_role.role = 'RECRUITER'
+      LEFT JOIN user_role candidate_role ON candidate_role.user_id = ${userId}::uuid AND candidate_role.role = 'CANDIDATE'
+      LEFT JOIN user_role interviewer_role ON interviewer_role.user_id = ${userId}::uuid AND interviewer_role.role = 'INTERVIEWER'
+      WHERE ((m.role IN ('OWNER', 'RECRUITER') AND recruiter_role.user_id IS NOT NULL)
+        OR (p.participant_role = 'CANDIDATE' AND candidate_role.user_id IS NOT NULL)
+        OR (p.participant_role = 'INTERVIEWER' AND m.user_id IS NOT NULL AND interviewer_role.user_id IS NOT NULL))
+        AND (${companyId ?? null}::uuid IS NULL OR c.id = ${companyId ?? null}::uuid)
+        AND (${applicationId ?? null}::uuid IS NULL OR a.id = ${applicationId ?? null}::uuid)
+        AND (${status ?? null}::text IS NULL OR i.status = ${status ?? null})
+        AND (${from ?? null}::timestamptz IS NULL OR i.start_at >= ${from ?? null})
+        AND (${to ?? null}::timestamptz IS NULL OR i.start_at < ${to ?? null})
+      ORDER BY i.start_at, i.id
+    `;
+  }
+
+  async pendingReplacement(interviewId: string, tx: Tx): Promise<string | null> {
+    const rows = await this.uow.clientFor(tx).$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM interview WHERE replaces_interview_id = ${interviewId}::uuid AND status = 'PROPOSED'
+    `;
+    return rows[0]?.id ?? null;
+  }
+
+  async expireProposal(interviewId: string, version: number, tx: Tx): Promise<boolean> {
+    const count = await this.uow.clientFor(tx).$executeRaw`
+      UPDATE interview SET status = 'EXPIRED', version = version + 1, updated_at = now()
+      WHERE id = ${interviewId}::uuid AND status = 'PROPOSED' AND version = ${version}
+        AND expires_at <= clock_timestamp()
+    `;
+    return count === 1;
+  }
+
+  async recordResponse(
+    interviewId: string,
+    response: 'ACCEPTED' | 'DECLINED',
+    version: number,
+    tx: Tx,
+  ): Promise<boolean> {
+    const rows = await this.uow.clientFor(tx).$executeRaw`
+      UPDATE interview SET status = ${response === 'DECLINED' ? 'DECLINED' : 'PROPOSED'},
+        version = version + 1, updated_at = now()
+      WHERE id = ${interviewId}::uuid AND status = 'PROPOSED' AND version = ${version}
+    `;
+    return rows === 1;
+  }
 
   async createProposed(input: CreateProposedInterviewInput, tx: Tx): Promise<string> {
     const client = this.uow.clientFor(tx);
@@ -142,6 +271,7 @@ export class PrismaInterviewRepository {
         i.id,
         i.application_id as "applicationId",
         i.created_by as "createdBy",
+        j.title as "jobTitle",
         i.start_at as "startAt",
         i.end_at as "endAt",
         i.status,
@@ -160,6 +290,8 @@ export class PrismaInterviewRepository {
         i.created_at as "createdAt",
         i.updated_at as "updatedAt"
       FROM interview i
+      JOIN application a ON a.id = i.application_id
+      JOIN job_post j ON j.id = a.job_id
       WHERE i.id = ${id}::uuid
     `;
     return rows[0] ?? null;
@@ -167,17 +299,19 @@ export class PrismaInterviewRepository {
 
   async findParticipants(interviewId: string, tx: Tx): Promise<InterviewParticipantDto[]> {
     const client = this.uow.clientFor(tx);
-    const rows = await client.$queryRaw<Array<{
-      userId: string;
-      participantRole: ParticipantRole;
-      response: InterviewResponse;
-      respondedAt: Date | null;
-      attendance: AttendanceStatus;
-      attendanceReason: string | null;
-      version: number;
-      fullName?: string;
-      email?: string;
-    }>>`
+    const rows = await client.$queryRaw<
+      Array<{
+        userId: string;
+        participantRole: ParticipantRole;
+        response: InterviewResponse;
+        respondedAt: Date | null;
+        attendance: AttendanceStatus;
+        attendanceReason: string | null;
+        version: number;
+        fullName?: string;
+        email?: string;
+      }>
+    >`
       SELECT
         p.user_id as "userId",
         p.participant_role as "participantRole",
@@ -207,7 +341,10 @@ export class PrismaInterviewRepository {
     }));
   }
 
-  async findDetail(id: string, tx: Tx): Promise<InterviewDetailDto | null> {
+  async findDetail(
+    id: string,
+    tx: Tx,
+  ): Promise<(InterviewDetailDto & { jobTitle: string }) | null> {
     const interview = await this.findById(id, tx);
     if (!interview) return null;
 
@@ -215,6 +352,7 @@ export class PrismaInterviewRepository {
 
     return {
       id: interview.id,
+      jobTitle: interview.jobTitle,
       applicationId: interview.applicationId,
       startAt: interview.startAt.toISOString(),
       endAt: interview.endAt.toISOString(),
@@ -319,9 +457,9 @@ export class PrismaInterviewRepository {
       FROM interview i
       JOIN interview_participant p ON p.interview_id = i.id
       WHERE p.user_id = ${userId}::uuid
-        AND (${filter.status ? filter.status : null}::varchar IS NULL OR i.status = ${filter.status})
-        AND (${filter.from ? filter.from : null}::timestamptz IS NULL OR i.start_at >= ${filter.from})
-        AND (${filter.to ? filter.to : null}::timestamptz IS NULL OR i.start_at < ${filter.to})
+        AND (${filter.status ?? null}::varchar IS NULL OR i.status = ${filter.status ?? null})
+        AND (${filter.from ?? null}::timestamptz IS NULL OR i.start_at >= ${filter.from ?? null})
+        AND (${filter.to ?? null}::timestamptz IS NULL OR i.start_at < ${filter.to ?? null})
       ORDER BY i.start_at ASC
     `;
 
@@ -437,7 +575,7 @@ export class PrismaInterviewRepository {
         cancel_reason = ${reason},
         cancelled_at = now(),
         cancelled_by = ${cancelledBy ? cancelledBy : null}::uuid,
-        room_access_state = 'REVOKE_PENDING',
+        room_access_state = CASE WHEN status = 'CONFIRMED' THEN 'REVOKE_PENDING' ELSE 'REVOKED' END,
         access_generation = access_generation + 1,
         version = version + 1,
         updated_at = now()
@@ -456,7 +594,6 @@ export class PrismaInterviewRepository {
 
   async getEvidence(applicationId: string, tx: Tx): Promise<InterviewEvidence> {
     const client = this.uow.clientFor(tx);
-    const txId = crypto.randomUUID();
     const rows = await client.$queryRaw<
       Array<{
         proposed_count: string;
@@ -495,7 +632,7 @@ export class PrismaInterviewRepository {
 
     return {
       applicationId,
-      transactionId: txId,
+      transactionId: tx.id,
       proposedCount,
       confirmedCount,
       completedCount,
@@ -606,7 +743,11 @@ export class PrismaInterviewRepository {
     };
   }
 
-  async assertNoUnresolvedProposedOrConfirmed(userId: string, companyId: string, tx: Tx): Promise<void> {
+  async assertNoUnresolvedProposedOrConfirmed(
+    userId: string,
+    companyId: string,
+    tx: Tx,
+  ): Promise<void> {
     const client = this.uow.clientFor(tx);
     const rows: Array<{ count: string }> = await client.$queryRaw`
       SELECT COUNT(*)::text as count

@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictError } from '../../../../../../libs/platform/errors/domain.error';
 
 export interface JoinWindowCheckInput {
   startAt: Date;
@@ -14,36 +14,29 @@ export class JoinAccessRules {
 
   static assertCanJoin(input: JoinWindowCheckInput): { ttlSeconds: number; windowEnd: Date } {
     if (input.status !== 'CONFIRMED') {
-      throw new ConflictException({
-        code: 'STATE_CONFLICT',
-        message: 'Cannot join an interview that is not CONFIRMED',
-      });
+      throw new ConflictError('Cannot join an interview that is not CONFIRMED', 'STATE_CONFLICT');
     }
 
     const now = input.now ?? new Date();
-    const windowStart = new Date(
-      input.startAt.getTime() - this.EARLY_JOIN_MINUTES * 60 * 1000,
-    );
-    const windowEnd = new Date(
-      input.endAt.getTime() + this.LATE_JOIN_MINUTES * 60 * 1000,
-    );
+    const windowStart = new Date(input.startAt.getTime() - this.EARLY_JOIN_MINUTES * 60 * 1000);
+    const windowEnd = new Date(input.endAt.getTime() + this.LATE_JOIN_MINUTES * 60 * 1000);
 
     // [windowStart, windowEnd)
     if (now.getTime() < windowStart.getTime()) {
-      throw new ConflictException({
-        code: 'TIME_CONFLICT',
-        message: 'Interview room is not open yet (opens 10 minutes before start)',
-      });
-    }
-
-    if (now.getTime() >= windowEnd.getTime()) {
-      throw new ConflictException({
-        code: 'TIME_CONFLICT',
-        message: 'Interview room has expired (closes 30 minutes after end time)',
-      });
+      throw new ConflictError(
+        'Interview room is not open yet (opens 10 minutes before start)',
+        'TIME_CONFLICT',
+      );
     }
 
     const remainingSeconds = Math.floor((windowEnd.getTime() - now.getTime()) / 1000);
+    if (!Number.isFinite(remainingSeconds) || remainingSeconds < 1) {
+      throw new ConflictError(
+        'Interview room has expired (closes 30 minutes after end time)',
+        'TIME_CONFLICT',
+      );
+    }
+
     const ttlSeconds = Math.min(this.MAX_TOKEN_TTL_SECONDS, remainingSeconds);
 
     return { ttlSeconds, windowEnd };
