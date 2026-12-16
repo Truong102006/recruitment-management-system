@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as crypto from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import type { Notification, Prisma } from '@prisma/client';
 import {
   ManagedUnitOfWork,
   UNIT_OF_WORK,
@@ -27,6 +27,9 @@ export class PrismaNotificationRepository {
   async createNotification(input: CreateNotificationInput, tx: Tx): Promise<void> {
     const client = this.uow.clientFor(tx);
     const id = crypto.randomUUID();
+    const characters = Array.from(input.content);
+    const content =
+      characters.length > 1000 ? characters.slice(0, 999).join('') + '…' : input.content;
     // Unique on (user_id, event_id): ON CONFLICT DO NOTHING to prevent duplicates
     await client.$executeRaw`
       INSERT INTO notification (id, user_id, event_id, title, content, target_type, target_id, created_at)
@@ -35,7 +38,7 @@ export class PrismaNotificationRepository {
         ${input.userId}::uuid,
         ${input.eventId}::uuid,
         ${input.title},
-        ${input.content},
+        ${content},
         ${input.targetType},
         ${input.targetId}::uuid,
         now()
@@ -66,7 +69,7 @@ export class PrismaNotificationRepository {
       client.notification.count({ where: { userId, readAt: null } }),
     ]);
 
-    const data: NotificationDto[] = records.map((r) => ({
+    const data: NotificationDto[] = records.map((r: Notification) => ({
       id: r.id,
       title: r.title,
       content: r.content,
@@ -89,6 +92,12 @@ export class PrismaNotificationRepository {
         AND user_id = ${userId}::uuid
         AND read_at IS NULL
     `;
-    return updated > 0;
+    return (
+      updated > 0 ||
+      (await client.notification.findFirst({
+        where: { id, userId },
+        select: { id: true },
+      })) !== null
+    );
   }
 }
