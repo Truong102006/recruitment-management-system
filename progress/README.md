@@ -224,6 +224,22 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ## Nhật ký báo cáo
 
+### 2026-12-16 22:35 (Asia/Saigon) — Phân hệ C / Codex — Khắc phục CI của PR #19
+
+- Mã báo cáo: 20261216-2235-C-pr19-ci
+- Người thực hiện / AI hỗ trợ: Phân hệ C (Đặng Trần Thiện, 24521657) / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC03, UC08, FR09–FR10, BR10–BR12 và BE quality CI.
+- Trạng thái: IN_REVIEW.
+- Nhánh / commit / PR / tích hợp main: feat/module-c, commit chứa báo cáo này, [PR nháp #19](https://github.com/Truong102006/recruitment-management-system/pull/19). Chưa gộp main.
+- Đã hoàn thành: CI của 68f316b trượt một test đăng tin vì deadline cố định đã qua và trượt ngưỡng coverage toàn cục. Bổ sung 48 unit test cho InterviewService và sửa đúng một fixture deadline trong test Job theo ngoại lệ được Đặng Trần Thiện chấp thuận.
+- File / bằng chứng: apps/api/src/modules/interview/services/interview.service.spec.ts, apps/api/src/modules/job/tests/services.spec.ts, reports/backend/coverage/coverage-summary.json, reports/backend/unit/junit.xml. [CI trước sửa](https://github.com/Truong102006/recruitment-management-system/actions/runs/49832599392).
+- Kiểm tra đã chạy: npm run test:unit:ci -- --runInBand đạt 463/463, coverage 83,96% dòng và 72,81% nhánh, riêng InterviewService 100% dòng và 98,33% nhánh. npm run test:integration:ci đạt 135/135, npm run test:contract:ci đạt 25/25. Lint và typecheck pass.
+- Kiểm tra chưa chạy / coverage: Kiểm thử hai chiều và thu hồi phiên trên Jitsi riêng vẫn chưa thực hiện. Số coverage của lượt này đo trên suite unit backend local.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Chỉ thêm/sửa test. Ngoại lệ phạm vi chỉ áp dụng cho fixture deadline của một test Job, không đổi quy tắc đăng tin.
+- Phần còn thiếu / blocker: Chờ kết quả CI sau push. PR giữ trạng thái nháp.
+- Bước tiếp theo: Đối chiếu kết quả CI với commit mới và cập nhật mô tả PR.
+
+
 ### 2026-12-16 22:24 (Asia/Saigon) — Phân hệ C / Codex — Kiểm chứng local và bàn giao
 
 - Mã báo cáo: 20261216-2224-C-verify-interviews
