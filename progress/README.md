@@ -232,6 +232,21 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ## Nhật ký báo cáo
 
+### 2026-12-16 19:22 (Asia/Saigon) — Phân hệ D — Hoàn thiện email kết quả worker, test UI22/UI23, đóng CR-D-NEW-02 và Admin Statistics
+
+- Mã báo cáo: 20261216-1922-D-worker-email-ui-tests
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Antigravity
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC09 (`BB-D08`), UC15 (`CR-D-NEW-02`), UC16 (`UI25` Admin / `BB-D12`), UI22/UI23 component tests.
+- Trạng thái: IN_PROGRESS (trên nhánh cá nhân `feat/module-d`, chưa tích hợp `main`).
+- Nhánh / commit / PR / tích hợp main: `feat/module-d`, commit chứa báo cáo này, chưa gộp `main`.
+- Đã hoàn thành: (1) Cập nhật `EventConsumerRegistry` (`application.result_published`) join `user_account` tạo `email_delivery` với `APPLICATION_RESULT_HIRED`/`APPLICATION_RESULT_REJECTED` (không lộ lý do nội bộ), kèm 3 ca unit test; (2) Bổ sung `prisma-notification.repository.spec.ts` kiểm biên 1000/1001/3000 Unicode code point để đóng `CR-D-NEW-02` sang `Closed`; (3) Bổ sung Vitest component test cho UI22 (`InterviewAttendance`, `EvaluationScorecard`) và UI23 (`ResultPublication`); (4) Mở rộng `statisticsApi.getRecruitmentFunnel` hỗ trợ `companyId` tùy chọn và thêm `AdminStatisticsPage` + test (giữ nguyên chưa sửa `recruiter-application-detail-page.tsx` hay `router.tsx`/`admin.routes.tsx` để tránh xung đột với PR #17 đang mở).
+- File / bằng chứng: `apps/worker/src/consumers/event-consumer.registry.ts`, `apps/worker/src/consumers/event-consumer.registry.spec.ts`, `apps/api/src/modules/notification/repositories/prisma-notification.repository.spec.ts`, `apps/web/src/features/results/result-publication.test.tsx`, `apps/web/src/features/evaluations/evaluations.test.tsx`, `apps/web/src/features/statistics/api/statistics.api.ts`, `apps/web/src/features/statistics/pages/admin-statistics-page.tsx`, `apps/web/src/features/statistics/pages/admin-statistics-page.test.tsx`, `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md`, `progress/README.md`.
+- Kiểm tra đã chạy: `npm run typecheck` — PASS; `npm run lint` — PASS (0 warning); `npm run build` — PASS (`@rms/api`, `@rms/web`, `@rms/worker`); `npx jest --config jest.config.cjs --ci --coverage --runInBand` — 57/57 suites, 445/445 tests PASS (84,69% lines / 73,30% branches); `npm exec --workspace @rms/web -- vitest run src/features/results src/features/evaluations src/features/statistics src/features/notifications` — 5/5 suites, 16/16 tests PASS.
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại `test:integration:ci`, `test:contract:ci`, Mailpit live hay Playwright E2E trên UI22/UI23/Admin trong lượt này (chờ PR #17 merge để gắn UI23 và chờ CI GitHub Actions chạy toàn bộ pipeline backend).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema DB hoặc contract HTTP; `statisticsApi.getRecruitmentFunnel` nhận `companyId?: string` vẫn tương thích ngược với caller cũ.
+- Phần còn thiếu / blocker: Chưa gắn `<ResultPublication />` vào `recruiter-application-detail-page.tsx` (do PR #17 đang `OPEN` sửa lớn file này), chưa gắn `InterviewAttendance`/`EvaluationScorecard` vào route C và chưa gắn `AdminStatisticsPage` vào `admin.routes.tsx`.
+- Bước tiếp theo: Push `feat/module-d` và kiểm tra CI; ngay sau khi PR #17 merge vào `main`, pull/merge `main` để gắn UI23 vào `recruiter-application-detail-page.tsx` và bật `E2E-D02` cho Recruiter.
+
 ### 2026-12-16 17:52 (Asia/Saigon) — Phân hệ D — Sửa fixture deadline hết hạn để mở khóa CI
 
 - Mã báo cáo: 20261216-1752-D-fix-ci-deadline

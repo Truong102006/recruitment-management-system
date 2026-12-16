@@ -27,12 +27,12 @@ export interface RecruitmentFunnel {
 
 export const statisticsApi = {
   async getRecruitmentFunnel(
-    companyId: string,
+    companyId: string | undefined,
     range: { from: string; to: string },
     signal?: AbortSignal,
   ): Promise<RecruitmentFunnel> {
     const report = await apiClient.get<CohortResponse>('/statistics', {
-      params: { companyId, ...range },
+      params: { ...(companyId ? { companyId } : {}), ...range },
       signal,
     });
     const stages = new Map(report.stages.map((stage) => [stage.status, stage]));

@@ -149,11 +149,19 @@ export class EventConsumerRegistry {
 
       case 'application.result_published': {
         const { applicationId } = payload as { applicationId: string };
-        // Fetch candidateId and public message
-        const appRows = await client.$queryRaw<Array<{ candidate_id: string; result_message: string | null; status: string }>>`
-          SELECT candidate_id, result_message, status
-          FROM application
-          WHERE id = ${applicationId}::uuid
+        // Fetch candidateId, candidate email and public message only (never internal reason/scorecard)
+        const appRows = await client.$queryRaw<
+          Array<{
+            candidate_id: string;
+            candidate_email: string | null;
+            result_message: string | null;
+            status: string;
+          }>
+        >`
+          SELECT a.candidate_id, u.email AS candidate_email, a.result_message, a.status
+          FROM application a
+          LEFT JOIN user_account u ON u.id = a.candidate_id
+          WHERE a.id = ${applicationId}::uuid
         `;
         const app = appRows[0];
         if (app) {
@@ -169,6 +177,19 @@ export class EventConsumerRegistry {
             },
             tx,
           );
+          if (app.candidate_email) {
+            await this.emailRepo.createDelivery(
+              {
+                eventId: event.id,
+                userId: app.candidate_id,
+                templateCode: isHired
+                  ? 'APPLICATION_RESULT_HIRED'
+                  : 'APPLICATION_RESULT_REJECTED',
+                recipientEmail: app.candidate_email,
+              },
+              tx,
+            );
+          }
         }
         break;
       }
