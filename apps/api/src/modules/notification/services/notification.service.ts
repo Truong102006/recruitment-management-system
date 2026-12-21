@@ -1,6 +1,10 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import type { Actor, OutboxPort, TransactionContext as Tx } from '../../../../../../libs/contracts/backend';
+import type {
+  Actor,
+  OutboxPort,
+  TransactionContext as Tx,
+} from '../../../../../../libs/contracts/backend';
 import type { AnyDomainEvent } from '../../../../../../libs/contracts/backend/be3-events';
 import type { NotificationsPageResponse } from '../../../../../../libs/contracts/public';
 import {
@@ -25,11 +29,7 @@ export class NotificationService implements OutboxPort {
     await this.outboxRepo.append(event, tx);
   }
 
-  async listForUser(
-    actor: Actor,
-    page = 1,
-    pageSize = 20,
-  ): Promise<NotificationsPageResponse> {
+  async listForUser(actor: Actor, page = 1, pageSize = 20): Promise<NotificationsPageResponse> {
     this.policy.assertCanReadNotifications(actor);
 
     return this.uow.run(async (tx: Tx) => {
@@ -56,19 +56,11 @@ export class NotificationService implements OutboxPort {
     this.policy.assertCanReadNotifications(actor);
 
     await this.uow.run(async (tx: Tx) => {
-      const updated = await this.notificationRepo.markRead(notificationId, actor.userId, tx);
-      // If notification not found or belongs to another user, throw 404
-      if (!updated) {
-        const client = this.uow.clientFor(tx);
-        const exists = await client.notification.findFirst({
-          where: { id: notificationId, userId: actor.userId },
+      if (!(await this.notificationRepo.markRead(notificationId, actor.userId, tx))) {
+        throw new NotFoundException({
+          code: 'RESOURCE_NOT_FOUND',
+          message: 'Notification not found or access denied',
         });
-        if (!exists) {
-          throw new NotFoundException({
-            code: 'RESOURCE_NOT_FOUND',
-            message: 'Notification not found or access denied',
-          });
-        }
       }
     });
   }

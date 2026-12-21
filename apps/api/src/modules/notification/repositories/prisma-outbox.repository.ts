@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as crypto from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import type { OutboxEvent, Prisma } from '@prisma/client';
 import {
   ManagedUnitOfWork,
   UNIT_OF_WORK,
@@ -51,11 +51,9 @@ export class PrismaOutboxRepository {
 
   async append(event: AnyDomainEvent, tx: Tx): Promise<void> {
     const client = this.uow.clientFor(tx);
-    const candidateType = 'aggregateType' in event ? (event as { aggregateType?: string }).aggregateType : undefined;
-    const aggregateType = resolveAggregateType(
-      event.eventType,
-      candidateType,
-    );
+    const candidateType =
+      'aggregateType' in event ? (event as { aggregateType?: string }).aggregateType : undefined;
+    const aggregateType = resolveAggregateType(event.eventType, candidateType);
     const payloadJson = JSON.stringify(event.payload);
 
     await client.$executeRaw`
@@ -168,12 +166,7 @@ export class PrismaOutboxRepository {
     return updated > 0;
   }
 
-  async markFailed(
-    id: string,
-    leaseToken: string,
-    errorCode: string,
-    tx: Tx,
-  ): Promise<boolean> {
+  async markFailed(id: string, leaseToken: string, errorCode: string, tx: Tx): Promise<boolean> {
     const client = this.uow.clientFor(tx);
     const updated = await client.$executeRaw`
       UPDATE outbox_event
@@ -229,7 +222,7 @@ export class PrismaOutboxRepository {
       client.outboxEvent.count({ where }),
     ]);
 
-    const data: OutboxEventAdminDto[] = records.map((r) => ({
+    const data: OutboxEventAdminDto[] = records.map((r: OutboxEvent) => ({
       id: r.id,
       aggregateType: r.aggregateType,
       aggregateId: r.aggregateId,
