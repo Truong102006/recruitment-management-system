@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as crypto from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import type { AuditLog, Prisma } from '@prisma/client';
 import {
   ManagedUnitOfWork,
   TransactionContext as Tx,
@@ -86,16 +86,7 @@ export class PrismaAuditRepository {
       client.auditLog.count({ where }),
     ]);
 
-    const data: AuditLogDto[] = records.map((r: {
-      id: string;
-      actorId: string | null;
-      action: string;
-      entityType: string;
-      entityId: string;
-      reason: string | null;
-      traceId: string;
-      createdAt: Date;
-    }) => ({
+    const data: AuditLogDto[] = records.map((r: AuditLog) => ({
       id: r.id,
       actorId: r.actorId,
       action: r.action,

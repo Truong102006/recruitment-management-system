@@ -112,14 +112,14 @@ Các công việc trên nhánh cá nhân chưa được báo cáo vào đây ch�
 | UC06 | Quản lý CV và thay CV đã nộp | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã hoàn thiện `CvController`, `CvModule`, `S3QuarantineStore`/`LocalQuarantineStore`, `PdfSafetyInspector`, đóng `UT-DEF-01`, `ST-DEF-01`, `CR-DEF-02/03/09`; PASS live trên MinIO `rms-cv` + PostgreSQL (`ModuleBApiTest`, `E2E-B01/B03`, `BB-B02..B04/B07..B09`) trên `feat/module-b` (chưa gộp `main`; còn consumer worker/ClamAV thật ngoài phạm vi). |
 | UC07 | Xét duyệt và rút hồ sơ | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã đồng bộ route/method FE–BE, filter `jobId`/`status`/`q`, endpoint `pending`, ẩn nhảy cóc `SHORTLISTED`, nút từ chối CV; PASS `ModuleBApiTest`, `E2E-B03/B04`, `BB-B09..B11` trên `feat/module-b` (chưa gộp `main`; hủy lịch phỏng vấn thật chờ BE3 HTTP). |
 | UC08 | Quản lý lịch phỏng vấn | BE3 | IN_PROGRESS | Nhánh feat/module-c đã kiểm chứng đặt, phản hồi, xác nhận, đổi/hủy lịch và chống trùng slot trên PostgreSQL local. Chờ review/tích hợp. |
-| UC09 | Công bố kết quả | BE3 | IN_PROGRESS | Outbox/consumer/notification đã vào main PR #12; chưa có API công bố kết quả đầy đủ và chưa kiểm transaction, giao thư, hiển thị FE E2E. |
+| UC09 | Công bố kết quả | BE3 | IN_PROGRESS | feat/module-d: 5 ca HTTP D kiểm gồm preview, HIRED/REJECTED, retry và Candidate DTO. SQL xác nhận mỗi kết quả có 1 OutboxEvent và 1 notification. Chờ điểm gắn UI23 và email kết quả. |
 | UC10 | Quản trị và kiểm duyệt | BE1 | IN_PROGRESS | Main có API/ports; QA local nối ports thật, ma trận ADMIN lock/unlock/audit/revoke và browser guard đạt. Nhánh `pr/module-a` tìm đúng công ty trong 500 fixture QA qua 11 request/1134 ms ở một lượt; chưa gộp sửa, chưa nghiệm thu provider và tải production. |
 | UC11 | Doanh nghiệp và thành viên | BE1 | IN_PROGRESS | API/FE đã trên main; QA local thêm GET `/api/companies` theo actor và lấy membership thật, phân biệt OWNER/RECRUITER/INTERVIEWER/cross-company đã kiểm. Nhánh `pr/module-a` kiểm chuyển giao OWNER, cập nhật vai trò và ẩn điều khiển ngay; chưa gộp sửa, chưa nghiệm thu toàn bộ conflict/schedule/provider. |
 | UC12 | Hồ sơ cá nhân | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Source GET/PATCH có trên main; cloud 26/10 đã có schema/profile. Đã gỡ mock fallback `profile-page.tsx`, PASS `BB-B01` & `ModuleBApiTest#api02` (snapshot bất biến) trên `feat/module-b` (chưa gộp `main`). |
-| UC13 | Đánh giá và hoàn tất phỏng vấn | BE3 | IN_PROGRESS | Schema Evaluation và `EvaluationModule` đã vào main, nhưng module chưa có controller/service; FE evaluation dùng fallback dev. Chưa có luồng hoàn tất thật. |
+| UC13 | Đánh giá và hoàn tất phỏng vấn | BE3 | IN_PROGRESS | feat/module-d: HTTP qua PostgreSQL đạt điểm danh, phiếu, COMPLETED/INTERVIEWED và NO_SHOW; NO_SHOW giải phóng 2 reservation fixture. Chờ điểm gắn UI22 và điểm danh trong màn hình C. |
 | UC14 | Lưu tin quan tâm | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | GET/PUT/DELETE, DB adapter và Outbox port có trên main; PASS idempotent `PUT`/`DELETE` (`ModuleBApiTest#api05`, `E2E-B04`, `BB-B12`, kiểm `outbox_event` không trùng) trên `feat/module-b` (chưa gộp `main`). |
-| UC15 | Thông báo | BE3 | IN_PROGRESS | Notification API, repositories, worker email/retry đã vào main PR #12; chưa kiểm SMTP thật, delivery/retry E2E và FE. |
-| UC16 | Thống kê tuyển dụng | BE3 | IN_PROGRESS | `ReportingModule` trên main hiện rỗng (không controller/service); FE thống kê dùng fallback dev. Audit API là phần khác, chưa thay thế UC16. |
+| UC15 | Thông báo | BE3 | IN_PROGRESS | feat/module-d: HTTP và Playwright đạt giới hạn owner, unreadCount và readAt idempotent; BB-D09 Pass. Trường hợp target lịch sau thu hồi membership và email công bố còn chờ liên phân hệ. |
+| UC16 | Thống kê tuyển dụng | BE3 | IN_PROGRESS | feat/module-d: HTTP, E2E-D04 và BB-D11 đạt đếm distinct và tỷ lệ null. API kiểm Admin và biên 366/367 ngày. Chờ route thống kê Admin. |
 
 ### Frontend
 
@@ -481,6 +481,36 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Phần còn thiếu / blocker: Triển khai BE/FE, chuẩn bị DB local và kiểm chứng.
 - Bước tiếp theo: Nối service/controller vào các port và transaction hiện hữu.
 
+### 2026-12-16 19:22 (Asia/Saigon) — Phân hệ D — Hoàn thiện email kết quả worker, test UI22/UI23, đóng CR-D-NEW-02 và Admin Statistics
+
+- Mã báo cáo: 20261216-1922-D-worker-email-ui-tests
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Antigravity
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC09 (`BB-D08`), UC15 (`CR-D-NEW-02`), UC16 (`UI25` Admin / `BB-D12`), UI22/UI23 component tests.
+- Trạng thái: IN_PROGRESS (trên nhánh cá nhân `feat/module-d`, chưa tích hợp `main`).
+- Nhánh / commit / PR / tích hợp main: `feat/module-d`, commit chứa báo cáo này, chưa gộp `main`.
+- Đã hoàn thành: (1) Cập nhật `EventConsumerRegistry` (`application.result_published`) join `user_account` tạo `email_delivery` với `APPLICATION_RESULT_HIRED`/`APPLICATION_RESULT_REJECTED` (không lộ lý do nội bộ), kèm 3 ca unit test; (2) Bổ sung `prisma-notification.repository.spec.ts` kiểm biên 1000/1001/3000 Unicode code point để đóng `CR-D-NEW-02` sang `Closed`; (3) Bổ sung Vitest component test cho UI22 (`InterviewAttendance`, `EvaluationScorecard`) và UI23 (`ResultPublication`); (4) Mở rộng `statisticsApi.getRecruitmentFunnel` hỗ trợ `companyId` tùy chọn và thêm `AdminStatisticsPage` + test (giữ nguyên chưa sửa `recruiter-application-detail-page.tsx` hay `router.tsx`/`admin.routes.tsx` để tránh xung đột với PR #17 đang mở).
+- File / bằng chứng: `apps/worker/src/consumers/event-consumer.registry.ts`, `apps/worker/src/consumers/event-consumer.registry.spec.ts`, `apps/api/src/modules/notification/repositories/prisma-notification.repository.spec.ts`, `apps/web/src/features/results/result-publication.test.tsx`, `apps/web/src/features/evaluations/evaluations.test.tsx`, `apps/web/src/features/statistics/api/statistics.api.ts`, `apps/web/src/features/statistics/pages/admin-statistics-page.tsx`, `apps/web/src/features/statistics/pages/admin-statistics-page.test.tsx`, `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md`, `progress/README.md`.
+- Kiểm tra đã chạy: `npm run typecheck` — PASS; `npm run lint` — PASS (0 warning); `npm run build` — PASS (`@rms/api`, `@rms/web`, `@rms/worker`); `npx jest --config jest.config.cjs --ci --coverage --runInBand` — 57/57 suites, 445/445 tests PASS (84,69% lines / 73,30% branches); `npm exec --workspace @rms/web -- vitest run src/features/results src/features/evaluations src/features/statistics src/features/notifications` — 5/5 suites, 16/16 tests PASS.
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại `test:integration:ci`, `test:contract:ci`, Mailpit live hay Playwright E2E trên UI22/UI23/Admin trong lượt này (chờ PR #17 merge để gắn UI23 và chờ CI GitHub Actions chạy toàn bộ pipeline backend).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema DB hoặc contract HTTP; `statisticsApi.getRecruitmentFunnel` nhận `companyId?: string` vẫn tương thích ngược với caller cũ.
+- Phần còn thiếu / blocker: Chưa gắn `<ResultPublication />` vào `recruiter-application-detail-page.tsx` (do PR #17 đang `OPEN` sửa lớn file này), chưa gắn `InterviewAttendance`/`EvaluationScorecard` vào route C và chưa gắn `AdminStatisticsPage` vào `admin.routes.tsx`.
+- Bước tiếp theo: Push `feat/module-d` và kiểm tra CI; ngay sau khi PR #17 merge vào `main`, pull/merge `main` để gắn UI23 vào `recruiter-application-detail-page.tsx` và bật `E2E-D02` cho Recruiter.
+
+### 2026-12-16 17:52 (Asia/Saigon) — Phân hệ D — Sửa fixture deadline hết hạn để mở khóa CI
+
+- Mã báo cáo: 20261216-1752-D-fix-ci-deadline
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Antigravity
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: CI-01 trên `feat/module-d` (sửa test fixture ở `apps/api/src/modules/job/tests/services.spec.ts`).
+- Trạng thái: IN_PROGRESS (trên nhánh cá nhân `feat/module-d`, chưa tích hợp `main`).
+- Nhánh / commit / PR / tích hợp main: `feat/module-d`, commit chứa báo cáo này, chưa gộp `main`.
+- Đã hoàn thành: Đổi fixture `deadline` cố định `2026-11-20T00:00:00Z` trong `PublishJobService › publishes valid draft job and emits outbox event` sang `new Date(Date.now() + 86_400_000)` (giống PR #17) để giải quyết lỗi `ValidationError: Application deadline must be in the future.` khiến `test:unit:ci` trên `feat/module-d` (và `main` tại `a4be985`) bị đỏ.
+- File / bằng chứng: `apps/api/src/modules/job/tests/services.spec.ts`, `progress/README.md`.
+- Kiểm tra đã chạy: `npx jest --config jest.config.cjs --ci --coverage --runInBand` (local) — 55/55 suites, 439/439 tests PASS, coverage 83,39% stmts / 72,77% branch / 85,75% funcs / 83,87% lines; `npm run typecheck` — PASS; `npm run lint` — PASS (0 warning).
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại `test:integration:ci`, `test:contract:ci`, `verify:migrations` và `verify:evidence` trên local trong lượt này (chờ GitHub Actions CI chạy trên `feat/module-d` sau khi push).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh; lưu ý `progress/README.md` có thể cần gộp thủ công với PR #16/#17 nếu merge vào `main` (giữ đủ nhật ký của cả hai bên).
+- Phần còn thiếu / blocker: Các phần chờ tích hợp liên phân hệ của Module D (UI22/UI23, route Admin, email Mailpit) giữ nguyên như báo cáo trước; chờ CI GitHub Actions xác nhận xanh sau khi push.
+- Bước tiếp theo: Commit và push `feat/module-d`, theo dõi GitHub Actions CI và mở PR vào `main`.
+
 ### 2026-12-15 23:55 (Asia/Saigon) — Phân hệ B (Phan Viết Thiện / neiht-19) — Sửa 1 dòng fixture ngày hardcode trong `services.spec.ts` để gỡ chặn CI `BE quality`
 
 - Mã báo cáo: 20261215-2355-MODB-fix-ci-job-test-deadline
@@ -580,6 +610,51 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Phần còn thiếu / blocker: Docker Desktop cần quyền Administrator (UAC) và bật WSL2 trên Windows 11 (`wsl --status` trả mã 50) để chạy PostgreSQL/MinIO qua `docker compose`. Trong lúc chờ bước cài Docker/khởi động lại nếu cần, tiến hành hoàn thiện toàn bộ code BE/FE/JUnit/E2E và kiểm chứng offline trước.
 - Bước tiếp theo: Triển khai BE Phân hệ B (`storage`, `scanner`, `CvController`, `CvModule`, `CR-DEF-03/09`, filter/pending CV change), gỡ toàn bộ mock fallback ở FE Phân hệ B, viết bộ JUnit 5 (`CvUploadRules`, `ModuleBApiTest`) và Playwright (`module-b.spec.ts`).
 
+### 2026-12-15 16:09 (Asia/Saigon) — Phân hệ D — Sửa coverage và kiểm kê test CI
+
+- Mã báo cáo: 20261215-1609-D-ci-coverage
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: CI-01, UC09/13/16, E2E-D01/D02.
+- Trạng thái: IN_PROGRESS cho phân hệ D. CI toàn nhánh BLOCKED vì fixture hạn nộp cố định của bài test Job Phân hệ A đã hết hạn; giữ phạm vi theo xác nhận của người dùng.
+- Nhánh / commit / PR / tích hợp main: feat/module-d, commit chứa báo cáo này, chưa gộp main.
+- Đã hoàn thành: Bổ sung 25 ca Jest cho Evaluation/Reporting. Tách hai kịch bản E2E chờ UI sang báo cáo Lab D để bộ kiểm kê CI chỉ gặp ba ca đã có điểm vào thực thi.
+- File / bằng chứng: apps/api/src/modules/evaluation/ và reporting/ với bốn file .spec.ts, tests/e2e/module-d.spec.ts, báo cáo Lab D, reports/backend/module-d-ci-retest.log và reports/backend/coverage/coverage-summary.json. [Run GitHub Actions ban đầu](https://github.com/Truong102006/recruitment-management-system/actions/runs/49502680587).
+- Kiểm tra đã chạy: Jest riêng D 25/25; npm run lint và typecheck đạt; Playwright --list liệt kê 3 ca; scanTests và verifyCoverage đạt. Jest toàn repo 438 đạt, 1 lỗi Phân hệ A. Coverage đạt 83,87% dòng và 72,77% nhánh, từ 77,01% và 64,40% trước khi bổ sung test.
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại Live API hoặc Playwright browser vì lượt này chỉ sửa test và tài liệu; ba ca UI giữ nguyên bước chạy từ lượt đã có HTML report.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh.
+- Phần còn thiếu / blocker: CI vẫn dừng ở Job Services Unit Tests về deadline 20/11/2026. Các ca UI22/UI23, route Admin và email Mailpit vẫn chờ tích hợp như báo cáo trước.
+- Bước tiếp theo: Theo dõi CI nhánh; phối hợp chủ A cập nhật fixture trước khi retest toàn pipeline.
+
+### 2026-12-15 16:04 (Asia/Saigon) — Phân hệ D — Điều tra CI nhánh riêng
+
+- Mã báo cáo: 20261215-1604-D-ci-kiem-tra
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: CI-01 trên feat/module-d, UC09/13/16, E2E-D01/D02.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: feat/module-d tại 75d2638, chưa gộp main.
+- Đã hoàn thành: Xác định bước đỏ đầu tiên là npm run test:unit:ci -- --runInBand. Typecheck, lint, build và migration trên run đó đã đạt.
+- File / bằng chứng: [GitHub Actions 49502680587](https://github.com/Truong102006/recruitment-management-system/actions/runs/49502680587).
+- Kiểm tra đã chạy: Đọc danh sách bước GitHub Actions và khởi chạy bộ Jest toàn repo để tái hiện.
+- Kiểm tra chưa chạy / coverage: Chưa có kết quả coverage local của lượt chạy lại.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Chưa phát sinh.
+- Phần còn thiếu / blocker: Lỗi unit gate cần retest. Hai luồng UI chờ điểm gắn ở B/C đã có trong báo cáo D.
+- Bước tiếp theo: Bổ sung kiểm thử backend module D theo nguyên nhân thực tế và kiểm scan test, đẩy bản sửa riêng khi xác minh đạt.
+
+### 2026-12-15 15:57 (Asia/Saigon) — Phân hệ D — Chuẩn bị cập nhật nhánh riêng
+
+- Mã báo cáo: 20261215-1557-D-cap-nhat-nhanh
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Xuất bản code và kết quả Phân hệ D cho UC09/13/15/16, UI22–UI25.
+- Trạng thái: IN_PROGRESS ở cấp phân hệ, đang chờ các điểm tích hợp.
+- Nhánh / commit / PR / tích hợp main: feat/module-d từ a4be985, commit chứa báo cáo này, đích origin/feat/module-d, chưa gộp main.
+- Đã hoàn thành: Rà soát phạm vi file và chuẩn bị commit code, test và kết quả Lab của D lên nhánh riêng.
+- File / bằng chứng: progress/README.md và [báo cáo kết quả D](../Docs/Docs%26Guides%26Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md). XML Surefire và Playwright HTML/JUnit từ lượt xác minh trước còn lưu cục bộ.
+- Kiểm tra đã chạy: git diff --check, npm run typecheck và npm run lint đều thoát 0. git ls-remote xác nhận main tại a4be985 và nhánh feat/module-d chưa có trên origin.
+- Kiểm tra chưa chạy / coverage: Lượt cập nhật nhánh dùng bằng chứng Lab ở báo cáo 20261215-0013-D-xac-minh. Coverage chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh trong lượt cập nhật nhánh.
+- Phần còn thiếu / blocker: Chờ các điểm gắn UI22/UI23, route thống kê Admin, email kết quả và cập nhật đặc tả dùng chung theo phân công.
+- Bước tiếp theo: Đẩy nhánh riêng, kiểm SHA trên origin và phối hợp retest các ca còn chờ.
+
 ### 2026-12-15 00:28 (Asia/Saigon) — Phân hệ A — Tiếp tục hoàn thiện chức năng
 
 - Mã báo cáo: 20261215-0028-A-tiep-tuc-module-a
@@ -594,6 +669,51 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Thay đổi DB / API / contract và ảnh hưởng đến người khác: Đang điều chỉnh validation password 8 ký tự và tax code 1–50 ký tự theo SRS COS sau xác nhận của người dùng; cần cập nhật `Docs/project-specification.md` nhưng file này nằm ngoài danh sách file người dùng cho phép sửa. Tìm kiếm admin tải các trang về FE khi có từ khóa, cần đánh giá hiệu năng khi dữ liệu lớn.
 - Phần còn thiếu / blocker: Còn nghiệm thu thủ công và các luồng chưa kiểm. `Docs/project-specification.md` còn ghi password tối thiểu 10 và quy tắc tax cũ; worker email đã kiểm trên Mailpit nhưng mẫu mail không chứa link verify/reset. Người dùng yêu cầu giữ nguyên phạm vi file ban đầu cho cả hai, do đó cần thành viên có quyền sửa đặc tả và worker phối hợp trước nghiệm thu đầy đủ.
 - Bước tiếp theo: Hoàn thiện các chức năng trong phạm vi file được phép, chạy kiểm thử với API và DB thật, cập nhật bằng chứng.
+
+### 2026-12-15 00:13 (Asia/Saigon) — Phân hệ D — Xác minh backend và UI trong phạm vi
+
+- Mã báo cáo: 20261215-0013-D-xac-minh
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC09/13/15/16, UI22–UI25, FR11/12/14, BR13–BR20, BB-D01..D12, Function7/8, E2E-D01..D04, CR-DEF-01/06, UT-DEF-03/04, ST-DEF-03.
+- Trạng thái: IN_PROGRESS. CR-DEF-01, CR-DEF-06 và UT-DEF-03/04 đã retest trong phạm vi backend. ST-DEF-03 còn mở ở UI22/UI23.
+- Nhánh / commit / PR / tích hợp main: feat/module-d trên a4be985, chưa commit, chưa mở PR, chưa gộp main.
+- Đã hoàn thành: API Evaluation/Reporting, điểm vào Notification và thống kê Recruiter; chuẩn bị component UI22/UI23 cho chủ route, kiểm public Candidate DTO và Outbox ghi đúng một event mỗi kết quả.
+- File / bằng chứng: [Báo cáo 5 phần Phân hệ D](../Docs/Docs%26Guides%26Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md). Artifact cục bộ: tests/junit/target/surefire-reports/, reports/e2e/html/index.html, reports/module-d-runtime/db-verification.txt.
+- Kiểm tra đã chạy: npm ci, db:generate, typecheck, lint, build. Jest 40/40, Vitest 13/13. Maven 30/30 unit và 35/35 khi bật API thật, có 20 ca UTC của D và 5 HTTP D. Playwright desktop 3 Pass/2 Skipped. Manual BB-D09 và BB-D11 Pass; D08/D10/D12 có bằng chứng từng phần. PostgreSQL 17.12 loopback, 6 migration và worker thật; SQL kiểm mỗi kết quả đúng 1 OutboxEvent và 1 notification, NO_SHOW giải phóng 2 reservation.
+- Kiểm tra chưa chạy / coverage: Coverage chưa đo. Toàn bộ Lab 1 chưa nghiệm thu vì điểm gắn UI, route Admin và email kết quả còn chờ.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không thêm migration. API mới theo UC09/13/16, có bảng hợp đồng bàn giao ở báo cáo D. Đặc tả dùng chung chờ cập nhật phối hợp.
+- Phần còn thiếu / blocker: Route B/C gắn UI22/UI23, route UI25 Admin và consumer gửi email chưa thuộc phạm vi chỉnh sửa được phép. Candidate UI/DTO và thông báo trong ứng dụng đã kiểm, chưa kiểm email kết quả trên Mailpit.
+- Bước tiếp theo: Phối hợp chủ file để gắn các điểm trên và chạy lại D01/D02, các ca BB còn thiếu và retest ST-DEF-03.
+
+### 2026-12-14 23:57 (Asia/Saigon) — Phân hệ D — Triển khai API, Notification và UI25
+
+- Mã báo cáo: 20261214-2357-D-api-ui
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC09/13/15/16, UI24/25, FR11/12/14, BR13/14/17–20, CR-DEF-01/06.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: feat/module-d, chưa commit, chưa gộp main.
+- Đã hoàn thành: Dùng kiểu Prisma trong các callback Notification/Outbox/Audit, bổ sung API Evaluation và Reporting, nối UI24/UI25 với contract thật, thêm hai bộ JUnit Rules.
+- File / bằng chứng: evaluation/, reporting/, notification/, audit/repositories/prisma-audit.repository.ts, features/notifications/, features/statistics/, tests/junit/.
+- Kiểm tra đã chạy: npm ci cài 733 gói; npm run db:generate thành công với Prisma 6.19.0 sau lần thử sandbox báo ENOTFOUND. Typecheck sau generate phát hiện các row truy vấn có thể undefined, đã bổ sung kiểm tra và đang chạy lại.
+- Kiểm tra chưa chạy / coverage: Chưa có kết quả Lab hoặc số đo coverage cho bản này.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Dùng schema hiện có. Route và DTO triển khai ghi tại báo cáo riêng D, chờ phối hợp cập nhật đặc tả dùng chung.
+- Phần còn thiếu / blocker: UI22/23, admin route và email kết quả cần phối hợp, Webapp và PostgreSQL thật đang được dựng để kiểm.
+- Bước tiếp theo: Retest các lệnh tĩnh, HTTP, JUnit và Playwright trên nhánh.
+
+### 2026-12-14 23:46 (Asia/Saigon) — Phân hệ D — Bắt đầu triển khai
+
+- Mã báo cáo: 20261214-2346-D-khoi-dong
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC09, UC13, UC15, UC16, UI22–UI25, FR11/12/14, CR-DEF-01/06, UT-DEF-03/04, ST-DEF-03.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: feat/module-d từ main a4be985, chưa gộp main.
+- Đã hoàn thành: Đối chiếu tài liệu Lab và source, đồng bộ main, tạo nhánh.
+- File / bằng chứng: progress/README.md.
+- Kiểm tra đã chạy: git pull --ff-only origin main báo Already up to date. Typecheck trước khi cài dependency thoát 1 vì thiếu tsc. Docker CLI chưa kết nối được Docker Desktop Linux Engine.
+- Kiểm tra chưa chạy / coverage: Chưa chạy Lab hoặc đo coverage.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Chưa phát sinh.
+- Phần còn thiếu / blocker: Điểm gắn UI22/UI23, route thống kê Admin và email kết quả cần chủ file tương ứng. Môi trường local cần dependency và PostgreSQL thật.
+- Bước tiếp theo: Cài dependency, sinh Prisma, xử lý CR-DEF-01; triển khai và xác minh trong phạm vi D.
 
 ### 2026-12-14 23:42 (Asia/Saigon) — Phân hệ A — Bắt đầu rà soát và kiểm thử
 
