@@ -17,6 +17,7 @@ import type {
   EligibleOwnerDto,
   AdminUpdateUserStatusRequest,
   AdminCloseJobRequest,
+  AuditLogDto,
 } from '@rms/contracts/public';
 
 export interface AdminListParams {
@@ -26,14 +27,34 @@ export interface AdminListParams {
   q?: string;
 }
 
-async function readAdminPage<T>(endpoint: string, params?: AdminListParams) {
-  const page = await apiClient.get<{ items: T[]; total: number; page: number; limit: number }>(
-    endpoint,
-    {
-      params: params as Record<string, string | number | boolean | undefined>,
-    },
+async function readAdminPage<T>(
+  endpoint: string,
+  params: AdminListParams | undefined,
+  searchable: (item: T) => Array<string | null | undefined>,
+) {
+  type Response = { items: T[]; total: number; page: number; limit: number };
+  const query = params?.q?.trim().toLocaleLowerCase() ?? '';
+  const serverParams = { ...params };
+  delete serverParams.q;
+  const fetchPage = (pageParams: Omit<AdminListParams, 'q'>) =>
+    apiClient.get<Response>(endpoint, { params: pageParams });
+  if (!query) {
+    const page = await fetchPage(serverParams);
+    return { data: page.items, meta: { total: page.total } };
+  }
+  // The current admin API has no search parameter. Read every server page before
+  // filtering so the displayed result is not limited to the first page.
+  const first = await fetchPage({ ...serverParams, page: 1, limit: 50 });
+  const items = [...first.items];
+  for (let page = 2; page <= Math.ceil(first.total / 50); page++) {
+    items.push(...(await fetchPage({ ...serverParams, page, limit: 50 })).items);
+  }
+  const matching = items.filter((item) =>
+    searchable(item).some((value) => value?.toLocaleLowerCase().includes(query)),
   );
-  return { data: page.items, meta: { total: page.total } };
+  const limit = params?.limit ?? 20;
+  const offset = ((params?.page ?? 1) - 1) * limit;
+  return { data: matching.slice(offset, offset + limit), meta: { total: matching.length } };
 }
 
 type AdminUserRecord = Pick<AdminUserDto, 'email' | 'fullName' | 'status' | 'version'> & {
@@ -47,7 +68,10 @@ export const adminApi = {
     params?: AdminListParams,
   ): Promise<{ data: CompanyDto[]; meta: { total: number } }> => {
     try {
-      return await readAdminPage<CompanyDto>('/admin/companies', params);
+      return await readAdminPage<CompanyDto>('/admin/companies', params, (item) => [
+        item.name,
+        item.taxCode,
+      ]);
     } catch (err) {
       if (isDevBrowser()) {
         return devMockStore.getAdminCompanies(params);
@@ -72,7 +96,10 @@ export const adminApi = {
     payload: SuspendCompanyRequest,
   ): Promise<CompanyDto> => {
     try {
-      return await apiClient.patch<CompanyDto>(`/admin/companies/${companyId}`, payload);
+      return await apiClient.patch<CompanyDto>(`/admin/companies/${companyId}`, {
+        ...payload,
+        status: 'SUSPENDED',
+      });
     } catch (err) {
       if (isDevBrowser()) {
         return devMockStore.suspendCompany(companyId, payload);
@@ -83,10 +110,13 @@ export const adminApi = {
 
   unsuspendCompany: async (
     companyId: string,
-    payload: UnsuspendCompanyRequest,
+    payload: UnsuspendCompanyRequest & { reason: string },
   ): Promise<CompanyDto> => {
     try {
-      return await apiClient.patch<CompanyDto>(`/admin/companies/${companyId}`, payload);
+      return await apiClient.patch<CompanyDto>(`/admin/companies/${companyId}`, {
+        ...payload,
+        status: 'APPROVED',
+      });
     } catch (err) {
       if (isDevBrowser()) {
         return devMockStore.unsuspendCompany(companyId, payload);
@@ -127,7 +157,10 @@ export const adminApi = {
     params?: AdminListParams,
   ): Promise<{ data: AdminUserDto[]; meta: { total: number } }> => {
     try {
-      const page = await readAdminPage<AdminUserRecord>('/admin/users', params);
+      const page = await readAdminPage<AdminUserRecord>('/admin/users', params, (item) => [
+        item.fullName,
+        item.email,
+      ]);
       return {
         ...page,
         data: page.data.map((user) => ({
@@ -169,7 +202,10 @@ export const adminApi = {
     params?: AdminListParams,
   ): Promise<{ data: AdminJobListItemDto[]; meta: { total: number } }> => {
     try {
-      return await readAdminPage<AdminJobListItemDto>('/admin/jobs', params);
+      return await readAdminPage<AdminJobListItemDto>('/admin/jobs', params, (item) => [
+        item.title,
+        item.companyName,
+      ]);
     } catch (err) {
       if (isDevBrowser()) {
         return devMockStore.getAdminJobs(params);
@@ -195,12 +231,46 @@ export const adminApi = {
     q?: string;
   }): Promise<{ data: AuditLogItem[]; meta: { total: number } }> => {
     try {
-      return await apiClient.get<{ data: AuditLogItem[]; meta: { total: number } }>(
-        '/admin/audit',
-        {
-          params: params as Record<string, string | number | boolean | undefined>,
-        },
+      type AuditPage = { data: AuditLogDto[]; meta: { total: number } };
+      const fetchPage = (page: number) =>
+        apiClient.get<AuditPage>('/admin/audit', {
+          params: { page, pageSize: 50 },
+        });
+      const first = await fetchPage(1);
+      const logs = [...first.data];
+      for (let page = 2; page <= Math.ceil(first.meta.total / 50); page++) {
+        logs.push(...(await fetchPage(page)).data);
+      }
+      const q = params?.q?.trim().toLocaleLowerCase() ?? '';
+      const resourceTypes: Record<string, string> = {
+        companies: 'COMPANY',
+        users: 'USER',
+        jobs: 'JOB',
+        interviews: 'INTERVIEW',
+      };
+      const normalized = logs.map((log) => ({
+        ...log,
+        entityType:
+          log.entityType === 'RESOURCE'
+            ? (resourceTypes[log.action.split('.')[0] ?? ''] ?? log.entityType)
+            : log.entityType,
+      }));
+      const matching = normalized.filter(
+        (log) =>
+          (!params?.entityType || log.entityType === params.entityType) &&
+          [log.action, log.entityType, log.entityId, log.actorId, log.reason, log.traceId].some(
+            (value) => value?.toLocaleLowerCase().includes(q),
+          ),
       );
+      return {
+        data: matching.map((log) => ({
+          ...log,
+          actorId: log.actorId ?? '',
+          actorEmail: '',
+          details: log.reason ?? '',
+        })),
+        meta: { total: matching.length },
+      };
     } catch (err) {
       if (isDevBrowser()) {
         return devMockStore.getAuditLogs(params);

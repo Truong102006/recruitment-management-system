@@ -17,17 +17,9 @@ export function CareerHandbookPage() {
   const currentCategory: BlogCategory =
     CAREER_CATEGORIES.find((cat) => cat.slug === activeSlug) || defaultCategory;
 
-  // Articles in current category or fallback to all
-  const categoryArticles = BLOG_ARTICLES.filter(
+  const displayArticles = BLOG_ARTICLES.filter(
     (art) => art.categorySlug === currentCategory.slug,
   );
-  const otherArticles = BLOG_ARTICLES.filter(
-    (art) => art.categorySlug !== currentCategory.slug,
-  );
-  const displayArticles =
-    categoryArticles.length > 0
-      ? [...categoryArticles, ...otherArticles.slice(0, 3)]
-      : BLOG_ARTICLES;
 
   const featuredArticle =
     displayArticles.find((art) => art.isFeatured) || displayArticles[0];
@@ -387,7 +379,7 @@ export function CareerHandbookPage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
             gap: '24px',
             marginBottom: '48px',
           }}

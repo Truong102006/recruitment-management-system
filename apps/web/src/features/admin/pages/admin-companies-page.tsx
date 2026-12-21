@@ -60,11 +60,14 @@ export const AdminCompaniesPage: React.FC = () => {
 
   // Handle Approve
   const handleApprove = async (comp: CompanyDto) => {
+    const reason = window.prompt('Nhập lý do phê duyệt doanh nghiệp:')?.trim();
+    if (!reason) return;
     setIsSubmitting(true);
     setError(null);
     try {
       await adminApi.reviewCompany(comp.id, {
         status: 'APPROVED',
+        reason,
         version: comp.version,
       });
       setSuccessMessage(`Đã phê duyệt doanh nghiệp ${comp.name} thành công.`);
@@ -145,10 +148,12 @@ export const AdminCompaniesPage: React.FC = () => {
 
   // Handle Unsuspend
   const handleUnsuspend = async (comp: CompanyDto) => {
+    const reason = window.prompt('Nhập lý do khôi phục doanh nghiệp:')?.trim();
+    if (!reason) return;
     setIsSubmitting(true);
     setError(null);
     try {
-      await adminApi.unsuspendCompany(comp.id, { version: comp.version });
+      await adminApi.unsuspendCompany(comp.id, { version: comp.version, reason });
       setSuccessMessage(`Đã khôi phục hoạt động cho doanh nghiệp ${comp.name}.`);
       await loadCompanies();
     } catch (err: unknown) {

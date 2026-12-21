@@ -150,7 +150,7 @@ export const RecruiterJobsListPage: React.FC = () => {
   };
 
   const formatSalary = (salary: JobSummaryDto['salary']) => {
-    if (!salary || (!salary.min && !salary.max)) {
+    if (!salary) {
       return 'Thỏa thuận';
     }
     const fmt = new Intl.NumberFormat('vi-VN');

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCompanyContext } from '../context/company-context';
 import { companiesApi } from '../api/companies.api';
 import { DataTable, type ColumnDef } from '../../../components/data-table/data-table';
@@ -8,7 +9,8 @@ import { ApiException } from '../../../lib/http/api-client';
 import type { CompanyMemberDto, MemberPermission } from '@rms/contracts/public';
 
 export const CompanyMembersPage: React.FC = () => {
-  const { currentCompanyId, currentCompany } = useCompanyContext();
+  const { currentCompanyId, currentCompany, currentRole } = useCompanyContext();
+  const queryClient = useQueryClient();
   const [members, setMembers] = useState<CompanyMemberDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -70,10 +72,11 @@ export const CompanyMembersPage: React.FC = () => {
     setSuccessMessage(null);
 
     try {
+      const latestCompany = await companiesApi.getCompany(currentCompanyId);
       await companiesApi.updateCompanyMember(currentCompanyId, member.userId, {
         active: !member.active,
         version: member.version,
-        companyVersion: currentCompany.version,
+        companyVersion: latestCompany.version,
       });
       setSuccessMessage(
         `Đã ${member.active ? 'vô hiệu hóa' : 'kích hoạt'} thành viên ${member.fullName || member.email} thành công!`,
@@ -131,11 +134,13 @@ export const CompanyMembersPage: React.FC = () => {
     setTransferError(null);
 
     try {
+      const latestCompany = await companiesApi.getCompany(currentCompanyId);
       await companiesApi.transferOwner(currentCompanyId, {
         targetUserId: transferTarget.userId,
         targetMemberVersion: transferTarget.version,
-        companyVersion: currentCompany.version,
+        companyVersion: latestCompany.version,
       });
+      await queryClient.invalidateQueries({ queryKey: ['my-companies'] });
       setTransferTarget(null);
       setSuccessMessage(
         `Đã chuyển quyền OWNER cho ${transferTarget.fullName || transferTarget.email} thành công!`,
@@ -218,7 +223,9 @@ export const CompanyMembersPage: React.FC = () => {
       header: 'Thao tác',
       render: (row) => {
         const isLastActiveOwner = row.role === 'OWNER' && row.active && activeOwnerCount <= 1;
-        const canTransferTo = row.role !== 'OWNER' && row.active;
+        const canTransferTo = currentRole === 'OWNER' && row.role !== 'OWNER' && row.active;
+
+        if (currentRole !== 'OWNER') return null;
 
         return (
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -303,7 +310,7 @@ export const CompanyMembersPage: React.FC = () => {
             Phân quyền RECRUITER / INTERVIEWER và quản lý quyền sở hữu doanh nghiệp (BR15).
           </p>
         </div>
-        <button
+        {currentRole === 'OWNER' && <button
           type="button"
           data-testid="add-member-open-btn"
           onClick={() => setShowAddModal(true)}
@@ -318,7 +325,7 @@ export const CompanyMembersPage: React.FC = () => {
           }}
         >
           + Thêm thành viên
-        </button>
+        </button>}
       </div>
 
       {/* Success alert */}

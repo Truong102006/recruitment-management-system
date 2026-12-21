@@ -3,6 +3,40 @@ import { ValidationError } from '../../../../../../libs/platform/errors/domain.e
 import { SalaryRules } from './salary.rules';
 import { JobType, WorkplaceMode } from '../dto/job.dto';
 
+const TITLE_MIN_LENGTH = 10;
+const TITLE_MAX_LENGTH = 150;
+const DESCRIPTION_MIN_LENGTH = 100;
+const DESCRIPTION_MAX_LENGTH = 10000;
+const LOCATION_MIN_LENGTH = 1;
+const LOCATION_MAX_LENGTH = 255;
+const HEADCOUNT_MIN = 1;
+const HEADCOUNT_MAX = 100;
+
+function validateText(
+  value: string | null | undefined,
+  required: boolean,
+  field: string,
+  label: string,
+  min: number,
+  max: number,
+  maxDisplay = String(max),
+): void {
+  if (!value || value.trim().length === 0) {
+    if (required) {
+      throw new ValidationError(`${label} is required.`, {
+        [field]: [`${label} cannot be empty`],
+      });
+    }
+    return;
+  }
+  const length = [...normalizeText(value)].length;
+  if (length < min || length > max) {
+    throw new ValidationError(`${label} must be between ${min} and ${maxDisplay} characters.`, {
+      [field]: [`Length must be between ${min} and ${maxDisplay} characters`],
+    });
+  }
+}
+
 export const ALLOWED_JOB_TYPES: readonly JobType[] = [
   'FULL_TIME',
   'PART_TIME',
@@ -31,57 +65,30 @@ export interface JobCompletenessFields {
 
 export class PublicationRules {
   public static validateTitle(title?: string | null, required = true): void {
-    if (!title || title.trim().length === 0) {
-      if (required) {
-        throw new ValidationError('Job title is required.', {
-          title: ['Job title cannot be empty'],
-        });
-      }
-      return;
-    }
-
-    const length = [...normalizeText(title)].length;
-    if (length < 10 || length > 150) {
-      throw new ValidationError('Job title must be between 10 and 150 characters.', {
-        title: ['Length must be between 10 and 150 characters'],
-      });
-    }
+    validateText(title, required, 'title', 'Job title', TITLE_MIN_LENGTH, TITLE_MAX_LENGTH);
   }
 
   public static validateDescription(description?: string | null, required = true): void {
-    if (!description || description.trim().length === 0) {
-      if (required) {
-        throw new ValidationError('Job description is required.', {
-          description: ['Job description cannot be empty'],
-        });
-      }
-      return;
-    }
-
-    const length = [...normalizeText(description)].length;
-    if (length < 100 || length > 10000) {
-      throw new ValidationError('Job description must be between 100 and 10,000 characters.', {
-        description: ['Length must be between 100 and 10,000 characters'],
-      });
-    }
+    validateText(
+      description,
+      required,
+      'description',
+      'Job description',
+      DESCRIPTION_MIN_LENGTH,
+      DESCRIPTION_MAX_LENGTH,
+      '10,000',
+    );
   }
 
   public static validateLocation(location?: string | null, required = true): void {
-    if (!location || location.trim().length === 0) {
-      if (required) {
-        throw new ValidationError('Job location is required.', {
-          location: ['Job location cannot be empty'],
-        });
-      }
-      return;
-    }
-
-    const length = [...normalizeText(location)].length;
-    if (length < 1 || length > 255) {
-      throw new ValidationError('Job location must be between 1 and 255 characters.', {
-        location: ['Length must be between 1 and 255 characters'],
-      });
-    }
+    validateText(
+      location,
+      required,
+      'location',
+      'Job location',
+      LOCATION_MIN_LENGTH,
+      LOCATION_MAX_LENGTH,
+    );
   }
 
   public static validateHeadcount(headcount?: number | null, required = true): void {
@@ -95,7 +102,7 @@ export class PublicationRules {
     }
 
     const num = Number(headcount);
-    if (!Number.isInteger(num) || num < 1 || num > 100) {
+    if (!Number.isInteger(num) || num < HEADCOUNT_MIN || num > HEADCOUNT_MAX) {
       throw new ValidationError('Headcount must be an integer between 1 and 100.', {
         headcount: ['Headcount must be between 1 and 100'],
       });

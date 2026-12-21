@@ -22,8 +22,8 @@ export function validatePassword(password: string): string | null {
   if (!password) {
     return 'Vui lòng nhập mật khẩu';
   }
-  if (password.length < 10) {
-    return 'Mật khẩu phải chứa ít nhất 10 ký tự';
+  if ([...password].length < 8) {
+    return 'Mật khẩu phải chứa ít nhất 8 ký tự';
   }
   const byteLength = getUtf8ByteLength(password);
   if (byteLength > 72) {
@@ -37,7 +37,7 @@ export function validateFullName(name: string): string | null {
   if (!normalized) {
     return 'Vui lòng nhập họ và tên';
   }
-  if (normalized.length > 120) {
+  if ([...normalized].length > 120) {
     return 'Họ và tên không được vượt quá 120 ký tự';
   }
   return null;
@@ -58,7 +58,12 @@ export function validatePasswordConfirm(password: string, confirm: string): stri
  */
 export function sanitizeReturnTo(returnTo: string | null | undefined, fallback = '/jobs'): string {
   if (!returnTo) return fallback;
-  const decoded = decodeURIComponent(returnTo).trim();
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(returnTo).trim();
+  } catch {
+    return fallback;
+  }
   if (decoded.startsWith('/') && !decoded.startsWith('//') && !decoded.startsWith('/\\')) {
     if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(decoded)) {
       return decoded;

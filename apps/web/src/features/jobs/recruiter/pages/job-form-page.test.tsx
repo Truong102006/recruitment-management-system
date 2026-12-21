@@ -99,6 +99,9 @@ describe('JobFormPage (UI18)', () => {
         expect.objectContaining({
           companyId: mockCompany.id,
           title: 'Nháp Frontend',
+          salaryMin: null,
+          salaryMax: null,
+          currency: null,
         }),
       );
     });
@@ -189,6 +192,23 @@ describe('JobFormPage (UI18)', () => {
     );
 
     expect(recruiterJobsApi.publishJob).not.toHaveBeenCalled();
+  });
+
+  it('giữ khoảng lương 0–0 khi mở tin để sửa', async () => {
+    vi.mocked(recruiterJobsApi.getJobDetail).mockResolvedValue({
+      ...mockExistingJob,
+      salary: { min: 0, max: 0, currency: 'VND' },
+    });
+    render(
+      <MemoryRouter initialEntries={[`/recruiter/jobs/${mockExistingJob.id}/edit`]}>
+        <Routes>
+          <Route path="/recruiter/jobs/:id/edit" element={<JobFormPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByTestId('salary-min-input')).toHaveValue(0);
+    expect(screen.getByTestId('salary-max-input')).toHaveValue(0);
+    expect(screen.getByTestId('job-salary-negotiable-checkbox')).not.toBeChecked();
   });
 
   it('FE29 & BR01: phản hồi 409 Conflict giữ nguyên nội dung người dùng đang nhập dở', async () => {
