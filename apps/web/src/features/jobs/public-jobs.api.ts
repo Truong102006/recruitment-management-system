@@ -1,4 +1,5 @@
 import { apiClient } from '../../lib/http/api-client';
+import { normalizeJobSalary } from './salary-adapter';
 import type {
   JobSearchQuery,
   JobSummaryDto,
@@ -20,6 +21,7 @@ export async function searchPublicJobs(
     location: query.location || undefined,
     jobType: query.jobType || undefined,
     workplaceMode: query.workplaceMode || undefined,
+    currency: query.currency || undefined,
     salaryMin: salaryMin !== undefined ? salaryMin : undefined,
     salaryMax: salaryMax !== undefined ? salaryMax : undefined,
     page: query.page || 1,
@@ -28,11 +30,13 @@ export async function searchPublicJobs(
     sortOrder: query.sortOrder || 'desc',
   };
 
-  return apiClient.get<PageResponse<JobSummaryDto>>('/api/jobs', { params });
+  const response = await apiClient.get<PageResponse<JobSummaryDto>>('/api/jobs', { params });
+  return { ...response, data: response.data.map(normalizeJobSalary) };
 }
 
 export async function getPublicJobDetail(id: string): Promise<JobDetailDto> {
-  return apiClient.get<JobDetailDto>(`/api/jobs/${encodeURIComponent(id)}`);
+  const job = await apiClient.get<JobDetailDto>(`/api/jobs/${encodeURIComponent(id)}`);
+  return normalizeJobSalary(job);
 }
 
 export async function getActiveSkills(): Promise<SkillDto[]> {

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render as testingRender, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { CompanyDetailPage } from './company-detail-page';
 import { companiesApi } from '../api/companies.api';
@@ -8,6 +9,11 @@ import * as CompanyContextModule from '../context/company-context';
 import type { CompanyDto } from '@rms/contracts/public';
 
 vi.mock('../api/companies.api');
+
+function render(element: React.ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return testingRender(<QueryClientProvider client={client}>{element}</QueryClientProvider>);
+}
 
 const mockCompany: CompanyDto = {
   id: 'c1111111-1111-1111-1111-111111111111',
@@ -42,7 +48,7 @@ describe('CompanyDetailPage (UI16)', () => {
     expect(screen.getByTestId('ui16-company-loading')).toBeInTheDocument();
   });
 
-  it('renders empty state when no company is selected', async () => {
+  it('offers company creation when there is no membership', async () => {
     vi.spyOn(CompanyContextModule, 'useCompanyContext').mockReturnValue({
       currentCompanyId: null,
       currentCompany: null,
@@ -54,8 +60,35 @@ describe('CompanyDetailPage (UI16)', () => {
 
     render(<CompanyDetailPage />);
     await waitFor(() => {
-      expect(screen.getByTestId('ui16-company-empty')).toBeInTheDocument();
+      expect(screen.getByTestId('company-create-form')).toBeInTheDocument();
     });
+  });
+
+  it('creates a company and refreshes memberships', async () => {
+    vi.mocked(companiesApi.getCompany).mockResolvedValue(mockCompany);
+    vi.mocked(companiesApi.createCompany).mockResolvedValue({
+      ...mockCompany,
+      approvalStatus: 'PENDING',
+    });
+    render(<CompanyDetailPage />);
+    await screen.findByTestId('company-edit-form');
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo doanh nghiệp' }));
+    fireEvent.change(screen.getByLabelText('Tên doanh nghiệp'), {
+      target: { value: 'New Company' },
+    });
+    fireEvent.change(screen.getByLabelText('Mã số thuế'), { target: { value: 'TAX-12345' } });
+    fireEvent.change(screen.getByLabelText('Địa chỉ trụ sở'), {
+      target: { value: '123 Main Street' },
+    });
+    fireEvent.submit(screen.getByTestId('company-create-form'));
+    await waitFor(() =>
+      expect(companiesApi.createCompany).toHaveBeenCalledWith({
+        name: 'New Company',
+        taxCode: 'TAX-12345',
+        address: '123 Main Street',
+      }),
+    );
+    expect(await screen.findByTestId('success-alert')).toHaveTextContent('chờ duyệt');
   });
 
   it('loads and populates company information successfully', async () => {

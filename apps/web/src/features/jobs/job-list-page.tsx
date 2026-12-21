@@ -10,6 +10,46 @@ import { LocationFilterPopover } from './components/location-filter-popover';
 import { CustomSelect } from './components/custom-select';
 import { useLanguage } from '../../lib/i18n';
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+const DEFAULT_PAGE_SIZE = 10;
+const MAX_SALARY_FILTER_VALUE = 9999999999999.99;
+
+function parsePage(value: string | null): number {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function parsePageSize(value: string | null): (typeof PAGE_SIZE_OPTIONS)[number] {
+  const parsed = Number(value);
+  return PAGE_SIZE_OPTIONS.includes(parsed as (typeof PAGE_SIZE_OPTIONS)[number])
+    ? (parsed as (typeof PAGE_SIZE_OPTIONS)[number])
+    : DEFAULT_PAGE_SIZE;
+}
+
+function isValidSalaryAmount(value: string): boolean {
+  if (!value.trim()) return true;
+  if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value.trim())) return false;
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount <= MAX_SALARY_FILTER_VALUE;
+}
+
+function getSalaryErrorCode(
+  minimum: string,
+  maximum: string,
+): 'jobs.salaryValueInvalid' | 'jobs.salaryRangeInvalid' | null {
+  if (!isValidSalaryAmount(minimum) || !isValidSalaryAmount(maximum)) {
+    return 'jobs.salaryValueInvalid';
+  }
+  if (minimum.trim() && maximum.trim() && Number(minimum) > Number(maximum)) {
+    return 'jobs.salaryRangeInvalid';
+  }
+  return null;
+}
+
+function parseOptionalSalary(value: string): number | undefined {
+  return value.trim() ? Number(value) : undefined;
+}
+
 export function JobListPage() {
   const { language, t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -22,7 +62,7 @@ export function JobListPage() {
       { value: 'CONTRACT', label: t('jobs.contract') },
       { value: 'INTERNSHIP', label: t('jobs.internship') },
     ],
-    [t]
+    [t],
   );
 
   const workplaceModeOptions = useMemo(
@@ -32,7 +72,16 @@ export function JobListPage() {
       { value: 'HYBRID', label: t('jobs.hybrid') },
       { value: 'REMOTE', label: t('jobs.remote') },
     ],
-    [t]
+    [t],
+  );
+
+  const currencyOptions = useMemo(
+    () => [
+      { value: '', label: t('jobs.allCurrencies') },
+      { value: 'VND', label: 'VND' },
+      { value: 'USD', label: 'USD' },
+    ],
+    [t],
   );
 
   // Extract filters from URL query
@@ -40,20 +89,41 @@ export function JobListPage() {
   const location = searchParams.get('location') || '';
   const jobType = (searchParams.get('jobType') as JobType | null) || '';
   const workplaceMode = (searchParams.get('workplaceMode') as WorkplaceMode | null) || '';
-  const page = parseInt(searchParams.get('page') || '1', 10);
+  const currency = searchParams.get('currency') || '';
+  const page = parsePage(searchParams.get('page'));
+  const pageSizeParam = searchParams.get('pageSize');
+  const pageSize = parsePageSize(pageSizeParam);
+  const salaryMinParam = searchParams.get('salaryMin') || '';
+  const salaryMaxParam = searchParams.get('salaryMax') || '';
+  const querySalaryErrorCode = getSalaryErrorCode(salaryMinParam, salaryMaxParam);
 
   // Form input local state (controlled)
   const [keywordInput, setKeywordInput] = useState<string>(q);
   const [locationInput, setLocationInput] = useState<string>(location);
   const [jobTypeInput, setJobTypeInput] = useState<JobType | ''>(jobType);
   const [workplaceModeInput, setWorkplaceModeInput] = useState<WorkplaceMode | ''>(workplaceMode);
+  const [currencyInput, setCurrencyInput] = useState<string>(currency);
+  const [salaryMinInput, setSalaryMinInput] = useState<string>(salaryMinParam);
+  const [salaryMaxInput, setSalaryMaxInput] = useState<string>(salaryMaxParam);
+  const [pageSizeInput, setPageSizeInput] = useState<string>(String(pageSize));
+  const inputSalaryErrorCode = getSalaryErrorCode(salaryMinInput, salaryMaxInput);
+  const salaryErrorCode = inputSalaryErrorCode || querySalaryErrorCode;
 
   // Data state
   const [jobs, setJobs] = useState<JobSummaryDto[]>([]);
   const [total, setTotal] = useState<number>(0);
-  const [pageSize, setPageSize] = useState<number>(10);
+  const [resultPageSize, setResultPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  const pageSizeOptions = useMemo(
+    () =>
+      PAGE_SIZE_OPTIONS.map((size) => ({
+        value: String(size),
+        label: t('jobs.pageSizeOption', { count: size }),
+      })),
+    [t],
+  );
 
   // Sync inputs with URL on back/forward navigation (FE02)
   useEffect(() => {
@@ -61,23 +131,36 @@ export function JobListPage() {
     setLocationInput(location);
     setJobTypeInput(jobType);
     setWorkplaceModeInput(workplaceMode);
-  }, [q, location, jobType, workplaceMode]);
+    setCurrencyInput(currency);
+    setSalaryMinInput(salaryMinParam);
+    setSalaryMaxInput(salaryMaxParam);
+    setPageSizeInput(String(pageSize));
+  }, [q, location, jobType, workplaceMode, currency, salaryMinParam, salaryMaxParam, pageSize]);
 
   const fetchJobs = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    if (querySalaryErrorCode) {
+      setJobs([]);
+      setTotal(0);
+      setIsLoading(false);
+      return;
+    }
     try {
       const response = await searchPublicJobs({
         q: q || undefined,
         location: location || undefined,
         jobType: jobType || undefined,
         workplaceMode: workplaceMode || undefined,
+        currency: currency || undefined,
         page,
-        pageSize: 10,
+        pageSize,
+        salaryMin: parseOptionalSalary(salaryMinParam),
+        salaryMax: parseOptionalSalary(salaryMaxParam),
       });
       setJobs(response.data);
       setTotal(response.meta.total);
-      setPageSize(response.meta.pageSize || 10);
+      setResultPageSize(response.meta.pageSize || DEFAULT_PAGE_SIZE);
     } catch {
       setError('Đã xảy ra lỗi khi tải danh sách tin tuyển dụng. Vui lòng thử lại sau.');
       setJobs([]);
@@ -85,7 +168,18 @@ export function JobListPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [q, location, jobType, workplaceMode, page]);
+  }, [
+    q,
+    location,
+    jobType,
+    workplaceMode,
+    currency,
+    page,
+    pageSize,
+    salaryMinParam,
+    salaryMaxParam,
+    querySalaryErrorCode,
+  ]);
 
   useEffect(() => {
     void fetchJobs();
@@ -93,11 +187,19 @@ export function JobListPage() {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (inputSalaryErrorCode) return;
+
     const params = new URLSearchParams();
     if (keywordInput.trim()) params.set('q', keywordInput.trim());
     if (locationInput.trim()) params.set('location', locationInput.trim());
     if (jobTypeInput) params.set('jobType', jobTypeInput);
     if (workplaceModeInput) params.set('workplaceMode', workplaceModeInput);
+    if (currencyInput) params.set('currency', currencyInput);
+    const salaryMin = parseOptionalSalary(salaryMinInput);
+    const salaryMax = parseOptionalSalary(salaryMaxInput);
+    if (salaryMin !== undefined) params.set('salaryMin', String(salaryMin));
+    if (salaryMax !== undefined) params.set('salaryMax', String(salaryMax));
+    params.set('pageSize', String(parsePageSize(pageSizeInput)));
     // FE02: Reset to page 1 on filter change
     params.set('page', '1');
     setSearchParams(params);
@@ -108,10 +210,14 @@ export function JobListPage() {
     setLocationInput('');
     setJobTypeInput('');
     setWorkplaceModeInput('');
-    setSearchParams(new URLSearchParams({ page: '1' }));
+    setCurrencyInput('');
+    setSalaryMinInput('');
+    setSalaryMaxInput('');
+    setPageSizeInput(String(DEFAULT_PAGE_SIZE));
+    setSearchParams(new URLSearchParams({ page: '1', pageSize: String(DEFAULT_PAGE_SIZE) }));
   };
 
-  const totalPages = Math.ceil(total / pageSize) || 1;
+  const totalPages = Math.ceil(total / resultPageSize) || 1;
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages) return;
@@ -199,6 +305,52 @@ export function JobListPage() {
           options={workplaceModeOptions}
         />
 
+        <CustomSelect
+          id="search-currency"
+          label={t('jobs.currencyLabel')}
+          value={currencyInput}
+          onChange={setCurrencyInput}
+          options={currencyOptions}
+        />
+
+        <Input
+          id="search-salaryMin"
+          label={t('jobs.salaryMinLabel')}
+          type="number"
+          min={0}
+          max={MAX_SALARY_FILTER_VALUE}
+          step="0.01"
+          value={salaryMinInput}
+          onChange={(e) => setSalaryMinInput(e.target.value)}
+          aria-invalid={salaryErrorCode ? true : undefined}
+        />
+
+        <Input
+          id="search-salaryMax"
+          label={t('jobs.salaryMaxLabel')}
+          type="number"
+          min={0}
+          max={MAX_SALARY_FILTER_VALUE}
+          step="0.01"
+          value={salaryMaxInput}
+          onChange={(e) => setSalaryMaxInput(e.target.value)}
+          aria-invalid={salaryErrorCode ? true : undefined}
+        />
+
+        <CustomSelect
+          id="search-pageSize"
+          label={t('jobs.pageSizeLabel')}
+          value={pageSizeInput}
+          onChange={setPageSizeInput}
+          options={pageSizeOptions}
+        />
+
+        {salaryErrorCode && (
+          <p role="alert" style={{ color: 'var(--color-destructive)', margin: 0 }}>
+            {t(salaryErrorCode)}
+          </p>
+        )}
+
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--space-2)' }}>
           <Button
             type="submit"
@@ -207,7 +359,14 @@ export function JobListPage() {
           >
             {t('jobs.searchBtn')}
           </Button>
-          {(q || location || jobType || workplaceMode) && (
+          {(q ||
+            location ||
+            jobType ||
+            workplaceMode ||
+            currency ||
+            salaryMinParam ||
+            salaryMaxParam ||
+            pageSize !== DEFAULT_PAGE_SIZE) && (
             <Button
               type="button"
               variant="outline"
@@ -365,7 +524,7 @@ export function JobListPage() {
                 <div>
                   {t('jobs.deadline', {
                     date: new Date(job.deadline).toLocaleDateString(
-                      language === 'en' ? 'en-US' : 'vi-VN'
+                      language === 'en' ? 'en-US' : 'vi-VN',
                     ),
                   })}
                 </div>
