@@ -4,15 +4,15 @@ Tô Quang Trường · 24521900 · Nhóm 4 SE113 · Rà soát bởi Codex ngày 
 
 **IN_PROGRESS.** Phần code thuộc Phân hệ A đã tiếp tục được sửa và kiểm thử. Lab 1 có 12 ca đạt theo phạm vi ghi nhận, A01 lệch mã HTTP và A04 bị chặn bởi link email. Bộ kiểm thử tự động A đã đạt sau lượt xác minh cuối. Chưa đủ căn cứ nghiệm thu toàn phân hệ.
 
-Mốc source ban đầu là `2a1ba6e`. Sau rà soát, hai commit code/test mới đã tạo local trên `pr/module-a`: `1106c86` và `c52af29`; `origin/pr/module-a` vẫn ở `2a1ba6e`, chưa push, và chưa gộp main.
+Mốc source ban đầu là `2a1ba6e`. Các commit `1106c86`, `c52af29` và `8fdc0c9` đã push lên `origin/pr/module-a`, head `8fdc0c955567629adb3ad03ba5e2b1380636bcba`; PR #16 chưa gộp main.
 
 ## Cập nhật CI ngày 21/12/2026
 
 - Log CI hiện có của PR #16 chạy trên SHA `2a1ba6e` fail do Jest coverage nhánh 69,88% so với ngưỡng 70%; `quality-gate` fail theo. Test mapper lương mới đưa coverage Jest toàn backend lên 70,23%.
 - Local workflow sau các sửa: Jest 52 suite / 415 test; integration 18 suite / 135 test; contract 2 suite / 25 test. `typecheck`, `lint`, `build`, schema validate, migration và evidence tests đạt. Build cảnh báo bundle JS 1.567,14 kB.
 - Test integration UC11 từng gửi `taxCode: '123'` và kỳ vọng 400 dù source cho phép mã từ 1 đến 50 ký tự. Fixture đã chuyển thành `12@3` để thử ký tự không được hỗ trợ; full integration chạy lại đạt 135/135.
-- `npm run db:generate` tại Windows không thay được Prisma DLL vì tiến trình API/worker local đang dùng file. Không dừng các tiến trình này. Workflow GitHub trên runner sạch chưa được chạy lại, chờ push.
-- Thay đổi code/test có commit local `1106c86` và `c52af29`, chưa push; cập nhật tài liệu đang chờ commit. Các kiểm tra local không thay thế CI mới. A01 và BB-A04 tiếp tục giữ trạng thái đã ghi trong bảng Lab, chưa kết luận toàn phân hệ DONE.
+- `npm run db:generate` tại Windows không thay được Prisma DLL vì tiến trình API/worker local đang dùng file. Không dừng các tiến trình này. GitHub Actions trên runner sạch đã chạy `db:generate` thành công.
+- CI push run [50774854204](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774854204) và pull request run [50774860279](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774860279) đều pass backend và quality-gate trên SHA `8fdc0c955567629adb3ad03ba5e2b1380636bcba`. A01 và BB-A04 tiếp tục giữ trạng thái đã ghi trong bảng Lab, chưa kết luận toàn phân hệ DONE.
 
 ## Cập nhật 21/12/2026 — tiếp tục hoàn thiện
 

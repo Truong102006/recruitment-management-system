@@ -34,6 +34,8 @@
 
 ## Tổng quan hiện tại
 
+**21/12/2026 16:59 (Asia/Saigon) — MODULE-A-CI-PUSH-20261221: DONE (push và CI trên code hiện tại)** — Các commit `1106c86`, `c52af29`, `8fdc0c9` đã push lên `origin/pr/module-a`, tạo PR #16 head `8fdc0c955567629adb3ad03ba5e2b1380636bcba`. Cả run push [50774854204](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774854204) và run pull request [50774860279](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774860279) đều xanh với backend và quality-gate. Unit 415/415, integration 135/135, contract 25/25 cùng typecheck/lint/build/migration/evidence đạt. Bản cập nhật tiến độ này sẽ được commit/push riêng và kiểm CI lại. Phân hệ A vẫn `IN_PROGRESS` do BB-A01 còn lệch HTTP và BB-A04 phụ thuộc worker email.
+
 **21/12/2026 16:43 (Asia/Saigon) — MODULE-A-CI-20261221: IN_PROGRESS** — Local unit 52 suite / 415 test (coverage nhánh 70,23%), integration 18 / 135, contract 2 / 25, typecheck, lint, build, db validate, môi trường test 3/3, evidence 8/8 và migration verification đều đạt. Lần integration đầu dùng fallback PostgreSQL cổng 5432 và lỗi auth, sau đó đặt rõ `TEST_DATABASE_URL` vào container RMS riêng cổng 55433 và đạt. Code/test đã commit local `1106c86` và `c52af29`; docs còn chờ commit. Remote `origin/pr/module-a` vẫn ở SHA cũ `2a1ba6e` với CI coverage 69,88% fail; chưa push nên CI mới chưa chạy. Tiếp theo commit docs, push không force và xử lý lỗi CI mới. Nhánh chưa gộp main.
 
 **21/12/2026 16:37 (Asia/Saigon) — MODULE-A-CI-20261221: IN_PROGRESS** — Trên `pr/module-a`, kiểm tra PR #16 cho thấy CI cũ fail vì coverage nhánh 69,88% và test công ty gửi mã `123` nhưng API hiện chấp nhận mã 1–50 ký tự hợp lệ. Working tree hiện có test mapper salary giúp coverage lên 70,23%; test integration dùng `12@3` để kiểm đúng ký tự không hợp lệ. Local: Jest 52 suite / 415 test, integration 18 / 135, contract 2 / 25, typecheck/lint/build và migration đạt. Chưa commit/push lượt sửa này, chưa có CI mới trên GitHub. `db:generate` tại Windows bị khóa Prisma DLL bởi API/worker đang chạy, sẽ được GitHub Actions xác nhận trên runner sạch.
@@ -215,6 +217,7 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 ### Phối hợp hiện hành sau đối chiếu source 25/10/2026
 
 - CI PR #16, cập nhật 21/12/2026: log hiện có trên GitHub chạy SHA `2a1ba6e` và fail do coverage nhánh 69,88%, kéo `quality-gate` fail theo. Local đã thêm nhánh test mapper salary và xác nhận 70,23% coverage; fixture tax code đổi sang `12@3`. Unit 52/415, integration 18/135, contract 2/25, typecheck/lint/build, database validation, test harness, evidence và migration verification đều đạt trên local. Code/test local đã có commit `1106c86` và `c52af29`, docs cập nhật đang chờ commit; remote chưa đổi nên CI mới chưa chạy. Branch `pr/module-a`, PR #16 vẫn mở, chưa gộp main.
+- CI sau push, cập nhật 21/12/2026: `1106c86`, `c52af29`, `8fdc0c9` đã push lên `pr/module-a`, head SHA `8fdc0c955567629adb3ad03ba5e2b1380636bcba`. Run push `50774854204` và run pull request `50774860279` đều báo backend `pass` và quality-gate `pass`. Không còn lỗi CI trên code/test của SHA này. Sổ tiến độ cập nhật kết quả CI đang được ghi nhận trong commit kế tiếp; nhánh chưa gộp main.
 - 21/12/2026 — Phân hệ A đã bổ sung bộ lọc, sửa lương, Blog, MBTI và cập nhật quyền UI sau chuyển OWNER. Trên `pr/module-a`, E2E 13/13, Jest 265/265, Vitest 128/128, JUnit 30/30 offline và 35/35 live. Lab 12 ca đạt theo phạm vi ghi nhận, BB-A01 lệch HTTP 201/202 và BB-A04 chờ link email. Coverage A BE 90,93% dòng/76,53% nhánh, FE 88,53% dòng/75,90% nhánh. Chưa gộp main.
 
 - MODULE-A-QA: Tô Quang Trường / Codex đã hoàn tất lượt rà soát FE–BE, CR-DEF-07/08/10 và test Lab trên `pr/module-a`, HEAD `2a1ba6e` cùng thay đổi chưa commit. PostgreSQL QA riêng ở 55433, mock tắt. SRS COS/Lab và đặc tả dự án còn khác về password/mã số thuế, cần chủ tài liệu đồng bộ. Tìm kiếm admin hiện lọc các trang ở FE; một lượt 500 công ty mất 1134 ms, cần hợp đồng server nếu tối ưu phía BE. A01 cần thống nhất 201/202, A04 cần sửa link email ở worker. Tiếp theo chạy lại phụ thuộc sau quyết định nhóm rồi mới nghiệm thu toàn phân hệ.
@@ -237,6 +240,21 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-21 16:59 (Asia/Saigon) — Codex — Push PR #16 và xác nhận GitHub Actions
+
+- Mã báo cáo: 20261221-1659-CODEX-module-a-ci-pushed
+- Người thực hiện / AI hỗ trợ: Tô Quang Trường (Phân hệ A) / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Xuất bản nhánh `pr/module-a`, PR #16 và quality-gate.
+- Trạng thái: DONE cho push và CI của source/test; toàn phân hệ A vẫn IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `1106c86`, `c52af29`, `8fdc0c9` đã push; PR #16 head `8fdc0c955567629adb3ad03ba5e2b1380636bcba`; chưa gộp main.
+- Đã hoàn thành: Push fast-forward thành công sau khi chuyển GitHub credential từ tài khoản không có quyền ghi sang account repo owner đã xác thực. GitHub Actions chạy backend và quality-gate thành công ở cả push event và pull_request event.
+- File / bằng chứng: [PR #16](https://github.com/Truong102006/recruitment-management-system/pull/16), [CI push 50774854204](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774854204), [CI pull request 50774860279](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774860279).
+- Kiểm tra đã chạy: CI backend trên runner Linux thực hiện npm ci, db:generate, db:validate, typecheck, lint, build, test environment, evidence tests, verify migrations, db:migrate:deploy, Jest 415/415, integration 135/135, contract 25/25, evidence manifest và verify evidence. Hai event đều backend/quality-gate pass.
+- Kiểm tra chưa chạy / coverage: Coverage toàn frontend chưa đo trong workflow backend. CI của docs-only update hiện tại chưa chạy vì sẽ được push cùng báo cáo này.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi DB/API/contract trong commit CI fix.
+- Phần còn thiếu / blocker: BB-A01 cần nhóm thống nhất 201/202; BB-A04 cần worker email cung cấp link verify/reset. Đây là blocker nghiệm thu chức năng, không chặn CI.
+- Bước tiếp theo: Commit/push cập nhật tiến độ này, kiểm tra status checks của commit docs mới, giữ nguyên PR mở và chưa merge.
 
 ### 2026-12-21 16:43 (Asia/Saigon) — Codex — Xác nhận unit test trước khi push PR #16
 
