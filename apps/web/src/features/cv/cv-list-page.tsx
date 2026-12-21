@@ -3,38 +3,63 @@ import {
   listCandidateCvs,
   uploadCandidateCv,
   deleteCandidateCv,
-  setDefaultCandidateCv,
+  getCandidateCvDownloadUrl,
+  isCvReady,
+  MAX_CV_COUNT,
   type CvDto,
+  type CvStatus,
 } from './candidate-cv.api';
 import { Button } from '../../components/ui/button';
 import { StatusBadge } from '../../components/ui/status-badge';
 import { Alert } from '../../components/ui/alert';
+
+function renderCvStatusBadge(status: CvStatus) {
+  switch (status) {
+    case 'READY':
+    case 'ACTIVE':
+      return <StatusBadge status="ACTIVE" customLabel="Sẵn sàng" />;
+    case 'SCANNING':
+      return <StatusBadge status="PENDING" customLabel="SCANNING" />;
+    case 'QUARANTINED':
+      return <StatusBadge status="PENDING" customLabel="Đang chờ quét" />;
+    case 'REJECTED':
+      return <StatusBadge status="REJECTED" customLabel="Bị từ chối" />;
+    case 'PENDING_UPLOAD':
+      return <StatusBadge status="PENDING" customLabel="Đang tải lên" />;
+    case 'DELETE_PENDING':
+      return <StatusBadge status="CANCELLED" customLabel="Đang xóa" />;
+  }
+}
 
 export function CvListPage() {
   const [cvs, setCvs] = useState<CvDto[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [openingCvId, setOpeningCvId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const fetchCvs = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchCvs = useCallback(async (showSpinner = true) => {
+    if (showSpinner) setIsLoading(true);
     try {
       const data = await listCandidateCvs();
       setCvs(data);
-    } catch {
-      setError('Đã xảy ra lỗi khi tải danh sách CV.');
+    } catch (err: unknown) {
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? String((err as { message: string }).message)
+          : 'Đã xảy ra lỗi khi tải danh sách CV.';
+      setError(msg);
     } finally {
-      setIsLoading(false);
+      if (showSpinner) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void fetchCvs();
+    void fetchCvs(true);
   }, [fetchCvs]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -46,7 +71,6 @@ export function CvListPage() {
     setIsUploading(true);
     setUploadProgress(20);
 
-    // Simulate progress animation for realistic UX (FE14)
     const progressTimer = setInterval(() => {
       setUploadProgress((prev) => (prev >= 90 ? prev : prev + 30));
     }, 150);
@@ -56,8 +80,12 @@ export function CvListPage() {
       clearInterval(progressTimer);
       setUploadProgress(100);
 
-      setCvs((prev) => [newCv, ...prev]);
-      setSuccess(`Tải lên CV "${file.name}" thành công! Trạng thái: Đang quét an toàn.`);
+      setCvs((prev) => [newCv, ...prev.filter((item) => item.id !== newCv.id)]);
+      const statusNote = isCvReady(newCv)
+        ? 'Trạng thái: Sẵn sàng ứng tuyển.'
+        : 'Trạng thái: Đang quét an toàn.';
+      setSuccess(`Tải lên CV "${file.name}" thành công! ${statusNote}`);
+      void fetchCvs(false);
     } catch (err: unknown) {
       clearInterval(progressTimer);
       const msg =
@@ -65,6 +93,10 @@ export function CvListPage() {
           ? String((err as { message: string }).message)
           : 'Tải lên CV thất bại.';
       setError(msg);
+      // Refresh quietly so any server-recorded REJECTED CV row is visible and removable.
+      void listCandidateCvs()
+        .then(setCvs)
+        .catch(() => undefined);
     } finally {
       setIsUploading(false);
       setUploadProgress(0);
@@ -74,14 +106,32 @@ export function CvListPage() {
     }
   };
 
+  const handleViewCv = async (cv: CvDto) => {
+    setError(null);
+    setOpeningCvId(cv.id);
+    try {
+      const url = await getCandidateCvDownloadUrl(cv.id);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (err: unknown) {
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? String((err as { message: string }).message)
+          : 'Không thể tạo liên kết xem CV.';
+      setError(msg);
+    } finally {
+      setOpeningCvId(null);
+    }
+  };
+
   const handleDeleteCv = async (cv: CvDto) => {
     setError(null);
     setSuccess(null);
 
-    // FE16: Check reference
-    if (cv.applicationCount > 0) {
+    if (cv.applicationCount > 0 || cv.referenced) {
       setError(
-        `Không thể xóa CV "${cv.fileName}" vì đang được sử dụng trong ${cv.applicationCount} hồ sơ ứng tuyển đang hoạt động.`,
+        cv.applicationCount > 0
+          ? `Không thể xóa CV "${cv.fileName}" vì đang được sử dụng trong ${cv.applicationCount} hồ sơ ứng tuyển đang hoạt động.`
+          : `Không thể xóa CV "${cv.fileName}" vì đang được tham chiếu trong lịch sử hồ sơ hoặc đề nghị thay CV.`,
       );
       return;
     }
@@ -102,29 +152,17 @@ export function CvListPage() {
     }
   };
 
-  const handleSetDefault = async (cvId: string) => {
-    setError(null);
-    setSuccess(null);
-    try {
-      await setDefaultCandidateCv(cvId);
-      setCvs((prev) =>
-        prev.map((c) => ({
-          ...c,
-          isDefault: c.id === cvId,
-        })),
-      );
-      setSuccess('Đã cập nhật CV mặc định để nộp hồ sơ nhanh.');
-    } catch {
-      setError('Không thể cập nhật CV mặc định.');
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) {
+      return `${bytes} B`;
     }
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
-  const formatFileSize = (bytes: number) => {
-    if (bytes < 1024 * 1024) {
-      return (bytes / 1024).toFixed(1) + ' KB';
-    }
-    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-  };
+  const isQuotaReached = cvs.length >= MAX_CV_COUNT;
 
   return (
     <div
@@ -158,7 +196,11 @@ export function CvListPage() {
               marginTop: 'var(--space-1)',
             }}
           >
-            Tải lên và lưu trữ các bản CV để dễ dàng lựa chọn khi ứng tuyển các vị trí việc làm
+            Tải lên và lưu trữ các bản CV PDF (tối đa 10 MiB/tệp,{' '}
+            <strong data-testid="cv-quota-counter">
+              {cvs.length} / {MAX_CV_COUNT}
+            </strong>{' '}
+            bản CV chưa xóa).
           </p>
         </div>
 
@@ -176,13 +218,13 @@ export function CvListPage() {
             variant="primary"
             onClick={() => fileInputRef.current?.click()}
             isLoading={isUploading}
+            disabled={isQuotaReached || isUploading}
           >
             + Tải lên CV mới
           </Button>
         </div>
       </div>
 
-      {/* Upload progress indicator (FE14) */}
       {isUploading && (
         <div
           style={{
@@ -237,7 +279,6 @@ export function CvListPage() {
         </div>
       )}
 
-      {/* CV List */}
       {isLoading ? (
         <div
           style={{ textAlign: 'center', padding: 'var(--space-12) 0', color: 'var(--color-muted)' }}
@@ -271,7 +312,7 @@ export function CvListPage() {
               marginBottom: 'var(--space-4)',
             }}
           >
-            Hỗ trợ định dạng PDF tiêu chuẩn, dung lượng tối đa 5MB.
+            Hỗ trợ định dạng PDF tiêu chuẩn, dung lượng tối đa 10 MiB.
           </p>
           <Button variant="primary" onClick={() => fileInputRef.current?.click()}>
             Tải lên CV đầu tiên
@@ -283,6 +324,7 @@ export function CvListPage() {
             <div
               key={cv.id}
               className="card"
+              data-testid={`cv-item-${cv.id}`}
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -316,7 +358,14 @@ export function CvListPage() {
                 </div>
 
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 'var(--space-2)',
+                      flexWrap: 'wrap',
+                    }}
+                  >
                     <span
                       style={{
                         fontWeight: 'var(--font-weight-bold)',
@@ -337,11 +386,10 @@ export function CvListPage() {
                           fontWeight: 'var(--font-weight-medium)',
                         }}
                       >
-                        Mặc định
+                        Mặc định (mới nhất)
                       </span>
                     )}
-                    {/* FE14: Status badge */}
-                    <StatusBadge status={cv.status} />
+                    {renderCvStatusBadge(cv.status)}
                   </div>
 
                   <div
@@ -354,27 +402,23 @@ export function CvListPage() {
                     Dung lượng: {formatFileSize(cv.fileSize)} • Tải lên:{' '}
                     {new Date(cv.uploadedAt).toLocaleDateString('vi-VN')}
                     {cv.applicationCount > 0 && ` • Đang dùng trong ${cv.applicationCount} hồ sơ`}
+                    {cv.status === 'REJECTED' && cv.scanReason && ` • Lý do: ${cv.scanReason}`}
                   </div>
                 </div>
               </div>
 
-              {/* Action buttons */}
               <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                {!cv.isDefault && cv.status === 'ACTIVE' && (
-                  <Button variant="outline" size="sm" onClick={() => handleSetDefault(cv.id)}>
-                    Đặt mặc định
-                  </Button>
-                )}
-
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => alert(`Xem trước bản CV: ${cv.fileName}`)}
+                  disabled={!isCvReady(cv) || openingCvId === cv.id}
+                  isLoading={openingCvId === cv.id}
+                  onClick={() => void handleViewCv(cv)}
                 >
                   Xem
                 </Button>
 
-                <Button variant="danger" size="sm" onClick={() => handleDeleteCv(cv)}>
+                <Button variant="danger" size="sm" onClick={() => void handleDeleteCv(cv)}>
                   Xóa
                 </Button>
               </div>
