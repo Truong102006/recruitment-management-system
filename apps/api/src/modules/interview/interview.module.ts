@@ -1,4 +1,13 @@
 import { Module } from '@nestjs/common';
+import { TransactionSql } from '../../../../../libs/platform/database/sql-client';
+import {
+  UNIT_OF_WORK,
+  type ManagedUnitOfWork,
+} from '../../../../../libs/platform/database/unit-of-work';
+import type { ParameterizedSqlClient } from '../../../../../libs/platform/database/sql-client';
+import { SqlIdempotencyStore } from '../../../../../libs/platform/idempotency/sql-idempotency-store';
+import { InterviewsController } from './controllers/interviews.controller';
+import { InterviewService } from './services/interview.service';
 import { PORTS } from '../../../../../libs/contracts/backend';
 import { VIDEO_PORT } from '../../../../../libs/platform/video/video.port';
 import { JitsiVideoAdapter } from '../../../../../libs/platform/video/jitsi-video.adapter';
@@ -14,8 +23,15 @@ import { NotificationModule } from '../notification/notification.module';
 
 @Module({
   imports: [NotificationModule],
-  controllers: [],
+  controllers: [InterviewsController],
   providers: [
+    InterviewService,
+    {
+      provide: SqlIdempotencyStore,
+      useFactory: (unit: ManagedUnitOfWork<ParameterizedSqlClient>) =>
+        new SqlIdempotencyStore(new TransactionSql(unit)),
+      inject: [UNIT_OF_WORK],
+    },
     PrismaInterviewRepository,
     InterviewPolicy,
     InterviewLifecycleAdapter,

@@ -34,7 +34,7 @@
 
 ## Tổng quan hiện tại
 
-**MERGE-PR16-19: IN_PROGRESS** — PR #16 đã merge remote. Đang đồng bộ PR #17, giữ báo cáo A/B.
+**MERGE-PR16-19: IN_PROGRESS** — Đang kiểm tra tổ hợp A/B/C sau khi đồng bộ PR #19. PR #16 đã merge, các PR còn lại chờ kiểm tra.
 
 **21/12/2026 16:59 (Asia/Saigon) — MODULE-A-CI-PUSH-20261221: DONE (push và CI trên code hiện tại)** — Các commit `1106c86`, `c52af29`, `8fdc0c9` đã push lên `origin/pr/module-a`, tạo PR #16 head `8fdc0c955567629adb3ad03ba5e2b1380636bcba`. Cả run push [50774854204](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774854204) và run pull request [50774860279](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774860279) đều xanh với backend và quality-gate. Unit 415/415, integration 135/135, contract 25/25 cùng typecheck/lint/build/migration/evidence đạt. Bản cập nhật tiến độ này sẽ được commit/push riêng và kiểm CI lại. Phân hệ A vẫn `IN_PROGRESS` do BB-A01 còn lệch HTTP và BB-A04 phụ thuộc worker email.
 
@@ -108,12 +108,12 @@ Các công việc trên nhánh cá nhân chưa được báo cáo vào đây ch�
 | ---- | ------------------------------ | --------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | UC01 | Đăng tin tuyển dụng | BE1 | IN_PROGRESS | Lifecycle/DTO và sửa OWNER/normalize đã trên main qua PR #1/#10; Outbox BE3 có source qua PR #12. Nhánh `pr/module-a` có sửa mapper giữ lương 0 và kiểm tra tạo/sửa/công bố/đóng tin trong E2E 13/13; chưa gộp main, chưa nghiệm thu HTTP liên thông, tải và audit toàn luồng. |
 | UC02 | Nộp CV ứng tuyển | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã sửa `ApplyJobDialog` nạp CV `READY` thật, sửa `CR-B-NEW-07` (Prisma 6 `P2010`/`23505` → `409`), PASS `ModuleBApiTest`, `E2E-B02`, `BB-B05..B06` trên `feat/module-b` (chưa gộp `main`). |
-| UC03 | Phỏng vấn trực tuyến | BE3 | IN_PROGRESS | Schema, join rules và Jitsi adapter đã vào main PR #12; `InterviewModule` chưa có controller HTTP, chưa kiểm provider Jitsi thật hoặc quyền vào phòng E2E. |
+| UC03 | Phỏng vấn trực tuyến | BE3 | IN_PROGRESS | Nhánh feat/module-c kiểm chứng join API và UI15 trên PostgreSQL local, đã mở màn hình tham gia Jitsi. Chờ review/tích hợp. Chưa kiểm chứng truyền media hai chiều và thu hồi phiên đang kết nối trên Jitsi riêng. |
 | UC04 | Đăng ký và xác thực | BE1 | IN_PROGRESS | QA-AUTH-ROLES-01 sửa binding Outbox ở working tree, AppModule thật register/verify/session/CSRF/logout đạt; browser register/login cho 5 role ở 3 viewport đạt. Nhánh `pr/module-a` có E2E register/login/reset đạt; A01 HTTP 201/202 cần nhóm thống nhất, A04 cần worker cung cấp link mail. Chưa gộp bản sửa, HTTPS và production chưa nghiệm thu. |
 | UC05 | Tìm kiếm và xem tin | BE1 | IN_PROGRESS | Sửa sort và migration NFC đã vào main PR #10; FE danh sách/chi tiết đã vào main PR #9/#11. Nhánh `pr/module-a` thêm lọc lương, tiền tệ, page size và URL; E2E kiểm tra 25 kết quả và biên trạng thái đạt. Chưa gộp main, chưa xác nhận migration dùng chung, tải và nghiệm thu FE–BE toàn luồng. |
 | UC06 | Quản lý CV và thay CV đã nộp | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã hoàn thiện `CvController`, `CvModule`, `S3QuarantineStore`/`LocalQuarantineStore`, `PdfSafetyInspector`, đóng `UT-DEF-01`, `ST-DEF-01`, `CR-DEF-02/03/09`; PASS live trên MinIO `rms-cv` + PostgreSQL (`ModuleBApiTest`, `E2E-B01/B03`, `BB-B02..B04/B07..B09`) trên `feat/module-b` (chưa gộp `main`; còn consumer worker/ClamAV thật ngoài phạm vi). |
 | UC07 | Xét duyệt và rút hồ sơ | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã đồng bộ route/method FE–BE, filter `jobId`/`status`/`q`, endpoint `pending`, ẩn nhảy cóc `SHORTLISTED`, nút từ chối CV; PASS `ModuleBApiTest`, `E2E-B03/B04`, `BB-B09..B11` trên `feat/module-b` (chưa gộp `main`; hủy lịch phỏng vấn thật chờ BE3 HTTP). |
-| UC08 | Quản lý lịch phỏng vấn | BE3 | IN_PROGRESS | Repository/rules, expire-proposals worker và reconciliation đã vào main PR #12; chưa có interview controller HTTP, chưa nghiệm thu lên lịch/xác nhận/hủy E2E. |
+| UC08 | Quản lý lịch phỏng vấn | BE3 | IN_PROGRESS | Nhánh feat/module-c đã kiểm chứng đặt, phản hồi, xác nhận, đổi/hủy lịch và chống trùng slot trên PostgreSQL local. Chờ review/tích hợp. |
 | UC09 | Công bố kết quả | BE3 | IN_PROGRESS | Outbox/consumer/notification đã vào main PR #12; chưa có API công bố kết quả đầy đủ và chưa kiểm transaction, giao thư, hiển thị FE E2E. |
 | UC10 | Quản trị và kiểm duyệt | BE1 | IN_PROGRESS | Main có API/ports; QA local nối ports thật, ma trận ADMIN lock/unlock/audit/revoke và browser guard đạt. Nhánh `pr/module-a` tìm đúng công ty trong 500 fixture QA qua 11 request/1134 ms ở một lượt; chưa gộp sửa, chưa nghiệm thu provider và tải production. |
 | UC11 | Doanh nghiệp và thành viên | BE1 | IN_PROGRESS | API/FE đã trên main; QA local thêm GET `/api/companies` theo actor và lấy membership thật, phân biệt OWNER/RECRUITER/INTERVIEWER/cross-company đã kiểm. Nhánh `pr/module-a` kiểm chuyển giao OWNER, cập nhật vai trò và ẩn điều khiển ngay; chưa gộp sửa, chưa nghiệm thu toàn bộ conflict/schedule/provider. |
@@ -243,6 +243,21 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ## Nhật ký báo cáo
 
+### 2026-12-21 23:33 (Asia/Saigon) — Codex — Đồng bộ PR #19 với A/B
+
+- Mã báo cáo: 20261221-2333-CODEX-merge-pr19-sync
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Tích hợp PR #16–#19, conflict A/B/C và test deadline.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: Checkout riêng từ feat/module-c; PR #16 đã merge, PR #17 đang chờ CI. Đồng bộ nhánh B đã chứa main vào C để kiểm thử tổ hợp.
+- Đã hoàn thành: Giữ đủ báo cáo A/B/C. Hai cách viết deadline tương đương được thống nhất thành Date.now() + 86_400_000. Các file code sau hợp nhất giống tree 01010f2 trong integration local.
+- File / bằng chứng: progress/README.md, apps/api/src/modules/job/tests/services.spec.ts, PR #17/#19.
+- Kiểm tra đã chạy: Git diff so tree tích hợp, git diff --cached --check. CI trước cập nhật của PR gốc thành công.
+- Kiểm tra chưa chạy / coverage: CI commit đồng bộ chưa chạy, chưa đo coverage mới.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi nghiệp vụ, giữ test deadline động để không phụ thuộc ngày cố định.
+- Phần còn thiếu / blocker: Chờ CI và merge lần lượt #17, #19, #18.
+- Bước tiếp theo: Push nhánh C đồng bộ, theo dõi CI và chuẩn bị D.
+
 ### 2026-12-21 23:32 (Asia/Saigon) — Codex — Đồng bộ PR #17 với main sau PR #16
 
 - Mã báo cáo: 20261221-2332-CODEX-merge-pr17-sync
@@ -257,6 +272,7 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không thêm thay đổi nghiệp vụ ngoài nội dung PR gốc.
 - Phần còn thiếu / blocker: Chờ CI commit đồng bộ và merge các PR còn lại.
 - Bước tiếp theo: Push commit đồng bộ PR #17, theo dõi CI và tiếp tục merge theo yêu cầu.
+
 
 ### 2026-12-21 16:59 (Asia/Saigon) — Codex — Push PR #16 và xác nhận GitHub Actions
 
@@ -437,6 +453,66 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh.
 - Phần còn thiếu / blocker: 14 ca Untested, BB-A09 thiếu đổi pageSize và lọc lương. Cần kiểm lại thư verify/reset với chủ worker và đồng bộ đặc tả với chủ tài liệu.
 - Bước tiếp theo: Review kế hoạch, xử lý phụ thuộc và UC05, chạy manual và bộ xác minh trên cùng revision.
+
+### 2026-12-16 22:35 (Asia/Saigon) — Phân hệ C / Codex — Khắc phục CI của PR #19
+
+- Mã báo cáo: 20261216-2235-C-pr19-ci
+- Người thực hiện / AI hỗ trợ: Phân hệ C (Đặng Trần Thiện, 24521657) / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC03, UC08, FR09–FR10, BR10–BR12 và BE quality CI.
+- Trạng thái: IN_REVIEW.
+- Nhánh / commit / PR / tích hợp main: feat/module-c, commit chứa báo cáo này, [PR nháp #19](https://github.com/Truong102006/recruitment-management-system/pull/19). Chưa gộp main.
+- Đã hoàn thành: CI của 68f316b trượt một test đăng tin vì deadline cố định đã qua và trượt ngưỡng coverage toàn cục. Bổ sung 48 unit test cho InterviewService và sửa đúng một fixture deadline trong test Job theo ngoại lệ được Đặng Trần Thiện chấp thuận.
+- File / bằng chứng: apps/api/src/modules/interview/services/interview.service.spec.ts, apps/api/src/modules/job/tests/services.spec.ts, reports/backend/coverage/coverage-summary.json, reports/backend/unit/junit.xml. [CI trước sửa](https://github.com/Truong102006/recruitment-management-system/actions/runs/49832599392).
+- Kiểm tra đã chạy: npm run test:unit:ci -- --runInBand đạt 463/463, coverage 83,96% dòng và 72,81% nhánh, riêng InterviewService 100% dòng và 98,33% nhánh. npm run test:integration:ci đạt 135/135, npm run test:contract:ci đạt 25/25. Lint và typecheck pass.
+- Kiểm tra chưa chạy / coverage: Kiểm thử hai chiều và thu hồi phiên trên Jitsi riêng vẫn chưa thực hiện. Số coverage của lượt này đo trên suite unit backend local.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Chỉ thêm/sửa test. Ngoại lệ phạm vi chỉ áp dụng cho fixture deadline của một test Job, không đổi quy tắc đăng tin.
+- Phần còn thiếu / blocker: Chờ kết quả CI sau push. PR giữ trạng thái nháp.
+- Bước tiếp theo: Đối chiếu kết quả CI với commit mới và cập nhật mô tả PR.
+
+### 2026-12-16 22:24 (Asia/Saigon) — Phân hệ C / Codex — Kiểm chứng local và bàn giao
+
+- Mã báo cáo: 20261216-2224-C-verify-interviews
+- Người thực hiện / AI hỗ trợ: Phân hệ C (Đặng Trần Thiện, 24521657) / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC03, UC08, UI13–UI15/UI21, FR09–FR10, BR10–BR12, BB-C01–C10, E2E-C01–C04, UT/ST-DEF-02, CR-DEF-04/05.
+- Trạng thái: IN_REVIEW cho phạm vi nhánh đã kiểm chứng local.
+- Nhánh / commit / PR / tích hợp main: feat/module-c từ a4be985. Thay đổi trong working tree. Chưa commit, push, mở PR hay gộp main.
+- Đã hoàn thành: API đề xuất, phản hồi, xác nhận, đổi/hủy, danh sách/chi tiết và join; tắt fallback mock runtime trên UI lịch/phòng. Thực thi 10 ca Black-Box, bổ sung 20 ca JUnit quy tắc, 1 ca API live và 4 ca Playwright. Retest UT-DEF-02, ST-DEF-02, CR-DEF-04/05 và năm phát hiện Code Review ở báo cáo riêng.
+- File / bằng chứng: [Kết quả Phân hệ C](../Docs/Docs%26Guides%26Tasks_latest/03_Labs/results/Module_C_DangTranThien/result_template.md), tests/junit/target/surefire-reports/TEST-*.xml, reports/e2e/html/index.html, reports/e2e/junit.xml.
+- Kiểm tra đã chạy: npm run db:generate; migrate deploy đủ sáu migration trên PostgreSQL local, SQL xác nhận btree_gist và ex_user_time. npm run lint, npm run typecheck, npm run build pass. Jest module C 29/29 và Vitest module C + luồng FE2 23/23 pass. Maven unit 30 pass và Maven bật API live 31 pass. Playwright desktop 4/4 pass. Black-Box 10/10 pass theo phạm vi Lab 1. git diff --check pass.
+- Kiểm tra chưa chạy / coverage: Chưa đo coverage. Chưa kiểm chứng kết nối media từ hai đầu hay thu hồi phiên đang hoạt động trên Jitsi riêng. Build Vite có cảnh báo bundle trên 500 kB.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Dùng constraint đã có. Đổi lịch ghi CANCELLED với lý do RESCHEDULED và replaces_interview_id. Phản hồi cuối xác nhận nguyên tử, trùng lịch trả TIME_CONFLICT. Join cấp quyền qua POST /interviews/:id/join. Hai báo cáo ghi quyết định theo whitelist đã chốt. Môi trường demo dùng PostgreSQL cổng 15432 do cổng 5432 không bind được.
+- Phần còn thiếu / blocker: Chờ review và tích hợp nhánh. Nghiệm thu media hai chiều và thu hồi phiên cần môi trường Jitsi riêng đúng cấu hình.
+- Bước tiếp theo: Review diff và bằng chứng trên feat/module-c trước khi mở PR.
+
+### 2026-12-16 22:08 (Asia/Saigon) — Phân hệ C / Codex — Nối API lịch và quyền vào phòng
+
+- Mã báo cáo: 20261216-2208-C-interview-api
+- Người thực hiện / AI hỗ trợ: Phân hệ C (Đặng Trần Thiện, 24521657) / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC03, UC08, UI13–UI15/UI21, FR09–FR10, BR10–BR12, UT-DEF-02, ST-DEF-02, CR-DEF-04/05.
+- Trạng thái: IN_PROGRESS
+- Nhánh / commit / PR / tích hợp main: feat/module-c. Chưa gộp main.
+- Đã hoàn thành: DTO, InterviewService/InterviewsController, tích hợp FE lịch và phòng với API thật. Tạo 20 ca JUnit quy tắc, API live test và bốn ca Playwright.
+- File / bằng chứng: apps/api/src/modules/interview/, apps/web/src/features/interviews/, tests/junit/, tests/e2e/module-c.spec.ts.
+- Kiểm tra đã chạy: npm ci, npm run db:generate, migrate deploy sáu migration trên PostgreSQL local và recruitment_demo. SQL xác nhận btree_gist và ex_user_time dùng [). Build API và 30 ca JUnit unit đạt. Retest API/Playwright đang thực hiện.
+- Kiểm tra chưa chạy / coverage: Chưa nghiệm thu ca thủ công, provider Jitsi và toàn bộ quality gate. Chưa đo coverage.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Đổi lịch dùng CANCELLED với lý do RESCHEDULED và replaces_interview_id. Phản hồi ACCEPTED cuối ghi xác nhận và reservation nguyên tử. Tuyến phòng gọi POST /interviews/:id/join. PostgreSQL demo local dùng cổng 15432 do 5432 không bind được.
+- Phần còn thiếu / blocker: Kiểm chứng hành vi, báo cáo bằng chứng và rà soát phạm vi diff.
+- Bước tiếp theo: Chạy lại API live, Playwright desktop và kiểm tra Black-Box.
+
+### 2026-12-16 21:51 (Asia/Saigon) — Phân hệ C / Codex — Bắt đầu triển khai lịch và phòng phỏng vấn
+
+- Mã báo cáo: 20261216-2151-C-module-c
+- Người thực hiện / AI hỗ trợ: Phân hệ C (Đặng Trần Thiện, 24521657) / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC03, UC08, FR09–FR10, BR10–BR12, UI13–UI15/UI21, BB-C01–C10.
+- Trạng thái: IN_PROGRESS
+- Nhánh / commit / PR / tích hợp main: feat/module-c từ main a4be985. Chưa gộp main.
+- Đã hoàn thành: Đọc đặc tả và Lab, đối chiếu source và chốt phạm vi triển khai với người phụ trách.
+- File / bằng chứng: progress/README.md.
+- Kiểm tra đã chạy: git pull --ff-only origin main báo up-to-date; đã tạo nhánh feat/module-c.
+- Kiểm tra chưa chạy / coverage: Chưa chạy test, chưa đo coverage.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Đổi lịch dùng CANCELLED với lý do RESCHEDULED cùng replaces_interview_id. Lịch cũ giữ reservation cho tới khi lịch thay thế được xác nhận. Các quyết định được ghi ở hai báo cáo được phép sửa.
+- Phần còn thiếu / blocker: Triển khai BE/FE, chuẩn bị DB local và kiểm chứng.
+- Bước tiếp theo: Nối service/controller vào các port và transaction hiện hữu.
 
 ### 2026-12-15 23:55 (Asia/Saigon) — Phân hệ B (Phan Viết Thiện / neiht-19) — Sửa 1 dòng fixture ngày hardcode trong `services.spec.ts` để gỡ chặn CI `BE quality`
 
