@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictError } from '../../../../../../libs/platform/errors/domain.error';
 import { JoinAccessRules } from './join-access.rules';
 
 describe('JoinAccessRules', () => {
@@ -41,7 +41,7 @@ describe('JoinAccessRules', () => {
         status: 'PROPOSED',
         now,
       }),
-    ).toThrow(ConflictException);
+    ).toThrow(ConflictError);
 
     expect(() =>
       JoinAccessRules.assertCanJoin({
@@ -50,7 +50,7 @@ describe('JoinAccessRules', () => {
         status: 'CANCELLED',
         now,
       }),
-    ).toThrow(ConflictException);
+    ).toThrow(ConflictError);
   });
 
   it('rejects joining too early (more than 10 minutes before start)', () => {
@@ -62,7 +62,7 @@ describe('JoinAccessRules', () => {
         status: 'CONFIRMED',
         now,
       }),
-    ).toThrow(ConflictException);
+    ).toThrow(ConflictError);
   });
 
   it('rejects joining too late (at or after 30 minutes after end)', () => {
@@ -74,6 +74,18 @@ describe('JoinAccessRules', () => {
         status: 'CONFIRMED',
         now,
       }),
-    ).toThrow(ConflictException);
+    ).toThrow(ConflictError);
+  });
+  it('rejects the final 999ms and permits exactly one second before closing (CR-DEF-05)', () => {
+    const startAt = new Date('2026-10-28T10:00:00Z');
+    const endAt = new Date('2026-10-28T10:30:00Z');
+    const input = { startAt, endAt, status: 'CONFIRMED' };
+    expect(
+      JoinAccessRules.assertCanJoin({ ...input, now: new Date('2026-10-28T10:59:59.000Z') })
+        .ttlSeconds,
+    ).toBe(1);
+    expect(() =>
+      JoinAccessRules.assertCanJoin({ ...input, now: new Date('2026-10-28T10:59:59.001Z') }),
+    ).toThrow(expect.objectContaining({ code: 'TIME_CONFLICT' }));
   });
 });

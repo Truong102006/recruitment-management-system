@@ -2,13 +2,13 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { interviewsApi } from '../api/interviews.api';
 import { ApiException } from '../../../lib/http/api-client';
-import type { DevInterviewItem } from '../../../lib/mocks/dev-mock-store';
+import type { InterviewItem } from '../api/interviews.api';
 
 export const InterviewEvaluationPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [interview, setInterview] = useState<DevInterviewItem | null>(null);
+  const [interview, setInterview] = useState<InterviewItem | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
