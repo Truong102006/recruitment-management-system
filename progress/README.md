@@ -34,6 +34,8 @@
 
 ## Tổng quan hiện tại
 
+**MERGE-PR16-19: IN_PROGRESS** — PR #16 đã merge remote. Đang đồng bộ PR #17, giữ báo cáo A/B.
+
 **21/12/2026 16:59 (Asia/Saigon) — MODULE-A-CI-PUSH-20261221: DONE (push và CI trên code hiện tại)** — Các commit `1106c86`, `c52af29`, `8fdc0c9` đã push lên `origin/pr/module-a`, tạo PR #16 head `8fdc0c955567629adb3ad03ba5e2b1380636bcba`. Cả run push [50774854204](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774854204) và run pull request [50774860279](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774860279) đều xanh với backend và quality-gate. Unit 415/415, integration 135/135, contract 25/25 cùng typecheck/lint/build/migration/evidence đạt. Bản cập nhật tiến độ này sẽ được commit/push riêng và kiểm CI lại. Phân hệ A vẫn `IN_PROGRESS` do BB-A01 còn lệch HTTP và BB-A04 phụ thuộc worker email.
 
 **21/12/2026 16:43 (Asia/Saigon) — MODULE-A-CI-20261221: IN_PROGRESS** — Local unit 52 suite / 415 test (coverage nhánh 70,23%), integration 18 / 135, contract 2 / 25, typecheck, lint, build, db validate, môi trường test 3/3, evidence 8/8 và migration verification đều đạt. Lần integration đầu dùng fallback PostgreSQL cổng 5432 và lỗi auth, sau đó đặt rõ `TEST_DATABASE_URL` vào container RMS riêng cổng 55433 và đạt. Code/test đã commit local `1106c86` và `c52af29`; docs còn chờ commit. Remote `origin/pr/module-a` vẫn ở SHA cũ `2a1ba6e` với CI coverage 69,88% fail; chưa push nên CI mới chưa chạy. Tiếp theo commit docs, push không force và xử lý lỗi CI mới. Nhánh chưa gộp main.
@@ -105,19 +107,19 @@ Các công việc trên nhánh cá nhân chưa được báo cáo vào đây ch�
 | Mã   | Chức năng                      | Phụ trách | Trạng thái công việc (xem tích hợp) | Bằng chứng / phần còn thiếu                                                                                                                                                        |
 | ---- | ------------------------------ | --------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | UC01 | Đăng tin tuyển dụng | BE1 | IN_PROGRESS | Lifecycle/DTO và sửa OWNER/normalize đã trên main qua PR #1/#10; Outbox BE3 có source qua PR #12. Nhánh `pr/module-a` có sửa mapper giữ lương 0 và kiểm tra tạo/sửa/công bố/đóng tin trong E2E 13/13; chưa gộp main, chưa nghiệm thu HTTP liên thông, tải và audit toàn luồng. |
-| UC02 | Nộp CV ứng tuyển | BE2 | IN_PROGRESS | Workflow/route, migration BE2 và Outbox port BE3 có trên main; chưa nghiệm thu HTTP cùng CV storage/scanner và worker thật. |
+| UC02 | Nộp CV ứng tuyển | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã sửa `ApplyJobDialog` nạp CV `READY` thật, sửa `CR-B-NEW-07` (Prisma 6 `P2010`/`23505` → `409`), PASS `ModuleBApiTest`, `E2E-B02`, `BB-B05..B06` trên `feat/module-b` (chưa gộp `main`). |
 | UC03 | Phỏng vấn trực tuyến | BE3 | IN_PROGRESS | Schema, join rules và Jitsi adapter đã vào main PR #12; `InterviewModule` chưa có controller HTTP, chưa kiểm provider Jitsi thật hoặc quyền vào phòng E2E. |
 | UC04 | Đăng ký và xác thực | BE1 | IN_PROGRESS | QA-AUTH-ROLES-01 sửa binding Outbox ở working tree, AppModule thật register/verify/session/CSRF/logout đạt; browser register/login cho 5 role ở 3 viewport đạt. Nhánh `pr/module-a` có E2E register/login/reset đạt; A01 HTTP 201/202 cần nhóm thống nhất, A04 cần worker cung cấp link mail. Chưa gộp bản sửa, HTTPS và production chưa nghiệm thu. |
 | UC05 | Tìm kiếm và xem tin | BE1 | IN_PROGRESS | Sửa sort và migration NFC đã vào main PR #10; FE danh sách/chi tiết đã vào main PR #9/#11. Nhánh `pr/module-a` thêm lọc lương, tiền tệ, page size và URL; E2E kiểm tra 25 kết quả và biên trạng thái đạt. Chưa gộp main, chưa xác nhận migration dùng chung, tải và nghiệm thu FE–BE toàn luồng. |
-| UC06 | Quản lý CV và thay CV đã nộp | BE2 | IN_PROGRESS | Workflow thay CV đã trên main; FE CV còn dùng localStorage/mock fallback; thiếu API CV, S3/scanner và nghiệm thu lưu/quét thật. |
-| UC07 | Xét duyệt và rút hồ sơ | BE2 | IN_PROGRESS | Review/read/withdraw route và InterviewLifecycle adapter đã có trên main; chưa kiểm HTTP, transaction và quyền liên thông với BE3. |
+| UC06 | Quản lý CV và thay CV đã nộp | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã hoàn thiện `CvController`, `CvModule`, `S3QuarantineStore`/`LocalQuarantineStore`, `PdfSafetyInspector`, đóng `UT-DEF-01`, `ST-DEF-01`, `CR-DEF-02/03/09`; PASS live trên MinIO `rms-cv` + PostgreSQL (`ModuleBApiTest`, `E2E-B01/B03`, `BB-B02..B04/B07..B09`) trên `feat/module-b` (chưa gộp `main`; còn consumer worker/ClamAV thật ngoài phạm vi). |
+| UC07 | Xét duyệt và rút hồ sơ | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã đồng bộ route/method FE–BE, filter `jobId`/`status`/`q`, endpoint `pending`, ẩn nhảy cóc `SHORTLISTED`, nút từ chối CV; PASS `ModuleBApiTest`, `E2E-B03/B04`, `BB-B09..B11` trên `feat/module-b` (chưa gộp `main`; hủy lịch phỏng vấn thật chờ BE3 HTTP). |
 | UC08 | Quản lý lịch phỏng vấn | BE3 | IN_PROGRESS | Repository/rules, expire-proposals worker và reconciliation đã vào main PR #12; chưa có interview controller HTTP, chưa nghiệm thu lên lịch/xác nhận/hủy E2E. |
 | UC09 | Công bố kết quả | BE3 | IN_PROGRESS | Outbox/consumer/notification đã vào main PR #12; chưa có API công bố kết quả đầy đủ và chưa kiểm transaction, giao thư, hiển thị FE E2E. |
 | UC10 | Quản trị và kiểm duyệt | BE1 | IN_PROGRESS | Main có API/ports; QA local nối ports thật, ma trận ADMIN lock/unlock/audit/revoke và browser guard đạt. Nhánh `pr/module-a` tìm đúng công ty trong 500 fixture QA qua 11 request/1134 ms ở một lượt; chưa gộp sửa, chưa nghiệm thu provider và tải production. |
 | UC11 | Doanh nghiệp và thành viên | BE1 | IN_PROGRESS | API/FE đã trên main; QA local thêm GET `/api/companies` theo actor và lấy membership thật, phân biệt OWNER/RECRUITER/INTERVIEWER/cross-company đã kiểm. Nhánh `pr/module-a` kiểm chuyển giao OWNER, cập nhật vai trò và ẩn điều khiển ngay; chưa gộp sửa, chưa nghiệm thu toàn bộ conflict/schedule/provider. |
-| UC12 | Hồ sơ cá nhân | BE2 | IN_PROGRESS | Source GET/PATCH có trên main; cloud 26/10 đã có schema/profile, 33 kiểm API + browser đọc/lưu thật đạt với ports working tree. Kiểm version conflict/CSRF/actor và Outbox đạt; migration backfill/test chưa commit, chưa nghiệm thu toàn bộ phạm vi UC liên nhóm. |
+| UC12 | Hồ sơ cá nhân | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Source GET/PATCH có trên main; cloud 26/10 đã có schema/profile. Đã gỡ mock fallback `profile-page.tsx`, PASS `BB-B01` & `ModuleBApiTest#api02` (snapshot bất biến) trên `feat/module-b` (chưa gộp `main`). |
 | UC13 | Đánh giá và hoàn tất phỏng vấn | BE3 | IN_PROGRESS | Schema Evaluation và `EvaluationModule` đã vào main, nhưng module chưa có controller/service; FE evaluation dùng fallback dev. Chưa có luồng hoàn tất thật. |
-| UC14 | Lưu tin quan tâm | BE2 | IN_PROGRESS | GET/PUT/DELETE, DB adapter và Outbox port có trên main; chưa nghiệm thu HTTP/FE liên thông. |
+| UC14 | Lưu tin quan tâm | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | GET/PUT/DELETE, DB adapter và Outbox port có trên main; PASS idempotent `PUT`/`DELETE` (`ModuleBApiTest#api05`, `E2E-B04`, `BB-B12`, kiểm `outbox_event` không trùng) trên `feat/module-b` (chưa gộp `main`). |
 | UC15 | Thông báo | BE3 | IN_PROGRESS | Notification API, repositories, worker email/retry đã vào main PR #12; chưa kiểm SMTP thật, delivery/retry E2E và FE. |
 | UC16 | Thống kê tuyển dụng | BE3 | IN_PROGRESS | `ReportingModule` trên main hiện rỗng (không controller/service); FE thống kê dùng fallback dev. Audit API là phần khác, chưa thay thế UC16. |
 
@@ -240,6 +242,21 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-21 23:32 (Asia/Saigon) — Codex — Đồng bộ PR #17 với main sau PR #16
+
+- Mã báo cáo: 20261221-2332-CODEX-merge-pr17-sync
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Tích hợp PR #16–#19, conflict sổ tiến độ A/B.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: Checkout riêng từ feat/module-b; PR #16 đã merge main tại 29102aa, PR #17 đang đồng bộ main, PR #18/#19 chưa merge.
+- Đã hoàn thành: Phân giải duy nhất conflict progress/README.md bằng bản hợp nhất A/B đã có trong integration local, giữ lịch sử của hai phân hệ.
+- File / bằng chứng: progress/README.md, remote PR #16–#19.
+- Kiểm tra đã chạy: GitHub CI trước merge của bốn PR đều SUCCESS, git diff --cached --check đạt. Các file code sau kết hợp giống tree 83c2b96 đã tích hợp local trước đó.
+- Kiểm tra chưa chạy / coverage: CI của commit đồng bộ sắp tạo chưa chạy, chưa đo coverage mới.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không thêm thay đổi nghiệp vụ ngoài nội dung PR gốc.
+- Phần còn thiếu / blocker: Chờ CI commit đồng bộ và merge các PR còn lại.
+- Bước tiếp theo: Push commit đồng bộ PR #17, theo dõi CI và tiếp tục merge theo yêu cầu.
 
 ### 2026-12-21 16:59 (Asia/Saigon) — Codex — Push PR #16 và xác nhận GitHub Actions
 
@@ -420,6 +437,105 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh.
 - Phần còn thiếu / blocker: 14 ca Untested, BB-A09 thiếu đổi pageSize và lọc lương. Cần kiểm lại thư verify/reset với chủ worker và đồng bộ đặc tả với chủ tài liệu.
 - Bước tiếp theo: Review kế hoạch, xử lý phụ thuộc và UC05, chạy manual và bộ xác minh trên cùng revision.
+
+### 2026-12-15 23:55 (Asia/Saigon) — Phân hệ B (Phan Viết Thiện / neiht-19) — Sửa 1 dòng fixture ngày hardcode trong `services.spec.ts` để gỡ chặn CI `BE quality`
+
+- Mã báo cáo: 20261215-2355-MODB-fix-ci-job-test-deadline
+- Người thực hiện / AI hỗ trợ: Phan Viết Thiện (MSSV: 24521666, GitHub: `neiht-19`) / Antigravity (AI).
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Gỡ chặn CI `BE quality` (`.github/workflows/ci.yml`) cho PR `feat/module-b` → `main` — chỉ sửa 1 dòng fixture ngày trong unit test `apps/api/src/modules/job/tests/services.spec.ts:235` (Phân hệ A / UC01, theo yêu cầu trực tiếp của người dùng sau khi GitHub Actions báo `1 failed, 53 passed, 54 total` tại dòng này). Không đụng code production của Phân hệ A/C/D.
+- Trạng thái: IN_REVIEW *(chờ GitHub Actions `BE quality` chạy lại trên PR sau khi push commit này; không thay đổi trạng thái các UC tổng thể)*.
+- Nhánh / commit / PR / tích hợp main: `feat/module-b` (sau `0235b4b`, tách từ `origin/main` `a4be985609`); Commit chứa báo cáo này; PR `feat/module-b` → `main` đã mở, chưa gộp `main`.
+- Đã hoàn thành:
+  - Thay `deadline: new Date('2026-11-20T00:00:00Z')` (đã quá khứ so với `2026-12-15`, gây `ValidationError: Application deadline must be in the future.` tại `PublicationRules.validateDeadline`) bằng `deadline: new Date(Date.now() + 86_400_000)` tại `apps/api/src/modules/job/tests/services.spec.ts:235` — khớp đúng quy ước có sẵn tại dòng `161` cùng khối `PublishJobService`.
+  - Cập nhật mục kết quả Jest unit & coverage trong `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_B_PhanVietThien/result_template.md`.
+- File / bằng chứng: `apps/api/src/modules/job/tests/services.spec.ts` (`+1/-1`), `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_B_PhanVietThien/result_template.md`, `progress/README.md`. Report local (ignored): `reports/backend/unit/junit.xml`, `reports/backend/coverage/coverage-summary.json`.
+- Kiểm tra đã chạy:
+  - `npx prettier --check apps/api/src/modules/job/tests/services.spec.ts` — **PASS**.
+  - `npm run lint` (`eslint apps libs tests --max-warnings=0`) — **PASS**.
+  - `npm run typecheck` (`tsconfig.backend.json` + `@rms/web`) — **PASS**.
+  - `npm run test:unit:ci -- --runInBand` — **54/54 suites PASS, 434/434 tests PASS** (`12.442 s`).
+  - `scripts/evidence/verify-evidence.mjs` (`verifyJunit` trên `unit` `434 cases` mới sinh + `integration` `135 cases` và `contract` `25 cases` có sẵn từ `0235b4b`, `verifyCoverage`, `scanTests('apps'|'libs'|'tests')`) — **PASS**.
+- Kiểm tra chưa chạy / coverage:
+  - Backend coverage (`reports/backend/coverage/coverage-summary.json`, đo trực tiếp trong lượt này): **`84.10%` lines** (`2106/2504`), **`72.75%` branches** (`932/1281`), **`83.49%` statements** (`2200/2635`), **`85.78%` functions** (`338/394`) — đạt ngưỡng `80%`/`70%`.
+  - Chưa chạy lại `test:integration:ci`, `test:contract:ci`, `vitest`, `mvn`, `playwright` ở local trong lượt này vì không thay đổi bất kỳ file production/integration/contract/FE nào (GitHub Actions CI sẽ chạy lại `test:integration:ci` và `test:contract:ci` ngay sau khi push).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi DB, API, contract hay code production. Chỉ sửa 1 dòng fixture trong `apps/api/src/modules/job/tests/services.spec.ts` (thuộc Phân hệ A — cần lưu ý/thông báo cho Tô Quang Trường khi review PR).
+- Phần còn thiếu / blocker: Không còn lỗi unit test ở backend. `apps/web/src/features/interviews/pages/interview-list-page.test.tsx:188,237` (Phân hệ C, hardcode `'2026-12-01T14:00'`) không thuộc `BE quality` CI và cố tình giữ nguyên để tránh sửa ngoài phạm vi. Lưu ý thêm `tests/contract/be1-contract.spec.ts:223` có hardcode `'2026-12-31T23:59:59.000Z'` (hiện vẫn ở tương lai, giữ nguyên).
+- Bước tiếp theo: Commit 3 file trên thành 1 commit riêng và push lên `origin/feat/module-b` để GitHub Actions `BE quality` chạy lại trên PR; cập nhật mô tả PR ghi rõ 1 dòng sửa fixture ở `services.spec.ts`.
+
+### 2026-12-15 17:52 (Asia/Saigon) — Phân hệ B (Phan Viết Thiện / neiht-19) — Hoàn tất kiểm chứng live (Docker/MinIO/PostgreSQL), JUnit 5, Playwright E2E và Lab 1
+
+- Mã báo cáo: 20261215-1752-MODB-live-verification-complete
+- Người thực hiện / AI hỗ trợ: Phan Viết Thiện (MSSV: 24521666, GitHub: `neiht-19`) / Antigravity (AI).
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Phân hệ B — UC02, UC06, UC07, UC12, UC14; BR05–BR09, BR18; đóng `UT-DEF-01`, `ST-DEF-01`, `CR-DEF-02`, `CR-DEF-03`, `CR-DEF-09`, `CR-B-NEW-01..07`; Lab 1 (`BB-B01..BB-B12`), Lab 2 (`Function3`, `Function4`), Lab 3 (JUnit 5 + Playwright `module-b.spec.ts`), Lab 4.
+- Trạng thái: IN_REVIEW *(hoàn tất code & kiểm chứng trong phạm vi Phân hệ B; sẵn sàng commit/PR khi người dùng xác nhận; các UC tổng thể giữ `IN_PROGRESS` cho tới khi nghiệm thu liên nhóm & gộp `main`)*.
+- Nhánh / commit / PR / tích hợp main: `feat/module-b` (từ `origin/main` `a4be985609`); Commit chứa báo cáo này; đang push lên `origin/feat/module-b` (chưa tạo PR / chưa gộp `main`).
+- Đã hoàn thành:
+  - Khởi động Docker Desktop trên ổ `D:` (`postgres:17.6-alpine` cổng `5433`, `axllent/mailpit:v1.27.8`, `bitnamilegacy/minio:2025.4.22` cổng `9000/9001` với bucket `rms-cv` — giữ nguyên `compose.yaml` ngoài phạm vi vì `quay.io/minio/minio` trả `401 Unauthorized`).
+  - Áp dụng đủ 6 migration lên cả `recruitment` và `recruitment_demo`, chạy `seed-role-demo.mjs` thành công.
+  - Phát hiện & sửa lỗi thật **`CR-B-NEW-07`** trong `apps/api/src/modules/application/repositories/prisma-application.repository.ts`: Prisma 6.19 `$queryRawUnsafe` trả `meta.message = "Key (candidate_id, job_id)=(...) already exists."` không chứa tên constraint `uq_application_candidate_job`, khiến nộp trùng trả `500` thay vì `409`. Đã bổ sung kiểm tra `startsWith('Key (candidate_id, job_id)=')` và regression test tại `prisma-application.repository.spec.ts`.
+  - Tối ưu `tests/e2e/module-b.spec.ts` tái sử dụng phiên đăng nhập 1 lần/vai trò (3 login tổng) để tôn trọng rate limit thật của `/api/auth/login`, thêm `data-testid` dòng tin lưu tại `apps/web/src/features/saved-jobs/saved-jobs-page.tsx`, và đính kèm 4 ảnh chụp full-page vào báo cáo HTML Playwright.
+  - Cập nhật đầy đủ 5 phần trong `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_B_PhanVietThien/result_template.md`.
+- File / bằng chứng: `apps/api/src/modules/application/repositories/prisma-application.repository{,.spec}.ts`, `apps/web/src/features/saved-jobs/saved-jobs-page.tsx`, `tests/e2e/module-b.spec.ts`, `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_B_PhanVietThien/result_template.md`, cùng toàn bộ file ở bản ghi `20261215-1704-MODB-impl-and-offline-verify`. Report local (ignored): `reports/backend/integration/junit.xml`, `reports/backend/contract/junit.xml`, `reports/backend/coverage/coverage-summary.json`, `reports/e2e/html/index.html`, `reports/e2e/junit.xml`, `tests/junit/target/surefire-reports/TEST-*.xml`.
+- Kiểm tra đã chạy:
+  - `npm run test:integration:ci -- --testTimeout=30000` (PostgreSQL `17.6-alpine` cổng `5433`) — **18/18 suites, 135/135 PASS** (`32.87 s`).
+  - `mvn -B -o -f tests/junit/pom.xml test "-Drms.api.enabled=true" "-Drms.api.baseUrl=http://127.0.0.1:3000/api" "-Drms.api.password=<SEED_DEMO_PASSWORD>"` — **BUILD SUCCESS, 25/25 PASS** (`ModuleBApiTest` 5/5 live trên PostgreSQL + MinIO `rms-cv`, `CvUploadRulesTest` 10/10, `SampleCvChangeRulesTest` 10/10).
+  - `npx playwright test tests/e2e/module-b.spec.ts --project=desktop --workers=1` (`VITE_ENABLE_DEMO_MOCKS=false`) — **4/4 PASS** (`15.8 s`, `E2E-B01..E2E-B04`).
+  - Kiểm chứng đủ 12 ca Black-Box `BB-B01..BB-B12` trên hệ thống live + đối chiếu bảng `outbox_event` (`saved_job.created=1`, `saved_job.deleted=1`, `cv.scan_requested=26`, `cv.delete_requested=23`, không rò `PENDING_UPLOAD`) — **12/12 PASS**.
+  - `npx jest --config jest.config.cjs --runInBand apps/api/src/modules/application/repositories/prisma-application.repository.spec.ts` — **3/3 PASS**.
+  - `npm exec --workspace @rms/web -- vitest run src/features/saved-jobs` — **2/2 PASS** (sau khi thêm `data-testid`).
+  - `npm run typecheck`, `npm run lint` (`--max-warnings=0`), `npm run build --workspace @rms/api`, `npm run build --workspace @rms/web`, `scanTests('apps'|'libs'|'tests')`, `git diff --check` — **PASS**.
+- Kiểm tra chưa chạy / coverage:
+  - Backend coverage (đo tại bản ghi `17:04`): `84.10%` lines, `72.75%` branches, `83.49%` statements (đạt ngưỡng 80%/70%; `prisma-application.repository.ts` nằm trong danh sách loại trừ `*.repository.ts` của `jest.config.cjs`).
+  - Frontend coverage tổng: Chưa xuất summary do Vitest dừng in bảng khi `interview-list-page.test.tsx` (Phân hệ C, ngoài phạm vi) fail vì hardcode ngày `'2026-12-01T14:00'`.
+  - Hai test có sẵn ngoài phạm vi fail do hardcode ngày quá khứ so với `2026-12-15`: `apps/api/src/modules/job/tests/services.spec.ts:271` (Phân hệ A, `2026-11-20`) và `apps/web/src/features/interviews/pages/interview-list-page.test.tsx:188,237` (Phân hệ C, `2026-12-01T14:00`). Không tự sửa ngoài phạm vi.
+  - Chưa kiểm ClamAV daemon thật (`SCANNER_ENABLED=false` vì `compose.yaml` không có container ClamAV; đã kiểm qua mock TCP `INSTREAM` trong `pdf-safety.inspector.spec.ts`).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi migration/schema/DTO công khai hay `compose.yaml`. Sửa `prisma-application.repository.ts` giúp `POST /api/jobs/:id/applications` trả đúng `409` trên Prisma 6 + PostgreSQL thật.
+- Phần còn thiếu / blocker: Không còn blocker trong phạm vi Phân hệ B. Lưu ý trưởng nhóm: `quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z` trong `compose.yaml` hiện trả `401 Unauthorized` (cần cân nhắc đổi image hoặc cấu hình mirror ở PR hạ tầng chung), và 2 test ngày quá khứ ở Phân hệ A/C cần chủ sở hữu cập nhật để CI toàn repo xanh.
+- Bước tiếp theo: Chờ người dùng kiểm tra diff và xác nhận commit trên `feat/module-b` / push / mở PR mới.
+
+### 2026-12-15 17:04 (Asia/Saigon) — Phân hệ B (Phan Viết Thiện / neiht-19) — Hoàn thiện code BE/FE, JUnit 5, Playwright E2E và kiểm chứng offline
+
+- Mã báo cáo: 20261215-1704-MODB-impl-and-offline-verify
+- Người thực hiện / AI hỗ trợ: Phan Viết Thiện (MSSV: 24521666, GitHub: `neiht-19`) / Antigravity (AI).
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Phân hệ B — UC02, UC06, UC07, UC12, UC14; BR05–BR09, BR18; `UT-DEF-01`, `ST-DEF-01`, `CR-DEF-02`, `CR-DEF-03`, `CR-DEF-09`, `CR-B-NEW-01..06`; Lab 1–4.
+- Trạng thái: IN_PROGRESS *(code & kiểm chứng offline hoàn tất; live API/E2E/manual đang BLOCKED chờ cài Docker Desktop + WSL2)*.
+- Nhánh / commit / PR / tích hợp main: `feat/module-b` (từ `origin/main` `a4be985609`); Commit chứa báo cáo này; đang push lên `origin/feat/module-b` (chưa tạo PR / chưa gộp `main`).
+- Đã hoàn thành:
+  - BE: Triển khai `LocalQuarantineStore` (HMAC-SHA256 TTL <= 300s, chặn path traversal), `S3QuarantineStore` (AWS SigV4 thuần Node cho MinIO `rms-cv`, không thêm npm dependency), `PdfSafetyInspector` (kiểm header, cấu trúc, `/Encrypt`, EICAR, ClamAV INSTREAM tùy chọn khi `SCANNER_ENABLED=true`), `CvController` (cả route chuẩn `/api/cv/*` và tương thích FE `/api/candidate/cvs`, pre-validate trước khi reserve quota, signed download cho chủ CV & recruiter đúng scope), `CvModule` (import `IdentityModule`, `CompanyModule`), đăng ký `CvModule` trong `AppModule`. Sửa `CR-DEF-03` (kiểm quyền & `PENDING_UPLOAD` trước `readBounded` 10 MiB; guard `storageVersionId != null`), `CR-DEF-09` (structured warning log thay `catch {}`), `CR-B-NEW-06` (đếm Unicode code point theo BR18). Bổ sung filter `jobId`/`status`/`q` cho `GET /api/applications` và endpoint `GET /api/applications/:id/cv-change/pending` (giữ nguyên `CandidateApplicationDto`).
+  - FE: Gỡ 100% `isDevBrowser`/`devMockStore`/`localStorage` và `.catch` trả mock `"Nguyễn Văn A"` trong `features/{cv,profile,applications}`; sửa ngưỡng upload `5 MB` -> `10 MiB` + kiểm `0 byte` + gỡ heuristic tên file + nối nút Xem tới signed URL + hiển thị quota `x / 20`; sửa `ApplyJobDialog` nạp CV `READY` thật; sửa `ApplicationDetailPage` tách `loadError`/`actionError` và không ghi đè `currentCvVersionId`/`version` ở `SCREENING`; đồng bộ route/method ở `applications.api.ts` (giữ nguyên chữ ký 2 tham số `reviewCvChange` tương thích `fe2-end-to-end-flows.test.tsx`), truyền `companyId` từ `useOptionalCompany()`, ẩn nút nhảy cóc `SHORTLISTED` ở `SUBMITTED`, thêm hộp thoại từ chối đề nghị CV bắt buộc lý do.
+  - Test tự động & báo cáo: Thêm `CvUploadRules.java` + `CvUploadRulesTest.java` (`Function3`, 10 UTC), giữ nguyên `SampleCvChangeRulesTest.java` (`Function4`, 10 UTC), thêm `ModuleBApiTest.java` (lấy `csrfToken` từ `GET /api/auth/session` để tránh `CR-B-NEW-05`), thêm `tests/e2e/module-b.spec.ts` (`E2E-B01..E2E-B04`, 0 token skip/only/todo), cài Playwright Chromium vào `D:\ms-playwright`, cập nhật `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_B_PhanVietThien/result_template.md`.
+- File / bằng chứng: `libs/platform/storage/{local,s3}-quarantine.store{,.spec}.ts`, `libs/platform/scanner/pdf-safety.inspector{,.spec}.ts`, `apps/api/src/modules/cv/{cv.module.ts,cv.repository.ts,cv-warehouse.service.ts,cv-warehouse.service.spec.ts,controllers/cv.controller.ts}`, `apps/api/src/app.module.ts` (chỉ import `CvModule`), `apps/api/src/modules/application/{controllers/applications.controller.ts,repositories/application-query.repository.ts,services/application-read.service.ts,services/application-read.service.spec.ts}`, `apps/web/src/features/{cv,profile,applications}/**`, `tests/junit/src/{main,test}/java/com/rms/{rules/CvUploadRules*,api/ModuleBApiTest.java}`, `tests/e2e/module-b.spec.ts`, `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_B_PhanVietThien/result_template.md`.
+- Kiểm tra đã chạy:
+  - `npm run typecheck`, `npm run lint` (`--max-warnings=0`), `npm run build` (`@rms/api`, `@rms/web`, `@rms/worker`), `npm run typecheck:contracts:public`, `npm run db:validate` — PASS.
+  - `npm run test:evidence` (8/8 PASS), `node --test scripts/database/test-environment.test.cjs` (3/3 PASS), `scanTests` trên `apps`/`libs`/`tests` (PASS).
+  - `npm run test:contract:ci` — 2/2 suites, 25/25 PASS.
+  - Jest Module B — 5/5 suites, 25/25 PASS; `be2.module.spec.ts` — 1/1 PASS (sau khi sửa DI `CvModule`).
+  - `npm run test:unit:ci -- --runInBand` (chạy trước khi sửa `CvModule` DI) — 52/54 suites, 431/433 PASS (`be2.module.spec.ts` đã sửa và PASS riêng; 1 lỗi còn lại là `apps/api/src/modules/job/tests/services.spec.ts:271` thuộc Phân hệ A, hardcode `2026-11-20` đã quá khứ, không sửa ngoài phạm vi).
+  - `npm exec --workspace @rms/web -- vitest run --coverage --maxWorkers=2` — 48/49 suites, 247/249 PASS (toàn bộ suite Phân hệ B + `fe2-end-to-end-flows.test.tsx` PASS 100%; 2 lỗi duy nhất tại `interview-list-page.test.tsx:188,237` thuộc Phân hệ C, hardcode `'2026-12-01T14:00'` đã quá khứ, không sửa ngoài phạm vi).
+  - `mvn -B -f tests/junit/pom.xml test` — BUILD SUCCESS, 20/20 PASS (`CvUploadRulesTest` 10/10, `SampleCvChangeRulesTest` 10/10; `ModuleBApiTest` bỏ qua an toàn qua `Assumptions`).
+  - `npx playwright test tests/e2e/module-b.spec.ts --project=desktop --list` — nhận diện 4/4 test cases.
+- Kiểm tra chưa chạy / coverage:
+  - Backend coverage (`reports/backend/coverage/coverage-summary.json`): `84.10%` lines, `72.75%` branches, `83.49%` statements (đạt ngưỡng 80%/70%).
+  - Frontend coverage tổng: Chưa xuất summary do Vitest dừng in bảng khi `interview-list-page.test.tsx` (ngoài phạm vi) fail.
+  - Chưa chạy `test:integration:ci`, `ModuleBApiTest` live (`-Drms.api.enabled=true`), `playwright test tests/e2e/module-b.spec.ts`, và 12 ca manual `BB-B01..BB-B12` — lý do: chưa chạy được `docker compose` (chờ cài Docker Desktop + bật WSL2 với quyền Admin).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi Prisma schema/migration, không đổi `CandidateApplicationDto`/`CandidateHistoryDto` hay file hợp đồng `libs/contracts/`/`contracts/`. Bổ sung endpoint CV (`/api/cv/*`, `/api/candidate/cvs*`), filter query `jobId`/`status`/`q` cho `GET /api/applications`, và `GET /api/applications/:id/cv-change/pending`. Không làm vỡ caller của FE2 (`fe2-end-to-end-flows.test.tsx` PASS). Lưu ý `apps/worker/` (ngoài phạm vi) chưa có consumer cho `cv.scan_requested`/`cv.delete_requested`, nên `CvController` gọi `scan()`/`deleteObject()` post-commit ngoài transaction.
+- Phần còn thiếu / blocker: Cần người dùng chạy PowerShell quyền Administrator để cài WSL2 (`wsl --install --no-distribution --web-download`) và Docker Desktop từ `D:\Docker\DockerDesktopInstaller.exe` vào ổ `D:` (có thể cần khởi động lại Windows), sau đó bật Docker Desktop để chạy `docker compose` (Postgres 5433 + MinIO 9000/9001). Lưu ý phụ: `services.spec.ts:271` (Phân hệ A) và `interview-list-page.test.tsx:188,237` (Phân hệ C) có ngày hardcode quá khứ so với `2026-12-15` — cần chủ sở hữu tương ứng xử lý để CI toàn repo xanh.
+- Bước tiếp theo: Ngay sau khi Docker Desktop chạy, khởi động `postgres` + `minio`, chạy migrate + `seed-role-demo.mjs`, chạy `ModuleBApiTest` live, `tests/e2e/module-b.spec.ts`, `test:integration:ci` và kiểm chứng 12 ca `BB-B01..BB-B12`; cập nhật lại `result_template.md` và `progress/README.md` rồi commit trên `feat/module-b` (chưa push khi chưa xác nhận).
+
+### 2026-12-15 16:37 (Asia/Saigon) — Phân hệ B (Phan Viết Thiện / neiht-19) — Bắt đầu triển khai Phân hệ B
+
+- Mã báo cáo: 20261215-1637-MODB-start-module-b
+- Người thực hiện / AI hỗ trợ: Phan Viết Thiện (MSSV: 24521666, GitHub: `neiht-19`) / Antigravity (AI).
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Phân hệ B — UC02, UC06, UC07, UC12, UC14; BR05–BR09, BR18; xử lý `UT-DEF-01`, `ST-DEF-01`, `CR-DEF-02`, `CR-DEF-03`, `CR-DEF-09`; Lab 1 (`BB-B01..BB-B12`), Lab 2 (`Function3`, `Function4`), Lab 3 (JUnit 5 + Playwright `module-b.spec.ts`), Lab 4 (code review bổ sung).
+- Trạng thái: IN_PROGRESS
+- Nhánh / commit / PR / tích hợp main: `feat/module-b` tách từ `origin/main` (`a4be985609`); chưa có commit mới; chưa tạo PR / chưa gộp main (PR #15 cũ người dùng tự xóa).
+- Đã hoàn thành: Đọc đầy đủ 9 nhóm tài liệu SRS/Test Plan/Lab 1–4/contract/source; clone sạch repo và tạo nhánh `feat/module-b`; cài Java 17 (`17.0.21.1`) và Maven `3.9.9`; chạy `npm ci` và `npm run db:generate`; tải bộ cài Docker Desktop chính thức (chữ ký `Docker Inc`, 577.0 MB) về `D:\Docker\DockerDesktopInstaller.exe`; tạo `.env`, `.env.local-demo` (`POSTGRES_PORT=5433` tránh xung đột Postgres 17 trên cổng 5432) và `apps/web/.env.local` (`VITE_ENABLE_DEMO_MOCKS=false`).
+- File / bằng chứng: `progress/README.md` (các file `.env*` nằm trong `.gitignore`, không commit).
+- Kiểm tra đã chạy: `npm run typecheck` (baseline trước khi sửa code) — local Windows 11 Pro / Node 24 — PASS (0 lỗi); `java -version` / `mvn -version` — PASS.
+- Kiểm tra chưa chạy / coverage: Chưa chạy unit/integration/FE/JUnit/E2E trên code sửa vì mới bắt đầu triển khai; coverage: Chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Chưa có trong bản ghi mở đầu. Dự kiến chỉ bổ sung `CvModule`/`CvController`, adapter storage/scanner, filter query & endpoint đọc pending CV change request (không đổi `CandidateApplicationDto` hoặc migration).
+- Phần còn thiếu / blocker: Docker Desktop cần quyền Administrator (UAC) và bật WSL2 trên Windows 11 (`wsl --status` trả mã 50) để chạy PostgreSQL/MinIO qua `docker compose`. Trong lúc chờ bước cài Docker/khởi động lại nếu cần, tiến hành hoàn thiện toàn bộ code BE/FE/JUnit/E2E và kiểm chứng offline trước.
+- Bước tiếp theo: Triển khai BE Phân hệ B (`storage`, `scanner`, `CvController`, `CvModule`, `CR-DEF-03/09`, filter/pending CV change), gỡ toàn bộ mock fallback ở FE Phân hệ B, viết bộ JUnit 5 (`CvUploadRules`, `ModuleBApiTest`) và Playwright (`module-b.spec.ts`).
 
 ### 2026-12-15 00:28 (Asia/Saigon) — Phân hệ A — Tiếp tục hoàn thiện chức năng
 

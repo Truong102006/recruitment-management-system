@@ -1,17 +1,20 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { applicationsApi } from '../api/applications.api';
+import { applicationsApi, type RecruiterApplicationItem } from '../api/applications.api';
+import { useOptionalCompany } from '../../companies/context/company-context';
+import { getCandidateCvDownloadUrl } from '../../cv/candidate-cv.api';
 import { StatusBadge } from '../../../components/ui/status-badge';
 import { Dialog } from '../../../components/ui/dialog';
 import { ApiException } from '../../../lib/http/api-client';
 import type { CandidateHistoryDto, ResultStatus } from '@rms/contracts/public';
-import type { DevApplicationItem } from '../../../lib/mocks/dev-mock-store';
 
 export const RecruiterApplicationDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const companyContext = useOptionalCompany();
+  const currentCompanyId = companyContext?.currentCompanyId ?? undefined;
 
-  const [application, setApplication] = useState<DevApplicationItem | null>(null);
+  const [application, setApplication] = useState<RecruiterApplicationItem | null>(null);
   const [history, setHistory] = useState<CandidateHistoryDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -19,6 +22,9 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
 
   // CV Change Review Action state (FE31, BR08)
   const [reviewingCv, setReviewingCv] = useState<boolean>(false);
+  const [showRejectCvModal, setShowRejectCvModal] = useState<boolean>(false);
+  const [rejectCvReason, setRejectCvReason] = useState<string>('');
+  const [rejectCvError, setRejectCvError] = useState<string | null>(null);
 
   // Status Change Loading state (UC07, BR09)
   const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
@@ -33,17 +39,30 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
 
   // CV Preview Modal state
   const [showCvModal, setShowCvModal] = useState<boolean>(false);
+  const [cvDownloadUrl, setCvDownloadUrl] = useState<string | null>(null);
+  const [loadingCvUrl, setLoadingCvUrl] = useState<boolean>(false);
+  const [cvUrlError, setCvUrlError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     if (!id) return;
+    if (companyContext !== null && !currentCompanyId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const [appData, historyData] = await Promise.all([
-        applicationsApi.getApplicationDetail(id),
-        applicationsApi.getApplicationHistory(id),
+        applicationsApi.getApplicationDetail(id, currentCompanyId),
+        applicationsApi.getApplicationHistory(id, currentCompanyId),
       ]);
-      setApplication(appData);
+      const pending =
+        appData.pendingCvChange !== undefined
+          ? appData.pendingCvChange
+          : await Promise.resolve(applicationsApi.getPendingCvChange(id, currentCompanyId)).catch(
+              () => null,
+            );
+      setApplication({ ...appData, pendingCvChange: pending ?? null });
       setHistory(historyData);
     } catch (err: unknown) {
       if (err instanceof ApiException) {
@@ -54,7 +73,7 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [companyContext, currentCompanyId, id]);
 
   useEffect(() => {
     void loadData();
@@ -107,6 +126,63 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
       }
     } finally {
       setReviewingCv(false);
+    }
+  };
+
+  // Reject CV Change Request (FE31, UC06, BR08)
+  const handleConfirmRejectCvChange = async () => {
+    if (!application || !id || !application.pendingCvChange) return;
+    if (!rejectCvReason.trim()) {
+      setRejectCvError('Vui lòng nhập lý do từ chối đề nghị thay đổi CV.');
+      return;
+    }
+    setReviewingCv(true);
+    setRejectCvError(null);
+    setError(null);
+    setSuccessMessage(null);
+
+    try {
+      await applicationsApi.rejectCvChange(
+        application.pendingCvChange.requestId,
+        {
+          applicationVersion: application.version,
+          requestVersion: application.pendingCvChange.requestVersion,
+          reason: rejectCvReason.trim(),
+        },
+        id,
+      );
+      setShowRejectCvModal(false);
+      setRejectCvReason('');
+      setSuccessMessage('Đã từ chối đề nghị thay đổi CV. Phiên bản CV hiện tại được giữ nguyên.');
+      await loadData();
+    } catch (err: unknown) {
+      if (err instanceof ApiException) {
+        setRejectCvError(err.message || 'Không thể từ chối đề nghị thay đổi CV');
+      } else {
+        setRejectCvError('Đã có lỗi xảy ra');
+      }
+    } finally {
+      setReviewingCv(false);
+    }
+  };
+
+  const handleOpenCvPreview = async () => {
+    setShowCvModal(true);
+    if (!application) return;
+    setLoadingCvUrl(true);
+    setCvUrlError(null);
+    setCvDownloadUrl(null);
+    try {
+      const url = await getCandidateCvDownloadUrl(application.currentCvVersionId, currentCompanyId);
+      setCvDownloadUrl(url);
+    } catch (err: unknown) {
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? String((err as { message: string }).message)
+          : 'Không thể lấy liên kết tải tệp CV PDF.';
+      setCvUrlError(msg);
+    } finally {
+      setLoadingCvUrl(false);
     }
   };
 
@@ -165,6 +241,19 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
       return isoStr;
     }
   };
+
+  if (companyContext !== null && !currentCompanyId) {
+    return (
+      <div
+        className="application-detail-page"
+        data-testid="ui20-application-detail"
+        style={{ padding: '2rem' }}
+      >
+        <h2>Chi tiết Hồ sơ</h2>
+        <p>Vui lòng chọn doanh nghiệp hoạt động để xem chi tiết hồ sơ ứng viên.</p>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -250,11 +339,22 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
           >
             ← Quay lại danh sách hồ sơ
           </button>
-          <h1 style={{ fontFamily: 'var(--font-d)', fontSize: '1.85rem', fontWeight: 600, letterSpacing: '-0.02em', margin: '0 0 0.35rem' }}>
+          <h1
+            style={{
+              fontFamily: 'var(--font-d)',
+              fontSize: '1.85rem',
+              fontWeight: 600,
+              letterSpacing: '-0.02em',
+              margin: '0 0 0.35rem',
+            }}
+          >
             Hồ sơ: {application.candidateSnapshot.name}
           </h1>
           <p style={{ color: 'var(--ink2)', margin: 0, fontSize: '0.95rem' }}>
-            Ứng tuyển vị trí: <strong style={{ color: 'var(--blue)' }}>{application.jobTitle || application.jobId}</strong>
+            Ứng tuyển vị trí:{' '}
+            <strong style={{ color: 'var(--blue)' }}>
+              {application.jobTitle || application.jobId}
+            </strong>
           </p>
         </div>
 
@@ -371,6 +471,26 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
             >
               {reviewingCv ? 'Đang duyệt...' : '✓ Chấp thuận thay đổi CV'}
             </button>
+            <button
+              type="button"
+              data-testid="reject-cv-change-btn"
+              disabled={reviewingCv}
+              onClick={() => {
+                setRejectCvError(null);
+                setShowRejectCvModal(true);
+              }}
+              style={{
+                padding: '0.5rem 1rem',
+                borderRadius: '6px',
+                border: '1px solid #dc2626',
+                background: '#fff',
+                color: '#dc2626',
+                fontWeight: 600,
+                cursor: reviewingCv ? 'not-allowed' : 'pointer',
+              }}
+            >
+              ✕ Từ chối đề nghị
+            </button>
           </div>
         </div>
       )}
@@ -393,7 +513,14 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
               padding: '1.4rem',
             }}
           >
-            <h3 style={{ margin: '0 0 1rem', fontSize: '1.15rem', fontWeight: 600, fontFamily: 'var(--font-d)' }}>
+            <h3
+              style={{
+                margin: '0 0 1rem',
+                fontSize: '1.15rem',
+                fontWeight: 600,
+                fontFamily: 'var(--font-d)',
+              }}
+            >
               Thông tin Ứng viên (Snapshot)
             </h3>
             <div
@@ -406,31 +533,60 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
             >
               <div>
                 <span
-                  style={{ color: 'var(--muted)', display: 'block', fontSize: '0.8rem', marginBottom: '2px' }}
+                  style={{
+                    color: 'var(--muted)',
+                    display: 'block',
+                    fontSize: '0.8rem',
+                    marginBottom: '2px',
+                  }}
                 >
                   Họ và tên
                 </span>
-                <strong data-testid="candidate-name" style={{ fontSize: '1rem', color: 'var(--ink)' }}>{application.candidateSnapshot.name}</strong>
+                <strong
+                  data-testid="candidate-name"
+                  style={{ fontSize: '1rem', color: 'var(--ink)' }}
+                >
+                  {application.candidateSnapshot.name}
+                </strong>
               </div>
               <div>
                 <span
-                  style={{ color: 'var(--muted)', display: 'block', fontSize: '0.8rem', marginBottom: '2px' }}
+                  style={{
+                    color: 'var(--muted)',
+                    display: 'block',
+                    fontSize: '0.8rem',
+                    marginBottom: '2px',
+                  }}
                 >
                   Địa chỉ Email
                 </span>
-                <span data-testid="candidate-email" style={{ color: 'var(--ink2)' }}>{application.candidateSnapshot.email}</span>
+                <span data-testid="candidate-email" style={{ color: 'var(--ink2)' }}>
+                  {application.candidateSnapshot.email}
+                </span>
               </div>
               <div>
                 <span
-                  style={{ color: 'var(--muted)', display: 'block', fontSize: '0.8rem', marginBottom: '2px' }}
+                  style={{
+                    color: 'var(--muted)',
+                    display: 'block',
+                    fontSize: '0.8rem',
+                    marginBottom: '2px',
+                  }}
                 >
                   Số điện thoại
                 </span>
-                <span style={{ color: 'var(--ink2)' }}>{application.candidateSnapshot.phone || 'Chưa cung cấp'}</span>
+                <span style={{ color: 'var(--ink2)' }}>
+                  {application.candidateSnapshot.phone || 'Chưa cung cấp'}
+                </span>
               </div>
               <div>
                 <span
-                  style={{ color: 'var(--muted)', display: 'block', fontSize: '0.8rem', marginBottom: '2px' }}
+                  style={{
+                    color: 'var(--muted)',
+                    display: 'block',
+                    fontSize: '0.8rem',
+                    marginBottom: '2px',
+                  }}
                 >
                   Thời điểm nộp
                 </span>
@@ -446,9 +602,7 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
                   borderTop: '1px solid var(--hair)',
                 }}
               >
-                <span
-                  style={{ color: 'var(--muted)', display: 'block', fontSize: '0.8rem' }}
-                >
+                <span style={{ color: 'var(--muted)', display: 'block', fontSize: '0.8rem' }}>
                   Tiêu đề nghề nghiệp
                 </span>
                 <p style={{ margin: '0.25rem 0 0', fontSize: '0.95rem', color: 'var(--ink)' }}>
@@ -465,7 +619,14 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
               padding: '1.4rem',
             }}
           >
-            <h3 style={{ margin: '0 0 0.75rem', fontSize: '1.15rem', fontWeight: 600, fontFamily: 'var(--font-d)' }}>
+            <h3
+              style={{
+                margin: '0 0 0.75rem',
+                fontSize: '1.15rem',
+                fontWeight: 600,
+                fontFamily: 'var(--font-d)',
+              }}
+            >
               Thư giới thiệu (Cover Letter)
             </h3>
             <p
@@ -491,19 +652,42 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
               padding: '1.4rem',
             }}
           >
-            <h3 style={{ margin: '0 0 0.75rem', fontSize: '1.15rem', fontWeight: 600, fontFamily: 'var(--font-d)' }}>
+            <h3
+              style={{
+                margin: '0 0 0.75rem',
+                fontSize: '1.15rem',
+                fontWeight: 600,
+                fontFamily: 'var(--font-d)',
+              }}
+            >
               Tệp CV Ứng tuyển
             </h3>
             <div style={{ fontSize: '0.85rem', marginBottom: '0.75rem' }}>
               <div style={{ marginBottom: '0.35rem' }}>
                 <span style={{ color: 'var(--muted)' }}>CV Gốc: </span>
-                <code style={{ fontSize: '0.8rem', background: 'var(--soft)', padding: '2px 6px', borderRadius: '4px' }}>{application.originalCvVersionId}</code>
+                <code
+                  style={{
+                    fontSize: '0.8rem',
+                    background: 'var(--soft)',
+                    padding: '2px 6px',
+                    borderRadius: '4px',
+                  }}
+                >
+                  {application.originalCvVersionId}
+                </code>
               </div>
               <div>
                 <span style={{ color: 'var(--muted)' }}>CV Đang xét: </span>
                 <code
                   data-testid="current-cv-id"
-                  style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--blue)', background: 'var(--tint-bg)', padding: '2px 6px', borderRadius: '4px' }}
+                  style={{
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    color: 'var(--blue)',
+                    background: 'var(--tint-bg)',
+                    padding: '2px 6px',
+                    borderRadius: '4px',
+                  }}
                 >
                   {application.currentCvVersionId}
                 </code>
@@ -514,7 +698,7 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
               type="button"
               className="btn sm"
               data-testid="preview-cv-btn"
-              onClick={() => setShowCvModal(true)}
+              onClick={() => void handleOpenCvPreview()}
               style={{
                 width: '100%',
                 fontWeight: 600,
@@ -531,7 +715,14 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
               padding: '1.4rem',
             }}
           >
-            <h3 style={{ margin: '0 0 1rem', fontSize: '1.15rem', fontWeight: 600, fontFamily: 'var(--font-d)' }}>
+            <h3
+              style={{
+                margin: '0 0 1rem',
+                fontSize: '1.15rem',
+                fontWeight: 600,
+                fontFamily: 'var(--font-d)',
+              }}
+            >
               Thao tác Xử lý Hồ sơ
             </h3>
 
@@ -553,7 +744,7 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
                   </button>
                 )}
 
-                {(application.status === 'SUBMITTED' || application.status === 'SCREENING') && (
+                {application.status === 'SCREENING' && (
                   <button
                     type="button"
                     className="btn"
@@ -631,7 +822,14 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
           marginTop: '1.5rem',
         }}
       >
-        <h3 style={{ margin: '0 0 1.25rem', fontSize: '1.15rem', fontWeight: 600, fontFamily: 'var(--font-d)' }}>
+        <h3
+          style={{
+            margin: '0 0 1.25rem',
+            fontSize: '1.15rem',
+            fontWeight: 600,
+            fontFamily: 'var(--font-d)',
+          }}
+        >
           Dòng thời gian & Lịch sử xử lý hồ sơ (History Timeline)
         </h3>
 
@@ -852,6 +1050,81 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
         </div>
       </Dialog>
 
+      {/* Reject CV Change Dialog (BR08) */}
+      <Dialog
+        open={showRejectCvModal}
+        onClose={() => setShowRejectCvModal(false)}
+        title="Từ chối đề nghị thay đổi CV"
+        description="Bắt buộc nhập lý do từ chối (BR08). Phiên bản CV hiện tại của hồ sơ sẽ được giữ nguyên."
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {rejectCvError && (
+            <div
+              data-testid="reject-cv-error"
+              style={{
+                padding: '0.6rem 0.8rem',
+                background: 'var(--color-danger-subtle)',
+                color: 'var(--color-danger)',
+                borderRadius: '6px',
+                fontSize: '0.85rem',
+              }}
+            >
+              {rejectCvError}
+            </div>
+          )}
+          <label htmlFor="reject-cv-change-reason" style={{ fontWeight: 600 }}>
+            Lý do từ chối <span style={{ color: 'var(--color-danger)' }}>*</span>
+          </label>
+          <textarea
+            id="reject-cv-change-reason"
+            data-testid="reject-cv-change-reason-input"
+            rows={3}
+            value={rejectCvReason}
+            onChange={(e) => setRejectCvReason(e.target.value)}
+            placeholder="Nhập lý do từ chối đề nghị thay đổi CV..."
+            style={{
+              width: '100%',
+              padding: '0.6rem 0.8rem',
+              borderRadius: '6px',
+              border: '1px solid var(--color-border)',
+              fontSize: '0.9rem',
+            }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+            <button
+              type="button"
+              onClick={() => setShowRejectCvModal(false)}
+              style={{
+                padding: '0.5rem 1rem',
+                borderRadius: '6px',
+                border: '1px solid var(--color-border)',
+                background: 'transparent',
+                cursor: 'pointer',
+              }}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              data-testid="confirm-reject-cv-change-btn"
+              disabled={reviewingCv}
+              onClick={() => void handleConfirmRejectCvChange()}
+              style={{
+                padding: '0.5rem 1.25rem',
+                borderRadius: '6px',
+                border: 'none',
+                background: '#dc2626',
+                color: '#fff',
+                fontWeight: 600,
+                cursor: reviewingCv ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {reviewingCv ? 'Đang xử lý...' : 'Xác nhận từ chối'}
+            </button>
+          </div>
+        </div>
+      </Dialog>
+
       {/* CV Preview Modal */}
       <Dialog
         open={showCvModal}
@@ -865,25 +1138,46 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
         >
           <div
             style={{
-              padding: '3rem 1rem',
+              padding: '2rem 1rem',
               background: 'var(--color-bg-secondary)',
-              border: '2px dashed var(--color-border)',
+              border: '1px solid var(--color-border)',
               borderRadius: '8px',
               marginBottom: '1rem',
             }}
           >
-            <p style={{ margin: 0, fontWeight: 600 }}>
-              Tệp PDF: {application.currentCvVersionId}.pdf
+            <p style={{ margin: '0 0 0.75rem', fontWeight: 600 }}>
+              Mã bản CV: {application.currentCvVersionId}
             </p>
-            <p
-              style={{
-                color: 'var(--color-text-muted)',
-                fontSize: '0.85rem',
-                margin: '0.5rem 0 0',
-              }}
-            >
-              Mã bảo mật chống mã độc đã kiểm duyệt an toàn (BR06)
-            </p>
+            {loadingCvUrl ? (
+              <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', margin: 0 }}>
+                Đang tạo liên kết tải an toàn (hiệu lực 5 phút)...
+              </p>
+            ) : cvUrlError ? (
+              <p
+                data-testid="cv-preview-error"
+                style={{ color: 'var(--color-danger)', fontSize: '0.9rem', margin: 0 }}
+              >
+                {cvUrlError}
+              </p>
+            ) : cvDownloadUrl ? (
+              <a
+                href={cvDownloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="cv-signed-download-link"
+                style={{
+                  display: 'inline-block',
+                  padding: '0.5rem 1.25rem',
+                  borderRadius: '6px',
+                  background: '#16a34a',
+                  color: '#fff',
+                  textDecoration: 'none',
+                  fontWeight: 600,
+                }}
+              >
+                Mở / Tải tệp PDF
+              </a>
+            ) : null}
           </div>
           <button
             type="button"

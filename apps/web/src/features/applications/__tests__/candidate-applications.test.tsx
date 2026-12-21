@@ -37,6 +37,28 @@ describe('FE1 Candidate Applications (UI09, UI10, UI11, FE17 - FE21)', () => {
   /* FE17 - UI09: Mở dialog, chọn CV, gửi hồ sơ với idempotency-key             */
   /* -------------------------------------------------------------------------- */
   it('FE17: nộp hồ sơ ứng tuyển thành công đính kèm idempotency-key', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue([
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        fileName: 'CV_Chinh.pdf',
+        fileSize: 120000,
+        fileUrl: '/api/cv/11111111-1111-4111-8111-111111111111/download',
+        status: 'READY',
+        isDefault: true,
+        uploadedAt: '2026-12-15T00:00:00Z',
+        applicationCount: 0,
+      },
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        fileName: 'CV_Rejected.pdf',
+        fileSize: 1000,
+        fileUrl: '',
+        status: 'REJECTED',
+        isDefault: false,
+        uploadedAt: '2026-12-15T00:00:00Z',
+        applicationCount: 0,
+      },
+    ]);
     const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue(mockApplication);
     const onSuccess = vi.fn();
 
@@ -52,7 +74,10 @@ describe('FE1 Candidate Applications (UI09, UI10, UI11, FE17 - FE21)', () => {
     );
 
     expect(screen.getByText(/Ứng tuyển vị trí: Frontend Developer/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Chọn CV ứng tuyển/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: /CV_Chinh\.pdf/ })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('option', { name: /CV_Rejected\.pdf/ })).not.toBeInTheDocument();
 
     const submitBtn = screen.getByRole('button', { name: 'Gửi hồ sơ' });
     fireEvent.click(submitBtn);
@@ -61,7 +86,7 @@ describe('FE1 Candidate Applications (UI09, UI10, UI11, FE17 - FE21)', () => {
       expect(postSpy).toHaveBeenCalledWith(
         '/api/jobs/job-1/applications',
         expect.objectContaining({
-          cvId: 'cv-default-1',
+          cvId: '11111111-1111-4111-8111-111111111111',
         }),
         expect.objectContaining({
           idempotencyKey: expect.stringMatching(/^apply-/),
@@ -117,8 +142,9 @@ describe('FE1 Candidate Applications (UI09, UI10, UI11, FE17 - FE21)', () => {
   it('FE19: ở trạng thái SUBMITTED cho phép Thay đổi CV đã nộp trực tiếp', async () => {
     vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
       if (url.includes('/history')) return [];
+      if (url.includes('/cv-change/pending')) return null;
       if (url.includes('/api/candidate/cvs'))
-        return [{ id: 'cv-2', fileName: 'CV2.pdf', isDefault: false }];
+        return [{ id: 'cv-2', fileName: 'CV2.pdf', status: 'READY', isDefault: false }];
       return mockApplication; // SUBMITTED
     });
 
@@ -141,6 +167,7 @@ describe('FE1 Candidate Applications (UI09, UI10, UI11, FE17 - FE21)', () => {
   it('FE19: ở trạng thái SCREENING hiển thị Đề nghị thay đổi CV', async () => {
     vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
       if (url.includes('/history')) return [];
+      if (url.includes('/cv-change/pending')) return null;
       if (url.includes('/api/candidate/cvs')) return [];
       return { ...mockApplication, status: 'SCREENING' };
     });
@@ -164,6 +191,7 @@ describe('FE1 Candidate Applications (UI09, UI10, UI11, FE17 - FE21)', () => {
   it('FE19: ở trạng thái SHORTLISTED vô hiệu hóa thay đổi CV', async () => {
     vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
       if (url.includes('/history')) return [];
+      if (url.includes('/cv-change/pending')) return null;
       if (url.includes('/api/candidate/cvs')) return [];
       return { ...mockApplication, status: 'SHORTLISTED' };
     });
@@ -191,6 +219,7 @@ describe('FE1 Candidate Applications (UI09, UI10, UI11, FE17 - FE21)', () => {
   it('FE20: hủy dialog không gọi API; xác nhận rút hồ sơ chuyển sang WITHDRAWN', async () => {
     vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
       if (url.includes('/history')) return [];
+      if (url.includes('/cv-change/pending')) return null;
       if (url.includes('/api/candidate/cvs')) return [];
       return mockApplication;
     });
@@ -247,6 +276,7 @@ describe('FE1 Candidate Applications (UI09, UI10, UI11, FE17 - FE21)', () => {
 
     vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
       if (url.includes('/history')) return [];
+      if (url.includes('/cv-change/pending')) return null;
       if (url.includes('/api/candidate/cvs')) return [];
       return hiredApp;
     });
@@ -271,5 +301,59 @@ describe('FE1 Candidate Applications (UI09, UI10, UI11, FE17 - FE21)', () => {
     // Không tồn tại bất kỳ nội dung nào liên quan đến internal_note hoặc đánh giá nội bộ
     expect(screen.queryByText(/internal_note/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/lý do nội bộ/i)).not.toBeInTheDocument();
+  });
+
+  it('CR-B-NEW-02: lỗi API không trả về mock Nguyễn Văn A và đề nghị ở SCREENING không ghi đè currentCvVersionId', async () => {
+    vi.spyOn(apiClient, 'get').mockRejectedValueOnce(new Error('Không có quyền truy cập'));
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/candidate/applications/app-403']}>
+        <Routes>
+          <Route
+            path="/candidate/applications/:applicationId"
+            element={<ApplicationDetailPage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('Không có quyền truy cập')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Nguyễn Văn A')).not.toBeInTheDocument();
+    unmount();
+
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
+      if (url.includes('/history')) return [];
+      if (url.includes('/cv-change/pending')) return null;
+      if (url.includes('/api/candidate/cvs'))
+        return [{ id: 'cv-2', fileName: 'CV2.pdf', status: 'READY', isDefault: true }];
+      return { ...mockApplication, status: 'SCREENING' };
+    });
+    vi.spyOn(apiClient, 'post').mockResolvedValue({
+      kind: 'request',
+      id: 'req-1',
+      replay: false,
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/candidate/applications/app-1']}>
+        <Routes>
+          <Route
+            path="/candidate/applications/:applicationId"
+            element={<ApplicationDetailPage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Đề nghị thay đổi CV' })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Đề nghị thay đổi CV' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cập nhật CV' }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Yêu cầu thay đổi CV đã được gửi và đang chờ nhà tuyển dụng xem xét/),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText('cv-1')).toBeInTheDocument();
   });
 });

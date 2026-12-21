@@ -1,4 +1,5 @@
 import type {
+  ApplicationStatus,
   CandidateApplicationDto,
   CandidateHistoryDto,
   PageResponse,
@@ -9,6 +10,20 @@ import {
   toCandidateApplication,
   toCandidateHistory,
 } from '../mappers/candidate-application.mapper';
+
+export interface RecruiterApplicationFilters {
+  jobId?: string;
+  status?: ApplicationStatus;
+  q?: string;
+}
+
+export interface PendingCvChangeDto {
+  requestId: string;
+  requestVersion: number;
+  newCvId: string;
+  newCvName?: string;
+  createdAt: string;
+}
 
 export interface ApplicationQueryRepository {
   one(applicationId: string, tx: TransactionContext): Promise<CandidateApplicationDto | null>;
@@ -23,8 +38,13 @@ export interface ApplicationQueryRepository {
     page: number,
     pageSize: number,
     tx: TransactionContext,
+    filters?: RecruiterApplicationFilters,
   ): Promise<PageResponse<CandidateApplicationDto>>;
   history(applicationId: string, tx: TransactionContext): Promise<CandidateHistoryDto[]>;
+  pendingCvChange(
+    applicationId: string,
+    tx: TransactionContext,
+  ): Promise<PendingCvChangeDto | null>;
 }
 type Row = {
   id: string;
@@ -108,21 +128,72 @@ export class PrismaApplicationQueryRepository implements ApplicationQueryReposit
     page: number,
     pageSize: number,
     tx: TransactionContext,
+    filters?: RecruiterApplicationFilters,
   ): Promise<PageResponse<CandidateApplicationDto>> {
+    const clauses = ['j.company_id = $1::uuid'];
+    const params: unknown[] = [companyId];
+    if (filters?.jobId) {
+      params.push(filters.jobId);
+      clauses.push(`a.job_id = $${params.length}::uuid`);
+    }
+    if (filters?.status) {
+      params.push(filters.status);
+      clauses.push(`a.status = $${params.length}`);
+    }
+    const trimmed = filters?.q?.trim();
+    if (trimmed) {
+      params.push(`%${trimmed.replace(/[%_\\]/g, '\\$&')}%`);
+      const idx = params.length;
+      clauses.push(
+        `(a.candidate_snapshot->>'name' ILIKE $${idx} ESCAPE '\\' OR a.candidate_snapshot->>'email' ILIKE $${idx} ESCAPE '\\' OR coalesce(a.candidate_snapshot->>'headline', '') ILIKE $${idx} ESCAPE '\\')`,
+      );
+    }
+    const where = clauses.join(' AND ');
     const [count] = await this.sql.query<{ total: bigint }>(
       tx,
       `SELECT count(*) AS total FROM application a JOIN job_post j ON j.id = a.job_id
-       WHERE j.company_id = $1::uuid`,
-      [companyId],
+       WHERE ${where}`,
+      params,
     );
+    const limitIdx = params.length + 1;
+    const offsetIdx = params.length + 2;
     const rows = await this.sql.query<Row>(
       tx,
       `SELECT ${fields} FROM application a JOIN job_post j ON j.id = a.job_id
-       WHERE j.company_id = $1::uuid ORDER BY a.submitted_at DESC, a.id DESC
-       LIMIT $2 OFFSET $3`,
-      [companyId, pageSize, (page - 1) * pageSize],
+       WHERE ${where} ORDER BY a.submitted_at DESC, a.id DESC
+       LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+      [...params, pageSize, (page - 1) * pageSize],
     );
     return { data: rows.map(map), meta: { page, pageSize, total: Number(count?.total ?? 0) } };
+  }
+  async pendingCvChange(
+    applicationId: string,
+    tx: TransactionContext,
+  ): Promise<PendingCvChangeDto | null> {
+    const [row] = await this.sql.query<{
+      id: string;
+      version: number;
+      new_cv_id: string;
+      original_name: string | null;
+      requested_at: Date;
+    }>(
+      tx,
+      `SELECT r.id, r.version, r.new_cv_id, c.original_name, r.requested_at
+         FROM cv_change_request r
+         LEFT JOIN cv_version c ON c.id = r.new_cv_id
+        WHERE r.application_id = $1::uuid AND r.status = 'PENDING'
+        ORDER BY r.requested_at DESC, r.id DESC
+        LIMIT 1`,
+      [applicationId],
+    );
+    if (!row) return null;
+    return {
+      requestId: row.id,
+      requestVersion: row.version,
+      newCvId: row.new_cv_id,
+      ...(row.original_name ? { newCvName: row.original_name } : {}),
+      createdAt: row.requested_at.toISOString(),
+    };
   }
   async history(applicationId: string, tx: TransactionContext): Promise<CandidateHistoryDto[]> {
     const rows = await this.sql.query<HistoryRow>(

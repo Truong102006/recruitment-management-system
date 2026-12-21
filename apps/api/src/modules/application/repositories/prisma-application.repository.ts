@@ -19,7 +19,8 @@ function isCandidateJobDuplicate(error: unknown): boolean {
     (value.code === 'P2010' &&
       value.meta?.code === '23505' &&
       typeof value.meta.message === 'string' &&
-      value.meta.message.includes('uq_application_candidate_job'))
+      (value.meta.message.includes('uq_application_candidate_job') ||
+        value.meta.message.startsWith('Key (candidate_id, job_id)=')))
   );
 }
 

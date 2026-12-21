@@ -3,14 +3,14 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { RecruiterApplicationDetailPage } from './recruiter-application-detail-page';
-import { applicationsApi } from '../api/applications.api';
-import type { DevApplicationItem } from '../../../lib/mocks/dev-mock-store';
+import { applicationsApi, type RecruiterApplicationItem } from '../api/applications.api';
+import * as cvApi from '../../cv/candidate-cv.api';
 import type { CandidateHistoryDto } from '@rms/contracts/public';
 import { ApiException } from '../../../lib/http/api-client';
 
 vi.mock('../api/applications.api');
 
-const mockApplication: DevApplicationItem = {
+const mockApplication: RecruiterApplicationItem = {
   applicationId: 'app-001',
   jobId: 'j1111111-1111-1111-1111-111111111111',
   jobTitle: 'Senior Frontend Engineer',
@@ -57,6 +57,10 @@ describe('RecruiterApplicationDetailPage (UI20, UI23, FE31)', () => {
     vi.clearAllMocks();
     vi.mocked(applicationsApi.getApplicationDetail).mockResolvedValue(mockApplication);
     vi.mocked(applicationsApi.getApplicationHistory).mockResolvedValue(mockHistory);
+    vi.mocked(applicationsApi.getPendingCvChange).mockResolvedValue(null);
+    vi.spyOn(cvApi, 'getCandidateCvDownloadUrl').mockResolvedValue(
+      'http://127.0.0.1:9000/rms-cv/signed',
+    );
   });
 
   const renderComponent = (appId = 'app-001') =>
@@ -93,6 +97,8 @@ describe('RecruiterApplicationDetailPage (UI20, UI23, FE31)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('move-to-screening-btn')).toBeInTheDocument();
+      // BR09: cannot skip directly from SUBMITTED to SHORTLISTED
+      expect(screen.queryByTestId('move-to-shortlisted-btn')).not.toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByTestId('move-to-screening-btn'));
@@ -109,7 +115,7 @@ describe('RecruiterApplicationDetailPage (UI20, UI23, FE31)', () => {
   });
 
   it('handles CV change approval (FE31, UC06, BR08)', async () => {
-    const screeningApp: DevApplicationItem = {
+    const screeningApp: RecruiterApplicationItem = {
       ...mockApplication,
       status: 'SCREENING',
       pendingCvChange: {
@@ -149,8 +155,34 @@ describe('RecruiterApplicationDetailPage (UI20, UI23, FE31)', () => {
     });
   });
 
+  it('requires reason when rejecting a pending CV change request (BR08)', async () => {
+    const screeningApp: RecruiterApplicationItem = {
+      ...mockApplication,
+      status: 'SCREENING',
+    };
+    vi.mocked(applicationsApi.getApplicationDetail).mockResolvedValue(screeningApp);
+    vi.mocked(applicationsApi.rejectCvChange).mockResolvedValue(screeningApp);
+
+    renderComponent();
+    fireEvent.click(await screen.findByTestId('reject-cv-change-btn'));
+    fireEvent.click(screen.getByTestId('confirm-reject-cv-change-btn'));
+    expect(screen.getByTestId('reject-cv-error')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('reject-cv-change-reason-input'), {
+      target: { value: 'CV thiếu thông tin dự án' },
+    });
+    fireEvent.click(screen.getByTestId('confirm-reject-cv-change-btn'));
+    await waitFor(() => {
+      expect(applicationsApi.rejectCvChange).toHaveBeenCalledWith(
+        'req-cv-01',
+        { applicationVersion: 1, requestVersion: 1, reason: 'CV thiếu thông tin dự án' },
+        'app-001',
+      );
+    });
+  });
+
   it('opens publish result dialog and validates internal reason for REJECTED (UI23, BR13)', async () => {
-    const interviewedApp: DevApplicationItem = {
+    const interviewedApp: RecruiterApplicationItem = {
       ...mockApplication,
       status: 'INTERVIEWED',
     };
@@ -221,7 +253,7 @@ describe('RecruiterApplicationDetailPage (UI20, UI23, FE31)', () => {
   });
 
   it('publishes HIRED result without requiring reject reason', async () => {
-    const interviewedApp: DevApplicationItem = {
+    const interviewedApp: RecruiterApplicationItem = {
       ...mockApplication,
       status: 'INTERVIEWED',
     };

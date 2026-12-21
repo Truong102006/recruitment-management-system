@@ -1,55 +1,87 @@
 # Kết quả Kiểm thử — Phân hệ B (Phan Viết Thiện — MSSV: 24521666)
 
 - **Phạm vi:** Candidate Profile (`UC12`), Kho CV & `CvController` + Storage/PDF Validator (`UC06`), Nộp CV (`UC02`), Thay CV, Xét duyệt & Rút hồ sơ (`UC07`), Lưu tin (`UC14`).
-- **Trạng thái hoàn thiện code (`CvController`, nối FE thật, bỏ mock):** `[ ] Chưa xong  |  [ ] Đã hoàn tất`
-- **Ngày thực hiện:** *(tự điền)*
+- **Nhánh Git:** `feat/module-b` (tách từ `origin/main` `a4be985609`; đã push lên `origin/feat/module-b` và mở PR vào `main`, chưa gộp).
+- **Trạng thái hoàn thiện code (`CvController`, nối FE thật, bỏ mock):** `[ ] Chưa xong  |  [x] Đã hoàn tất`
+- **Ngày thực hiện:** `2026-12-15` (Asia/Saigon).
+- **Môi trường kiểm thử live:**
+  - Docker Desktop `4.102.0` (Engine `29.10.1`, WSL2, cài trên ổ `D:`): `postgres:17.6-alpine` (`127.0.0.1:5433`, tránh xung đột PostgreSQL 17 sẵn có trên `5432`), `axllent/mailpit:v1.27.8` (`1025`/`8025`), `bitnamilegacy/minio:2025.4.22` (`127.0.0.1:9000`/`9001`, bucket `rms-cv`). *(Lưu ý: `quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z` trong `compose.yaml` trả `401 Unauthorized` và `docker.io/minio/minio` bị chặn kéo ẩn danh; đã dùng image `docker.io/bitnamilegacy/minio:2025.4.22` cùng phiên bản ngày phát hành để giữ nguyên `compose.yaml` ngoài phạm vi sửa.)*
+  - API: `node --env-file=.env.local-demo dist/api/apps/api/src/main.js` (`http://127.0.0.1:3000/api`, DB `recruitment_demo` đã chạy đủ 6 migration + `seed-role-demo.mjs`, `CV_STORAGE_DRIVER=s3`, `SCANNER_ENABLED=false`).
+  - Web: `npm run dev:web` (`http://127.0.0.1:5173`, `apps/web/.env.local` đặt `VITE_ENABLE_DEMO_MOCKS=false`).
 
 ## 1. Kết quả Lab 1 — Black-Box Manual trên Webapp chính (`Module_B`)
+*Thực thi đối chiếu trực tiếp đủ 12 ca `BB-B01..BB-B12` trên hệ thống live (API + DB `recruitment_demo` + MinIO `rms-cv` + UI Chromium qua `http://127.0.0.1:5173` với `VITE_ENABLE_DEMO_MOCKS=false`). Ghi chú trung thực: phần kiểm tra giao diện trực quan chạy qua Playwright Chromium (`E2E-B01..E2E-B04`), kết hợp kịch bản kiểm chứng đen từng bước (`verify_bb_module_b.mjs` ngoài repo) cho các ca biên dung lượng, quota 20→21, tự ứng tuyển, từ chối lý do rỗng và truy vấn bảng `outbox_event`.*
+
 | TC ID | Mô tả ngắn | Result (`Pass`/`Fail`/`Blocked`) | Ngày test | Ghi chú / Bằng chứng |
 | --- | --- | --- | --- | --- |
-| BB-B01 | Cập nhật Profile & giữ snapshot CV cũ | Untested | | |
-| BB-B02 | Upload CV PDF hợp lệ (<10 MiB) | Untested | | |
-| BB-B03 | Upload CV sai định dạng / 0B / >10 MiB / hỏng | Untested | | |
-| BB-B04 | Chặn >20 CV & chặn xóa CV đang tham chiếu | Untested | | |
-| BB-B05 | Nộp CV & chống trùng khi bấm đúp | Untested | | |
-| BB-B06 | Chặn thành viên active tự ứng tuyển (BR05) | Untested | | |
-| BB-B07 | Thay CV trực tiếp ở SUBMITTED | Untested | | |
-| BB-B08 | Gửi đề nghị thay CV ở SCREENING & chặn trùng | Untested | | |
-| BB-B09 | Recruiter duyệt APPROVE / REJECT đề nghị CV | Untested | | |
-| BB-B10 | Xét duyệt đúng cạnh & chặn nhảy cóc | Untested | | |
-| BB-B11 | Rút hồ sơ WITHDRAWN & hủy lịch/đề nghị | Untested | | |
-| BB-B12 | Lưu tin & bỏ lưu (Idempotent) | Untested | | |
+| BB-B01 | Cập nhật Profile & giữ snapshot CV cũ | Pass | 2026-12-15 | `PATCH /api/candidate/profile` trả `200` (`v3 -> v4`); `candidateSnapshot.headline` của hồ sơ đã nộp giữ nguyên giá trị cũ; đã khôi phục lại profile gốc sau test. |
+| BB-B02 | Upload CV PDF hợp lệ (<10 MiB) | Pass | 2026-12-15 | Upload PDF ~200 KB (`200,080 B`) trả `201 READY`; `GET /api/cv/:id/download` trả URL ký SigV4 MinIO (`X-Amz-Signature`); tải về `200` khớp từng byte. Xác minh thêm qua UI tại `E2E-B01`. |
+| BB-B03 | Upload CV sai định dạng / 0B / >10 MiB / hỏng | Pass | 2026-12-15 | `.txt` đổi đuôi `.pdf` → `415`, `0 B` → `415`, `10,485,761 B` (`10 MiB + 1 B`) → `413`, PDF hỏng → `422`, PDF mã hóa `/Encrypt` → `422`. Không tạo bản `READY` và không rò rỉ bản ghi `PENDING_UPLOAD` cho lỗi 413/415. |
+| BB-B04 | Chặn >20 CV & chặn xóa CV đang tham chiếu | Pass | 2026-12-15 | Tạo 20/20 CV thành công (`201`), CV thứ 21 bị chặn `409` (kiểm trên `interviewer.demo@example.test`, sau đó xóa sạch 20/20 với `204`). Xóa CV đang gắn `application` bị chặn `409`. |
+| BB-B05 | Nộp CV & chống trùng khi bấm đúp | Pass | 2026-12-15 | Lần 1 → `201 SUBMITTED`; lặp lại **cùng** `Idempotency-Key` trả cùng `applicationId` (`201`); nộp lại với `Idempotency-Key` khác → `409` (sau khi sửa `CR-B-NEW-07`). Xác minh thêm qua UI tại `E2E-B02`. |
+| BB-B06 | Chặn thành viên active tự ứng tuyển (BR05) | Pass | 2026-12-15 | `recruiter.demo@example.test` (membership `ACTIVE` tại công ty) nộp vào tin cùng công ty → `409 CONFLICT`. |
+| BB-B07 | Thay CV trực tiếp ở SUBMITTED | Pass | 2026-12-15 | `POST /api/applications/:id/cv-change` trả `200` (`kind: direct`); `currentCvVersionId` cập nhật sang CV mới, `originalCvVersionId` giữ nguyên, `version` tăng. Xác minh thêm qua UI tại `E2E-B03`. |
+| BB-B08 | Gửi đề nghị thay CV ở SCREENING & chặn trùng | Pass | 2026-12-15 | Lần 1 ở `SCREENING` trả `200` (`kind: request`, tạo `CvChangeRequest PENDING`, không ghi đè `currentCvVersionId`); gửi lần 2 khi còn `PENDING` → `409`. Xác minh thêm qua UI tại `E2E-B03`. |
+| BB-B09 | Recruiter duyệt APPROVE / REJECT đề nghị CV | Pass | 2026-12-15 | `REJECT` lý do rỗng → `400`; `REJECT` có lý do → `200 REJECTED` (giữ CV cũ); gửi lại & `APPROVE` → `200 APPROVED` (đổi `currentCvVersionId`, ghi 2 bản ghi `CV_REPLACED` trong `application_history` và `application.cv_replaced` trong `outbox_event`). |
+| BB-B10 | Xét duyệt đúng cạnh & chặn nhảy cóc | Pass | 2026-12-15 | `SUBMITTED -> SHORTLISTED` → `409` (nút cũng bị ẩn trên UI); `SUBMITTED -> HIRED` → `400`; `SUBMITTED -> SCREENING -> SHORTLISTED` → `200`. |
+| BB-B11 | Rút hồ sơ WITHDRAWN & hủy lịch/đề nghị | Pass | 2026-12-15 | Rút hồ sơ đang `SCREENING` có đề nghị đổi CV `PENDING` → `200 WITHDRAWN`, `GET /cv-change/pending` trả `null` (đã hủy nguyên tử), nộp lại cùng tin → `409`. Xác minh thêm qua UI tại `E2E-B04`. *(Lưu ý: phần hủy lịch phỏng vấn thật phụ thuộc BE3 chưa có controller HTTP; port `InterviewLifecyclePort` được gọi trong cùng transaction.)* |
+| BB-B12 | Lưu tin & bỏ lưu (Idempotent) | Pass | 2026-12-15 | `PUT /api/saved-jobs/:id` 2 lần liên tiếp → `204` (chỉ 1 bản ghi trong `GET /saved-jobs` và đúng 1 event `saved_job.created` trong `outbox_event`); `DELETE` 2 lần liên tiếp → `204` (đúng 1 event `saved_job.deleted`). Xác minh thêm qua UI tại `E2E-B04`. |
+
+**Tổng Lab 1 (`Module_B`):** **12/12 Pass** (`0 Fail`, `0 Blocked`).
 
 ## 2. Kết quả Lab 2 & Lab 3 — Java JUnit 5 (`Function3`, `Function4`, `ModuleBApiTest`)
-- **Lệnh chạy thực tế:** `mvn -f tests/junit/pom.xml test -Dtest="*Cv*,*ModuleBApi*" -Drms.api.enabled=true`
-- **Function3 (`validateCvFileUpload` — 10 UTC):** `UTCID01..UTCID10` -> *(điền P/F từng ID)*
-- **Function4 (`decideCvChangeRequest` — 10 UTC):** `UTCID01..UTCID10` -> *(điền P/F từng ID)*
-- **API Integration (`ModuleBApiTest`):** *(Pass/Fail + đường dẫn `target/surefire-reports/*.xml`)*
+- **Lệnh chạy thực tế (live API):**
+  `mvn -B -o -f tests/junit/pom.xml test "-Drms.api.enabled=true" "-Drms.api.baseUrl=http://127.0.0.1:3000/api" "-Drms.api.password=<SEED_DEMO_PASSWORD>"` *(JDK `17.0.21.1`, Maven `3.9.9`; đã chạy trước đó bản offline `mvn -B -f tests/junit/pom.xml test` → `20/20 PASS`, `ModuleBApiTest` bỏ qua an toàn qua `Assumptions`)*.
+- **Kết quả tổng (live):** **BUILD SUCCESS — Tests run: 25, Failures: 0, Errors: 0, Skipped: 0** (`6.170 s`).
+- **Function3 (`validateCvFileUpload` — 10 UTC, `CvUploadRulesTest`):** **10/10 PASS** — `UTCID01: P`, `UTCID02: P`, `UTCID03: P`, `UTCID04: P`, `UTCID05: P`, `UTCID06: P`, `UTCID07: P`, `UTCID08: P`, `UTCID09: P`, `UTCID10: P`.
+  - Surefire XML: `tests/junit/target/surefire-reports/TEST-com.rms.rules.CvUploadRulesTest.xml` (local ignored by `.gitignore`).
+- **Function4 (`decideCvChangeRequest` — 10 UTC, `SampleCvChangeRulesTest`):** **10/10 PASS** — `UTCID01: P`, `UTCID02: P`, `UTCID03: P`, `UTCID04: P`, `UTCID05: P`, `UTCID06: P`, `UTCID07: P`, `UTCID08: P`, `UTCID09: P`, `UTCID10: P`.
+  - Surefire XML: `tests/junit/target/surefire-reports/TEST-com.rms.rules.SampleCvChangeRulesTest.xml` (local ignored by `.gitignore`).
+- **API Integration (`ModuleBApiTest` — 5 test methods `api01..api05`):** **5/5 PASS** (`3.564 s`) — `api01_cvWarehouseLifecycle: P`, `api02_applySnapshotDuplicateAndSelfApply: P`, `api03_directCvReplaceAndReviewGuards: P`, `api04_screeningCvChangeWorkflow: P`, `api05_withdrawAndSavedJobs: P`.
+  - Surefire XML: `tests/junit/target/surefire-reports/TEST-com.rms.api.ModuleBApiTest.xml` (local ignored by `.gitignore`).
+  - *(Lượt chạy live đầu tiên phát hiện lỗi thật `CR-B-NEW-07` tại `api02` dòng 384: trả `500` thay vì `409` khi nộp trùng; đã sửa, thêm unit test, rebuild API và chạy lại đạt `5/5`.)*
 
 ## 3. Kết quả Lab 3B — Playwright UI E2E Automation (`tests/e2e/module-b.spec.ts`)
-- **Lệnh chạy thực tế:** `npx playwright test tests/e2e/module-b.spec.ts --project=desktop` (`VITE_ENABLE_DEMO_MOCKS=false`)
+- **Lệnh chạy thực tế:** `$env:PLAYWRIGHT_BROWSERS_PATH="D:\ms-playwright"; npx playwright test tests/e2e/module-b.spec.ts --project=desktop --workers=1` (`VITE_ENABLE_DEMO_MOCKS=false`).
+- **Kết quả tổng:** **4 passed (`15.8 s`)** — `0 failed`, `0 skipped`.
+- **Kiểm tra evidence:** `verify-evidence.mjs` `scanTests('apps'|'libs'|'tests')` → **PASS** (0 token `.only`/`.skip`/`.todo`/`fit`/`xit`/`xtest`).
+- **Báo cáo đầu ra (local ignored):** HTML report `reports/e2e/html/index.html` (đã đính kèm 4 ảnh chụp full-page), JUnit XML `reports/e2e/junit.xml`.
 
 | Spec Case | Luồng giao diện E2E (`Module B`) | Result (`Pass`/`Fail`) | Báo cáo HTML / Ảnh chụp |
 | --- | --- | --- | --- |
-| E2E-B01 | Upload PDF hợp lệ & chặn file sai định dạng / >10 MiB | Untested | |
-| E2E-B02 | Ứng tuyển tin & kiểm tra chống nộp đúp | Untested | |
-| E2E-B03 | Thay CV ở SUBMITTED & đề nghị thay CV ở SCREENING | Untested | |
-| E2E-B04 | Recruiter xét duyệt hồ sơ, ứng viên rút & lưu tin | Untested | |
+| E2E-B01 | Upload PDF hợp lệ & chặn file sai định dạng / >10 MiB | Pass (`2.3 s`) | `reports/e2e/html/index.html` (attachment `e2e-b01-cv-uploaded.png`) |
+| E2E-B02 | Ứng tuyển tin & kiểm tra chống nộp đúp | Pass (`1.3 s`) | `reports/e2e/html/index.html` (attachment `e2e-b02-applied.png`) |
+| E2E-B03 | Thay CV ở SUBMITTED & đề nghị thay CV ở SCREENING | Pass (`4.2 s`) | `reports/e2e/html/index.html` (attachment `e2e-b03-cv-change-approved.png`) |
+| E2E-B04 | Recruiter xét duyệt hồ sơ, ứng viên rút & lưu tin | Pass (`2.4 s`) | `reports/e2e/html/index.html` (attachment `e2e-b04-withdrawn.png`) |
+
+### Kiểm tra tự động bổ sung (Jest / Vitest / Integration / Quality Gates)
+- `npm run typecheck`, `npm run lint` (`--max-warnings=0`), `npm run build` (`@rms/api`, `@rms/web`, `@rms/worker`), `npm run typecheck:contracts:public`, `npm run db:validate`, `git diff --check`: **PASS**.
+- `npm run test:evidence`: **8/8 PASS**; `node --test scripts/database/test-environment.test.cjs`: **3/3 PASS**.
+- `npm run test:contract:ci`: **2/2 suites, 25/25 PASS** (`be1-contract.spec.ts`, `be2-contract.spec.ts`).
+- `npm run test:integration:ci -- --testTimeout=30000` (trên PostgreSQL `17.6-alpine` cổng `5433`): **18/18 suites, 135/135 PASS** (`32.87 s`). JUnit: `reports/backend/integration/junit.xml`.
+- Jest Module B (`libs/platform/storage`, `libs/platform/scanner`, `apps/api/src/modules/cv`, `application-read.service.spec.ts`, `prisma-application.repository.spec.ts`, `be2.module.spec.ts`): **7/7 suites, 29/29 PASS**.
+- Toàn bộ Jest unit (`npm run test:unit:ci -- --runInBand`): **54/54 suites PASS, 434/434 tests PASS** (`12.442 s`). *(Ghi chú: ở lượt chạy ban đầu và lần chạy CI đầu tiên trên PR, 53/54 suite và 433/434 test đã PASS; lỗi duy nhất là `apps/api/src/modules/job/tests/services.spec.ts:271` thuộc Phân hệ A do dòng `235` hardcode `new Date('2026-11-20T00:00:00Z')` đã quá khứ so với `2026-12-15`. Theo yêu cầu trực tiếp để gỡ chặn CI `BE quality`, đã sửa tối thiểu 1 dòng fixture này sang `new Date(Date.now() + 86_400_000)` theo đúng quy ước ở dòng `161` cùng file, không đụng code production.)*
+  - **Backend coverage:** `84.10%` lines (`2106/2504`, ngưỡng `80%`), `72.75%` branches (`932/1281`, ngưỡng `70%`), `83.49%` statements (`2200/2635`), `85.78%` functions (`338/394`). Riêng các file mới/sửa: `cv-warehouse.service.ts` (`96.58%` L / `88.67%` B), `pdf-safety.inspector.ts` (`98.21%` L / `87.50%` B), `local-quarantine.store.ts` (`96.61%` L / `92.68%` B), `s3-quarantine.store.ts` (`100%` L / `94.73%` B), `application-read.service.ts` (`75.67%` L / `80.00%` B).
+- Toàn bộ Vitest FE (`npm exec --workspace @rms/web -- vitest run --coverage --maxWorkers=2`): **48/49 test files PASS, 247/249 tests PASS** (toàn bộ 7 suite Phân hệ B + `fe2-end-to-end-flows.test.tsx` **PASS 100%**; đã chạy lại `src/features/saved-jobs` **2/2 PASS** sau khi thêm `data-testid`; 2 ca lỗi duy nhất nằm ở `src/features/interviews/pages/interview-list-page.test.tsx:188,237` thuộc **Phân hệ C — ngoài phạm vi sửa**, hardcode ngày `'2026-12-01T14:00'` đã quá khứ so với `2026-12-15`). Coverage tổng FE: Chưa xuất summary do Vitest dừng in bảng khi suite ngoài phạm vi fail.
 
 ## 4. Defect Log cập nhật & phát hiện mới — Bổ sung cho Lab 4
-*(Nhớ cập nhật trạng thái xử lý `UT-DEF-01` và `ST-DEF-01` sau khi bạn hoàn thiện `CvController` & nối FE thật)*
 
 | Defect ID | Loại (`Unit`/`System`) | Mô tả (Steps / Expected / Actual) | Severity | Priority | Trạng thái (`Open`/`Fixed`/`Closed`) |
 | --- | --- | --- | --- | --- | --- |
-| UT-DEF-01 | Unit / Missing API | Thiếu `CvController` & Storage/PDF validator | Critical | High | Open -> cập nhật sau sửa |
-| ST-DEF-01 | System / UI08 | `/candidate/cvs` chưa nối API thật | Critical | High | Open -> cập nhật sau sửa |
+| UT-DEF-01 | Unit / Missing API | Thiếu `CvController` & Storage/PDF validator. Đã triển khai `CvController` (`POST/PUT/POST` 3 bước + `/candidate/cvs` multipart, list, signed download, soft-delete), `S3QuarantineStore` (AWS SigV4 thuần Node cho MinIO `rms-cv`), `LocalQuarantineStore` (HMAC-SHA256 TTL <= 300s), `PdfSafetyInspector` (header, cấu trúc, `/Encrypt`, EICAR, ClamAV tùy chọn qua `SCANNER_ENABLED=true`), gắn `CvModule` vào `AppModule`. Đã kiểm chứng live trên MinIO `rms-cv` + PostgreSQL (`ModuleBApiTest#api01`, `BB-B02..B04`, `E2E-B01`). | Critical | High | Closed |
+| ST-DEF-01 | System / UI08 | `/candidate/cvs` (và `applications.api.ts`, `application-detail-page.tsx`, `profile-page.tsx`) còn fallback mock/localStorage. Đã gỡ 100% `isDevBrowser`/`devMockStore`/`localStorage` và `.catch` trả mock `"Nguyễn Văn A"` trong phạm vi Phân hệ B; nối thẳng API thật và kiểm chứng `E2E-B01..E2E-B04` với `VITE_ENABLE_DEMO_MOCKS=false`. | Critical | High | Closed |
 
 ## 5. Static Testing, Code Review & Clean Code (`Lab4_Static_Testing_And_Code_Review_Defect_List.xlsx`)
-*(Cập nhật `CR-DEF-02, 03, 09` và tự rà soát ghi thêm 3–5 vấn đề Clean Code / Logic / Security trong Phân hệ B)*
 
 | Defect ID | File Path & Line | Category (`Clean Code`/`Bug`/`Security`) | Mô tả & Cách đã sửa | Trạng thái (`Open`/`Fixed`/`Closed`) |
 | --- | --- | --- | --- | --- |
-| CR-DEF-02 | `apps/api/src/modules/cv/controllers/` & `libs/platform/{storage,scanner}/` | Missing Module | Bổ sung `CvController` + Storage/PDF adapter | Open -> cập nhật sau sửa |
-| CR-DEF-03 | `apps/api/src/modules/cv/cv-warehouse.service.ts:91-105, 171` | Security & Robustness | Guard quyền trước khi buffer 10MiB & kiểm tra `storageVersionId != null` | Open -> cập nhật sau sửa |
-| CR-DEF-09 | `apps/api/src/modules/cv/cv-warehouse.service.ts:156-158` | Security & Robustness | Bắt `catch (err)` ghi log có cấu trúc thay vì nuốt lỗi im lặng | Open -> cập nhật sau sửa |
-| CR-B-NEW-01 | *(tự thêm 3-5 dòng)* | | | |
+| CR-DEF-02 | `apps/api/src/modules/cv/controllers/cv.controller.ts`, `cv.module.ts`, `cv.repository.ts` & `libs/platform/{storage,scanner}/` | Missing Module | Bổ sung `CvController`, `CvModule` (import `IdentityModule`, `CompanyModule`), phương thức `listByCandidate`/`findForDownload`/`isLinkedToCompany`, `LocalQuarantineStore`, `S3QuarantineStore`, `PdfSafetyInspector`; đăng ký `CvModule` trong `app.module.ts`. Đã kiểm chứng live trên MinIO + PostgreSQL. | Closed |
+| CR-DEF-03 | `apps/api/src/modules/cv/cv-warehouse.service.ts:116-140, 200-209` | Security & Robustness | Chuyển bước kiểm tra quyền sở hữu + trạng thái `PENDING_UPLOAD` + `uploadAttemptId` + `uploadExpiresAt` lên **trước** `readBounded(chunks)` để chặn DoS RAM 10 MiB; thay `cv.storageVersionId!` bằng guard kiểm tra `null` tường minh (cả ở `download` và `downloadForRecruiter`). Đã có unit test. | Closed |
+| CR-DEF-09 | `apps/api/src/modules/cv/cv-warehouse.service.ts:183-190` | Security & Robustness | Thay `catch {}` nuốt lỗi im lặng bằng `catch (err: unknown)` ghi structured warning log (`cv.scan.technical_failure`, `cvId`, `errorName`, `errorCode`) qua Nest `Logger`, không lộ byte CV/URL/PII; giữ nguyên trạng thái `QUARANTINED`. Đã có unit test. | Closed |
+| CR-B-NEW-01 | `apps/web/src/features/applications/components/apply-job-dialog.tsx` | Bug | Hardcode `<option value="cv-default-1">` và `cv-alt-2` khiến nộp hồ sơ thật thất bại vì BE `ParseUUIDPipe`. Đã nạp danh sách CV thật qua `listCandidateCvs()`, chỉ lọc CV `READY`/`ACTIVE` và hiển thị trạng thái rỗng kèm link tới `/candidate/cvs`. Đã xác minh ở `FE17` và `E2E-B02`. | Closed |
+| CR-B-NEW-02 | `apps/web/src/features/applications/application-detail-page.tsx` & `apps/web/src/features/profile/profile-page.tsx` | Bug / Clean Code | (a) `.catch(...)` trả dữ liệu giả `"Nguyễn Văn A"` kể cả khi tắt demo mocks; (b) ở `SCREENING`, `handleConfirmChangeCv` tự ghi đè `currentCvVersionId` và tăng `version + 1` dù BE chỉ tạo `CvChangeRequest PENDING` (BR08); (c) gộp `error` tải trang với `error` thao tác khiến lỗi 409 ẩn mất toàn bộ trang. Đã gỡ toàn bộ fallback giả, tách `loadError`/`actionError`, chỉ cập nhật `currentCvVersionId`/`version` khi `kind === 'direct'`, và tải lại dữ liệu + banner pending từ BE. | Closed |
+| CR-B-NEW-03 | `apps/web/src/features/applications/api/applications.api.ts`, `recruiter-application-detail-page.tsx`, `applications.controller.ts` | Bug / Security | Sai route & HTTP method giữa FE và BE (`GET /companies/:id/applications` vs `GET /applications?companyId=`, `PATCH` vs `POST /review`, `POST /applications/:id/cv-change/review` vs `POST /cv-change/:requestId/{approve,reject}`); `RecruiterApplicationDetailPage` không truyền `companyId` khi gọi detail/history; thiếu filter `jobId`/`status`/`q` trong `PageQueryDto`; thiếu nút từ chối đề nghị CV kèm lý do; hiển thị nút `SHORTLISTED` ngay ở `SUBMITTED` (vi phạm BR09). Đã đồng bộ 100% route/method (giữ nguyên chữ ký 2 tham số `reviewCvChange` để không vỡ `fe2-end-to-end-flows.test.tsx`), bổ sung `GET /api/applications/:id/cv-change/pending` & filter query, truyền `companyId` từ `useOptionalCompany()`, ẩn nút nhảy cóc `SHORTLISTED`, thêm hộp thoại từ chối CV bắt buộc nhập lý do. | Closed |
+| CR-B-NEW-04 | `apps/web/src/features/cv/candidate-cv.api.ts` & `cv-list-page.tsx` | Bug / Clean Code | FE giới hạn nhầm `5 MB` thay vì `10 MiB` (`10_485_760 B`, BR06), thiếu kiểm tra tệp rỗng `0 byte`, lọc PDF mã hóa theo chuỗi tên file (`encrypted`/`password`), và nút "Xem" gọi `alert(...)` thay vì tải signed URL. Đã cập nhật ngưỡng `10 MiB`, thêm kiểm tra `0 byte`, gỡ heuristic tên file (để BE `PdfSafetyInspector` kiểm `/Encrypt` trên nội dung thật), hiển thị quota `x / 20`, và nối nút "Xem" tới `GET /api/cv/:id/download`. | Closed |
+| CR-B-NEW-05 | `tests/junit/src/test/java/com/rms/support/RmsApiClient.java:74` vs `auth.controller.ts:84-90` | Bug (Test/Contract) | `POST /api/auth/login` không trả `csrfToken` trong body; `csrfToken` nằm ở `GET /api/auth/session` trong envelope `{ data: { csrfToken } }`. Không sửa file dùng chung `RmsApiClient.java`; `ModuleBApiTest.java` dùng `RmsApiClient.isLiveApiEnabled()` và lấy `csrfToken` từ `GET /api/auth/session` kèm `CookieManager` + `Origin`. | Closed *(trong `ModuleBApiTest.java`)* |
+| CR-B-NEW-06 | `apps/api/src/modules/cv/cv-warehouse.service.ts:40` | Robustness (BR18) | `cleaned.length > 255` đếm UTF-16 code units thay vì Unicode code points (sai với emoji/surrogate pair theo BR18). Đã đổi sang `[...cleaned].length > 255` và bổ sung unit test. | Closed |
+| CR-B-NEW-07 | `apps/api/src/modules/application/repositories/prisma-application.repository.ts:19-23` | Bug (Live DB) | **Phát hiện khi chạy `ModuleBApiTest#api02` trên PostgreSQL 17 + Prisma 6.19 thật:** khi `$queryRawUnsafe` vi phạm unique constraint `uq_application_candidate_job`, Prisma v6 đặt `meta.message` là dòng `DETAIL` (`"Key (candidate_id, job_id)=(...) already exists."`), **không** chứa tên constraint `"uq_application_candidate_job"`. Vì vậy `isCandidateJobDuplicate()` luôn trả `false` và rò `500 INTERNAL_SERVER_ERROR` thay vì `409 STATE_CONFLICT` khi nộp trùng với `Idempotency-Key` khác (unit test cũ chỉ mock chuỗi `'uq_application_candidate_job'`). Đã bổ sung kiểm tra `value.meta.message.startsWith('Key (candidate_id, job_id)=')` và thêm regression test trong `prisma-application.repository.spec.ts`; xác minh lại trả `409` ở cả JUnit, E2E và `BB-B05`. | Closed |
