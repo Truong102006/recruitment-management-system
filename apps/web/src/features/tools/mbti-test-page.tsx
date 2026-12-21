@@ -12,14 +12,26 @@ const QUESTIONS: MBTIQuestion[] = [
   {
     id: 1,
     question: 'Sau một tuần làm việc căng thẳng, bạn nạp lại năng lượng bằng cách nào?',
-    optionA: { text: 'Gặp gỡ bạn bè, tham gia tiệc tùng hoặc các sự kiện sôi động', dimension: 'E' },
-    optionB: { text: 'Dành thời gian yên tĩnh một mình, đọc sách hoặc xem phim thư giãn', dimension: 'I' },
+    optionA: {
+      text: 'Gặp gỡ bạn bè, tham gia tiệc tùng hoặc các sự kiện sôi động',
+      dimension: 'E',
+    },
+    optionB: {
+      text: 'Dành thời gian yên tĩnh một mình, đọc sách hoặc xem phim thư giãn',
+      dimension: 'I',
+    },
   },
   {
     id: 2,
     question: 'Khi tiếp cận một bài toán hoặc dự án mới, bạn chú ý điều gì đầu tiên?',
-    optionA: { text: 'Dữ liệu thực tế, các con số cụ thể và kinh nghiệm thực chứng', dimension: 'S' },
-    optionB: { text: 'Bức tranh tổng thể, ý tưởng mới mẻ và các mối liên kết tương lai', dimension: 'N' },
+    optionA: {
+      text: 'Dữ liệu thực tế, các con số cụ thể và kinh nghiệm thực chứng',
+      dimension: 'S',
+    },
+    optionB: {
+      text: 'Bức tranh tổng thể, ý tưởng mới mẻ và các mối liên kết tương lai',
+      dimension: 'N',
+    },
   },
   {
     id: 3,
@@ -30,8 +42,14 @@ const QUESTIONS: MBTIQuestion[] = [
   {
     id: 4,
     question: 'Cách bạn tổ chức công việc hàng ngày thường diễn ra như thế nào?',
-    optionA: { text: 'Lập kế hoạch rõ ràng, theo sát thời hạn và có danh sách việc cần làm', dimension: 'J' },
-    optionB: { text: 'Linh hoạt, thích nghi tùy tình huống và mở với những thay đổi bất ngờ', dimension: 'P' },
+    optionA: {
+      text: 'Lập kế hoạch rõ ràng, theo sát thời hạn và có danh sách việc cần làm',
+      dimension: 'J',
+    },
+    optionB: {
+      text: 'Linh hoạt, thích nghi tùy tình huống và mở với những thay đổi bất ngờ',
+      dimension: 'P',
+    },
   },
 ];
 
@@ -39,7 +57,12 @@ const MBTI_PROFILES: Record<string, { title: string; desc: string; careers: stri
   INTJ: {
     title: 'Nhà Kiến Tạo Chiến Lược (Architect)',
     desc: 'Tư duy logic sắc bén, độc lập và có tầm nhìn chiến lược dài hạn.',
-    careers: ['Software Architect', 'Data Scientist', 'CTO / Engineering Manager', 'Quản lý Chiến lược'],
+    careers: [
+      'Software Architect',
+      'Data Scientist',
+      'CTO / Engineering Manager',
+      'Quản lý Chiến lược',
+    ],
   },
   INTP: {
     title: 'Nhà Tư Duy Logic (Logician)',
@@ -65,6 +88,56 @@ const MBTI_PROFILES: Record<string, { title: string; desc: string; careers: stri
     title: 'Người Truyền Cảm Hứng (Campaigner)',
     desc: 'Sáng tạo vô hạn, nhiệt tình và có khả năng kết nối mọi người tuyệt vời.',
     careers: ['Marketing Director', 'Developer Relations', 'Creative Strategist', 'Scrum Master'],
+  },
+  ISTJ: {
+    title: 'Người Trách Nhiệm (Logistician)',
+    desc: 'Chú trọng sự chính xác, trách nhiệm và cách làm việc có tổ chức.',
+    careers: ['Kế toán', 'Chuyên viên kiểm toán', 'Quản trị hệ thống'],
+  },
+  ISFJ: {
+    title: 'Người Bảo Vệ (Defender)',
+    desc: 'Quan tâm đến nhu cầu của người khác và thực hiện công việc một cách chu đáo.',
+    careers: ['Nhân sự', 'Điều dưỡng', 'Chăm sóc khách hàng'],
+  },
+  ESTJ: {
+    title: 'Người Điều Hành (Executive)',
+    desc: 'Ưa tổ chức công việc, xây dựng quy trình và theo đuổi mục tiêu rõ ràng.',
+    careers: ['Quản lý vận hành', 'Quản lý dự án', 'Kiểm toán'],
+  },
+  ESFJ: {
+    title: 'Người Hỗ Trợ (Consul)',
+    desc: 'Quan tâm đến tập thể, coi trọng hợp tác và các mối quan hệ.',
+    careers: ['Nhân sự', 'Giáo viên', 'Quản lý khách hàng'],
+  },
+  ISTP: {
+    title: 'Người Thực Hành (Virtuoso)',
+    desc: 'Thích tìm hiểu cách vận hành và giải quyết các vấn đề thực tế.',
+    careers: ['Kỹ sư', 'Kỹ thuật viên', 'Chuyên viên vận hành'],
+  },
+  ISFP: {
+    title: 'Người Nghệ Sĩ (Adventurer)',
+    desc: 'Linh hoạt, nhạy cảm với trải nghiệm và thích thể hiện ý tưởng cá nhân.',
+    careers: ['Thiết kế đồ họa', 'Nhiếp ảnh', 'Thiết kế sản phẩm'],
+  },
+  ESTP: {
+    title: 'Người Năng Động (Entrepreneur)',
+    desc: 'Thích ứng nhanh và quan tâm đến những cơ hội thực tế.',
+    careers: ['Kinh doanh', 'Quản lý sự kiện', 'Phát triển thị trường'],
+  },
+  ESFP: {
+    title: 'Người Biểu Diễn (Entertainer)',
+    desc: 'Cởi mở, giàu năng lượng và thích tương tác với mọi người.',
+    careers: ['Truyền thông', 'Tổ chức sự kiện', 'Chăm sóc khách hàng'],
+  },
+  INFP: {
+    title: 'Người Hòa Giải (Mediator)',
+    desc: 'Coi trọng giá trị cá nhân, sự sáng tạo và thấu hiểu người khác.',
+    careers: ['Biên tập viên', 'Thiết kế nội dung', 'Tư vấn'],
+  },
+  ENFJ: {
+    title: 'Người Dẫn Dắt (Protagonist)',
+    desc: 'Quan tâm đến sự phát triển của mọi người và thích kết nối tập thể.',
+    careers: ['Đào tạo', 'Quản lý nhân sự', 'Tư vấn nghề nghiệp'],
   },
 };
 
@@ -96,7 +169,7 @@ export function MbtiTestPage() {
     setResult(type);
   };
 
-  const currentProfile = result ? MBTI_PROFILES[result] || MBTI_PROFILES['INTJ'] : null;
+  const currentProfile = result ? MBTI_PROFILES[result] : null;
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
@@ -108,7 +181,10 @@ export function MbtiTestPage() {
           padding: '44px 0',
         }}
       >
-        <div className="container" style={{ maxWidth: '960px', margin: '0 auto', padding: '0 24px' }}>
+        <div
+          className="container"
+          style={{ maxWidth: '960px', margin: '0 auto', padding: '0 24px' }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
             <span
               style={{
@@ -128,13 +204,17 @@ export function MbtiTestPage() {
             Trắc nghiệm tính cách nghề nghiệp MBTI
           </h1>
           <p style={{ fontSize: '15px', color: '#e0e7ff', margin: 0, lineHeight: 1.6 }}>
-            Khám phá 16 nhóm tính cách để thấu hiểu bản thân, phát huy điểm mạnh bẩm sinh và lựa chọn hướng đi sự nghiệp tối ưu nhất.
+            Khám phá 16 nhóm tính cách để thấu hiểu bản thân, phát huy điểm mạnh bẩm sinh và lựa
+            chọn hướng đi sự nghiệp tối ưu nhất.
           </p>
         </div>
       </section>
 
       {/* Main Content */}
-      <div className="container" style={{ maxWidth: '960px', margin: '0 auto', padding: '28px 24px' }}>
+      <div
+        className="container"
+        style={{ maxWidth: '960px', margin: '0 auto', padding: '28px 24px' }}
+      >
         <nav style={{ fontSize: '13.5px', color: 'var(--muted)', marginBottom: '24px' }}>
           <Link to="/" style={{ color: 'var(--muted)', textDecoration: 'none' }}>
             Trang chủ
@@ -146,7 +226,9 @@ export function MbtiTestPage() {
         </nav>
 
         {/* Questions list */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '32px' }}>
+        <div
+          style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '32px' }}
+        >
           {QUESTIONS.map((q) => (
             <div
               key={q.id}
@@ -158,7 +240,14 @@ export function MbtiTestPage() {
                 boxShadow: 'var(--sh-s)',
               }}
             >
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ink)', marginBottom: '16px' }}>
+              <h3
+                style={{
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: 'var(--ink)',
+                  marginBottom: '16px',
+                }}
+              >
                 Câu {q.id}: {q.question}
               </h3>
 
@@ -171,7 +260,10 @@ export function MbtiTestPage() {
                     borderRadius: '12px',
                     border: '2px solid',
                     borderColor: answers[q.id] === q.optionA.dimension ? '#4f46e5' : 'var(--line2)',
-                    background: answers[q.id] === q.optionA.dimension ? 'rgba(79, 70, 229, 0.08)' : 'var(--soft2)',
+                    background:
+                      answers[q.id] === q.optionA.dimension
+                        ? 'rgba(79, 70, 229, 0.08)'
+                        : 'var(--soft2)',
                     textAlign: 'left',
                     cursor: 'pointer',
                     fontSize: '14px',
@@ -180,7 +272,9 @@ export function MbtiTestPage() {
                     transition: 'all 0.15s',
                   }}
                 >
-                  <strong style={{ display: 'block', marginBottom: '4px', color: '#4f46e5' }}>A.</strong>
+                  <strong style={{ display: 'block', marginBottom: '4px', color: '#4f46e5' }}>
+                    A.
+                  </strong>
                   {q.optionA.text}
                 </button>
 
@@ -192,7 +286,10 @@ export function MbtiTestPage() {
                     borderRadius: '12px',
                     border: '2px solid',
                     borderColor: answers[q.id] === q.optionB.dimension ? '#4f46e5' : 'var(--line2)',
-                    background: answers[q.id] === q.optionB.dimension ? 'rgba(79, 70, 229, 0.08)' : 'var(--soft2)',
+                    background:
+                      answers[q.id] === q.optionB.dimension
+                        ? 'rgba(79, 70, 229, 0.08)'
+                        : 'var(--soft2)',
                     textAlign: 'left',
                     cursor: 'pointer',
                     fontSize: '14px',
@@ -201,7 +298,9 @@ export function MbtiTestPage() {
                     transition: 'all 0.15s',
                   }}
                 >
-                  <strong style={{ display: 'block', marginBottom: '4px', color: '#4f46e5' }}>B.</strong>
+                  <strong style={{ display: 'block', marginBottom: '4px', color: '#4f46e5' }}>
+                    B.
+                  </strong>
                   {q.optionB.text}
                 </button>
               </div>
@@ -235,7 +334,9 @@ export function MbtiTestPage() {
               boxShadow: 'var(--sh-m)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '16px' }}>
+            <div
+              style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '16px' }}
+            >
               <span
                 style={{
                   background: '#16a34a',
@@ -252,12 +353,21 @@ export function MbtiTestPage() {
                 <h2 style={{ fontSize: '22px', fontWeight: 800, color: '#14532d', margin: 0 }}>
                   {currentProfile.title}
                 </h2>
-                <p style={{ margin: 0, fontSize: '14.5px', color: '#166534' }}>{currentProfile.desc}</p>
+                <p style={{ margin: 0, fontSize: '14.5px', color: '#166534' }}>
+                  {currentProfile.desc}
+                </p>
               </div>
             </div>
 
             <div style={{ marginTop: '20px', borderTop: '1px solid #bbf7d0', paddingTop: '16px' }}>
-              <h4 style={{ fontSize: '14px', fontWeight: 700, color: '#14532d', marginBottom: '10px' }}>
+              <h4
+                style={{
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  color: '#14532d',
+                  marginBottom: '10px',
+                }}
+              >
                 Công việc và vị trí gợi ý phù hợp nhất:
               </h4>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
