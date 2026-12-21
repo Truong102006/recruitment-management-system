@@ -269,6 +269,7 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 | Mã            | Hạng mục / người phụ trách                                                        | Trạng thái  | Bằng chứng và phạm vi hoàn thành                                                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PUBLISH-ALL | Công bố toàn bộ source/config/docs qua PR #20 / Codex | IN_PROGRESS | Nhánh feat/spring-boot-cloud-demo, CI đạt cho head trước báo cáo, chờ merge. |
 | MERGE-PR16-19 | Gộp bốn PR phân hệ A/B/D/C vào main / Codex | DONE | Bốn PR đã MERGED, main 291b806, CI 50848384042 success. Workspace local được giữ nguyên trên integration/pr-16-19-local. |
 | CLOUD-DEMO-DATA | Seed dữ liệu demo cloud UC01–UC16 và lưu PDF cloud / Codex | DONE (phạm vi dữ liệu) | Neon có đủ trạng thái hồ sơ/lịch, data/role/tenant liên kết, PDF bytea và URL ký. Kiểm tra API 22/22, browser smoke 27/27, Jest 518/518, lint/typecheck và seed lặp đạt. Thay đổi local chưa commit, chưa gộp main. Worker/SMTP/Jitsi thực tế nằm ngoài bằng chứng dữ liệu. [Hướng dẫn](../Docs/cloud-demo-data.md). |
 | JAVA-MIGRATION | Chuyển backend API + Worker sang Spring Boot, UC01–16 / Codex hỗ trợ | IN_PROGRESS | Các module Java đã có code ở nhiều mức hoàn thiện, gồm đọc, đề xuất và join lịch. Verify sau R72 đạt 55 test và skip 1 test MinIO. Test riêng thêm ca lịch hủy đạt. S3 đạt 1/1 với image MinIO cộng đồng thay thế. Còn thiếu lifecycle phỏng vấn, đánh giá, hủy bảo mật và kiểm thử parity, vận hành, cutover. Coverage toàn migration chưa đo. [Kế hoạch](../Docs/spring-boot-migration.md), [87 route](../Docs/spring-boot-routes.md). |
@@ -345,6 +346,22 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-21 23:47 (Asia/Saigon) — Codex — Xuất bản toàn bộ mã nguồn qua PR #20
+
+- Mã báo cáo: 20261221-2347-CODEX-publish-all-pr20
+- Người thực hiện / AI hỗ trợ: Codex theo yêu cầu người dùng.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: PUBLISH-ALL, Java migration, cloud-demo, CV storage, CI và tài liệu.
+- Trạng thái: IN_PROGRESS, đã push và chờ merge.
+- Nhánh / commit / PR / tích hợp main: feat/spring-boot-cloud-demo, c1a58b6 và 04bd2e9, PR #20, chưa gộp main.
+- Đã hoàn thành: Commit toàn bộ 191 file source/config/docs đang chờ. Đồng bộ main và giữ lịch sử tiến độ. Sửa executable bit backend/mvnw cho Linux CI. Không đổi runtime mặc định sang Java.
+- File / bằng chứng: https://github.com/Truong102006/recruitment-management-system/pull/20 và CI 50849378952, 50849364573. Báo cáo Maven tại backend/*/target/surefire-reports/.
+- Kiểm tra đã chạy: npm run typecheck và npm run lint đạt. mvn -B -f backend/pom.xml verify BUILD SUCCESS, tests/failures/errors/skipped = [56, 0, 0, 1]. Cả hai lượt CI push/PR đạt backend, java-backend, quality-gate. git diff --cached --check đạt. Quét giá trị bí mật từ env không phát hiện credential cloud trong nội dung công bố, các giá trị local fixture được giữ cho cấu hình development.
+- Kiểm tra chưa chạy / coverage: Không chạy lại demo browser trong lượt xuất bản. JaCoCo report được tạo, chưa tổng hợp tỷ lệ coverage. MinIO integration có điều kiện có thể bị skip, không coi migration hoàn tất.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Công bố cv_object migration và adapter PostgreSQL cùng phần Spring Boot hiện có, xem Docs/project-specification.md và Docs/spring-boot-migration.md. Không tự chạy seed hoặc deploy cloud trong lượt này.
+- Phần còn thiếu / blocker: Chờ CI trên commit tiến độ mới, merge và xác minh main. Migration Spring Boot vẫn đang dở theo kế hoạch. .env, .env.local-demo, credential thật và build output được loại trừ bằng gitignore.
+- Bước tiếp theo: Merge PR #20 sau CI đạt, xác minh main và cập nhật trạng thái tích hợp.
+
 
 ### 2026-12-21 23:36 (Asia/Saigon) — Codex — Đồng bộ PR #18
 - Mã báo cáo: 20261221-2336-CODEX-merge-pr18-sync
