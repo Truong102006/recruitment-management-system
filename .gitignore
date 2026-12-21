@@ -13,4 +13,5 @@ reports/
 !.vscode/settings.json
 .DS_Store
 tests/junit/target/
+backend/**/target/
 ~$*

@@ -10,7 +10,11 @@ Các mục bên dưới giữ nguyên số thứ tự trong báo cáo để đ�
 
 Tiến độ thực tế: [progress/README.md](../progress/README.md); [agent-progress.md](agent-progress.md) chỉ giữ lịch sử. Quy trình agent: [AGENTS.md](../AGENTS.md). Khi thay đổi thiết kế trong lúc code, cập nhật tài liệu này và ghi rõ khác biệt với báo cáo trong tiến độ; không sửa báo cáo gốc một cách âm thầm.
 
+Backend Java đang được xây dựng song song theo [kế hoạch chuyển đổi](spring-boot-migration.md) và [danh mục route](spring-boot-routes.md). Các controller Java cho CV, thông báo, audit, sự kiện và thống kê là phần port đang kiểm thử, chưa thay đổi hợp đồng nghiệp vụ hay xác nhận tương thích toàn bộ với Nest. S3 Java đã qua một test với image MinIO thay thế do cộng đồng dựng, image gốc không tải được và tương thích chéo runtime còn cần kiểm tra. Runtime và schema được chuyển theo các điều kiện P7–P8 trong kế hoạch.
+
 # CHƯƠNG 1 TỔNG QUAN VÀ PHẠM VI
+
+**Bổ sung cloud demo ngày 21/12/2026.** [Bộ dữ liệu cloud](cloud-demo-data.md) dùng namespace `rms-cloud-demo-v1`, có script seed cộng thêm và kiểm tra HTTP/trình duyệt riêng. Migration `20261221162000_cloud_cv_object_storage` bổ sung bảng hạ tầng tùy chọn `cv_object` để lưu các phiên bản PDF trong PostgreSQL, chọn qua `CV_STORAGE_DRIVER=postgres`. Đây là phần mở rộng lưu trữ so với báo cáo gốc, không thay quy tắc CV hay hợp đồng HTTP. API NestJS dùng cùng kiểm tra quyền và URL ký. Driver mới chưa được port sang Java. Mật khẩu demo và chuỗi kết nối không nằm trong tài liệu, dữ liệu seed không phải bằng chứng thực thi UC. Các giới hạn SMTP/Jitsi và worker được ghi trong hướng dẫn cloud demo.
 
 ## 1.1 Bài toán và mục tiêu
 
@@ -384,6 +388,8 @@ Mỗi mutation bao gồm kiểm tra quyền hiện tại, validation và transac
 **Dữ liệu và kiểm chứng:** ApplicationModule và ApplicationExitCoordinator; TC19, TC43, EC05, EC08–EC09, EC32–EC33; BE2.
 
 ### 3.1.8 UC08 Đặt và quản lý lịch phỏng vấn
+
+**Tiến độ migration Java:** R72 đã có endpoint join, kiểm tra participant, trạng thái phòng và thời gian, cùng token Jitsi. Test Java đã chạy cho participant hợp lệ, người ngoài và phòng bị thu hồi, kèm chữ ký token local. Chưa kiểm thử parity với NestJS, ranh giới đầy đủ, cấu hình production và đua với thu hồi. Những trạng thái lịch và lifecycle còn lại vẫn đang triển khai. Không có thay đổi chủ đích đối với contract hiện hành.
 
 **Mục tiêu và kích hoạt:** Tạo lịch được mọi người đồng ý và không trùng slot. Recruiter đề xuất/đổi/hủy hoặc participant phản hồi.
 
@@ -3357,6 +3363,33 @@ POST</td>
 </tr>
 </tbody>
 </table>
+
+### Routes hiện thực từ PR #17–#19 trên nhánh tích hợp local
+
+Các đường dẫn trong bảng tương đối với base path `/api`. Phần này ghi nhận các controller đã được nhập vào `integration/pr-16-19-local` ngày 21/12/2026 và làm rõ những route hoặc DTO mà bảng nền phía trên chưa mô tả đầy đủ. Bốn PR vẫn mở trên GitHub, nhánh tích hợp chưa push và nội dung này chưa có trên `main`.
+
+| Phân hệ | HTTP và đường dẫn | Hợp đồng triển khai |
+| --- | --- | --- |
+| B | `POST /candidate/cvs` | Upload `multipart/form-data` với field `file`; giới hạn PDF 10 MiB, kiểm MIME, chữ ký PDF và trạng thái quét. |
+| B | `GET /candidate/cvs`, `GET /cv` | Danh sách CV của actor hiện tại, trả `CvResponseDto[]`. |
+| B | `GET /candidate/cvs/:id/download`, `GET /cv/:id/download` | Kiểm tra quyền mới trước khi cấp URL; recruiter cần `companyId` theo scope công ty. |
+| B | `DELETE /candidate/cvs/:id`, `DELETE /cv/:id` | Xóa CV thuộc actor; phản hồi `204`. |
+| B | `GET /cv/signed/:token` | Route download local bằng token có hạn; không yêu cầu session, token sai hoặc hết hạn trả `404`. |
+| B | `GET /applications` | Candidate nhận danh sách của mình. Recruiter truyền `companyId` cùng filter `jobId`, `status`, `q`, `page` và `pageSize`. |
+| B | `GET /applications/:id/cv-change/pending` | Đọc yêu cầu đổi CV còn chờ theo quyền và company scope của application. |
+| C | `GET /interviews`, `GET /interviews/:id`, `GET /applications/:id/interviews` | Danh sách và chi tiết theo policy; bộ lọc hỗ trợ company, trạng thái và khoảng thời gian. |
+| C | `POST /applications/:id/interviews` | Đề xuất lịch bằng `startAt`, `endAt` có timezone offset và 1–10 `interviewerIds`; hỗ trợ `Idempotency-Key`. |
+| C | `POST /interviews/:id/respond`, `/reschedule`, `/cancel`, `/join` | Phản hồi dùng `interviewVersion`; đổi lịch giữ phiên bản cũ đến khi proposal mới được xác nhận; join trả access theo cửa sổ thời gian và `Cache-Control: no-store`. |
+| D | `GET /interviews/:id/evaluation-context`, `PATCH /interviews/:id/attendance` | Ngữ cảnh đánh giá và điểm danh. Attendance dùng `participantId`, `attendance`, `version` và `reason` khi vắng mặt. |
+| D | `GET /interviews/:id/evaluation`, `PUT /interviews/:id/evaluation` | Interviewer được phân công đọc hoặc lưu scorecard với ba điểm nguyên 1–5, recommendation, note và version khi cập nhật. |
+| D | `POST /interviews/:id/complete`, `POST /interviews/:id/no-show`, `GET /applications/:id/evaluations`, `POST /applications/:id/mark-interviewed` | Hoàn tất, ghi nhận vắng, đọc phiếu theo scope và chốt trạng thái đã phỏng vấn; mutation dùng version. |
+| D | `POST /applications/:id/result/preview`, `POST /applications/:id/result` | Preview và công bố `HIRED` hoặc `REJECTED` bằng `result`, `publicMessage`, `internalReason` khi cần, `version`; publish hỗ trợ `Idempotency-Key`. |
+| D | `GET /statistics` | Cohort report yêu cầu `from` và `to` có timezone; `companyId` và `jobId` là tùy chọn theo quyền. Khoảng thời gian tối đa 366 ngày. |
+| D | `GET /notifications`, `PATCH /notifications/:id/read` | Danh sách trả `data` cùng `meta.page`, `pageSize`, `total` và `unreadCount`; thao tác đánh dấu đã đọc idempotent theo actor. |
+
+Các route và mô tả trên được đối chiếu với controller/DTO trong PR tại head đã ghi ở sổ tiến độ. Việc có source và test tự động không đồng nghĩa đã nghiệm thu toàn luồng production; xác minh HTTP live và UI E2E riêng vẫn cần theo từng phân hệ.
+
+Trong source của nhánh tích hợp, điểm danh hiện dùng `PATCH /interviews/:id/attendance` với `participantId`; route nền `PUT /interviews/:id/participants/:userId/attendance` phía trên là hợp đồng thiết kế cũ. DTO publish result hiện dùng `publicMessage`, `internalReason` và header `Idempotency-Key`, thay cho tên trường rút gọn trong hàng nền.
 
 Mọi API tài nguyên riêng tư bổ sung 404 cho ngoài phạm vi đọc theo mục 2.1 dù bảng chỉ liệt kê một số mã thường gặp. Các mutation đặc biệt không được gộp thành PATCH tùy ý trạng thái. Join, download và nội dung auth token không được cache vào idempotency response.
 
