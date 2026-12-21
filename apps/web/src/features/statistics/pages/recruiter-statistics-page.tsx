@@ -114,7 +114,7 @@ export function RecruiterStatisticsPage() {
   return (
     <section
       className="recruiter-statistics-page"
-      data-testid={current ? 'ui25-statistics' : undefined}
+      data-testid="ui25-statistics"
       style={{ maxWidth: 1240, margin: '0 auto', padding: '1.5rem' }}
     >
       <h1>Thống kê Tuyển dụng (UI25)</h1>

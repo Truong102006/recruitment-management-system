@@ -34,6 +34,103 @@
 
 ## Tổng quan hiện tại
 
+**PUBLISH-ALL: IN_PROGRESS** ? Codex publishing all source/config/docs through a new PR. Secrets and generated files excluded. Java migration remains incomplete.
+
+**21/12/2026 — MERGE-PR16-19: DONE** — Đã merge PR #16, #17, #19, #18 vào main trên GitHub. CI main 50848384042 đạt backend và quality-gate. Các thay đổi local cloud-demo/Java được giữ nguyên, chưa commit và chưa nằm trong bốn PR này.
+
+**21/12/2026 23:28 (Asia/Saigon) — CLOUD-DEMO-DATA: DONE trong phạm vi dữ liệu demo** — Đã seed trên Neon 16 tài khoản demo, 6 doanh nghiệp demo, 36 tin demo, 19 hồ sơ (đủ 8 trạng thái), 15 lịch (đủ 7 trạng thái), 4 đánh giá, 52 thông báo và 9 PDF thật trong PostgreSQL. Chạy seed lần hai không nhân đôi dữ liệu. API 22/22, trình duyệt 27/27, Jest 518/518 đạt. API đang dùng cloud với storage `postgres`; SMTP thực tế/Jitsi media chưa nghiệm thu, worker vẫn dừng. [Hướng dẫn demo](../Docs/cloud-demo-data.md).
+
+**21/12/2026 — CLOUD-DEMO-DATA: IN_PROGRESS** — Codex triển khai bộ dữ liệu demo UC01–UC16 trên database Neon được cấu hình trong `.env`. Cloud ban đầu có 14 user, 5 company, 4 job, chưa có CV/application/interview/evaluation/notification. Bổ sung seed có định danh riêng và storage PDF PostgreSQL để demo không phụ thuộc database hoặc kho CV local. Không ghi đè dữ liệu ngoài phạm vi demo.
+
+**21/12/2026 21:32 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Verify sau khi thêm R72 đạt 55 test, một test MinIO skip. Test riêng có thêm ca lịch đã hủy đạt 1/1. Chưa xác nhận parity, lifecycle lịch và đánh giá vẫn chưa hoàn tất.
+
+**21/12/2026 21:28 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Test riêng R72 đạt 1/1 cho join hợp lệ, sai participant, phòng bị thu hồi và chữ ký token local. Đã bổ sung ca trạng thái lịch không hợp lệ sau khi lượt verify mới biên dịch, ca này cần chạy lại. Parity Nest/Java chưa được xác nhận.
+
+**21/12/2026 21:25 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Sau khi fixture application dọn `audit_log`, `mvnw verify` đạt trên mã được biên dịch trước R72. R72 mới được thêm và đang chạy test riêng. R69–R71, R10, R47–R56, parity và cutover còn thiếu.
+
+**21/12/2026 21:24 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Lượt verify lỗi 6 ca do fixture application không dọn audit trước khi xóa user. Đã sửa fixture và đang chạy lại. Đã bắt đầu R72 join, kiểm thử chưa chạy.
+
+**21/12/2026 21:19 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Test hai request đề xuất lịch đồng thời với cùng key đạt, chỉ tạo một lịch và một outbox event. Lượt chạy đầu lỗi compile fixture do thiếu tên lớp `List`, đã sửa và chạy lại thành công. Parity chéo runtime, lifecycle lịch còn lại và đánh giá chưa hoàn thành.
+
+**21/12/2026 21:17 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — R68 đề xuất lịch có implementation và test tạo, replay, xung đột payload đạt trên PostgreSQL. Chưa kiểm thử đua đồng thời hay replay giữa Nest và Java. R69–R72, R10 và R47–R56 vẫn thiếu.
+
+**21/12/2026 21:13 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Test adapter local đạt 2/2 với token fixture tạo bằng Node và token Java tại cùng thời điểm tạo ra đúng chuỗi fixture của Node. Đây là kiểm tra định dạng tại clock cố định, chưa thay cho kiểm thử HTTP chéo runtime và thời hạn thực.
+
+**21/12/2026 21:11 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Test CV sai chủ sở hữu/tệp không hợp lệ đạt, và S3 đã qua 1/1 test upload, đọc, URL ký, xóa đúng version trên MinIO container do cộng đồng dựng với digest cố định. Image dự án gốc từ Quay vẫn lỗi 401, do đó cần kiểm tra trên đúng image triển khai và chéo runtime. Lifecycle phỏng vấn, đánh giá và P7/P8 chưa hoàn thành.
+
+**21/12/2026 21:08 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Maven verify phối hợp đạt 50 test, một test MinIO được skip vì image chưa khả dụng. Lượt này gồm 2 test core, 1 test adapter local, 35 test API và 12 test worker. Sau khi lượt bắt đầu đã thêm ca CV sai chủ sở hữu và đọc file có giới hạn, đang chạy test riêng cho các thay đổi đó. Chưa hoàn thành lifecycle phỏng vấn, đánh giá, parity và cutover.
+
+**21/12/2026 21:03 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Đã port quy tắc thời lượng lịch và cửa sổ join sang Java, test biên đạt 2/2. Quy tắc này chưa được nối vào các endpoint thay đổi lịch hoặc Jitsi. P5/P6 và parity vẫn còn công việc.
+
+**21/12/2026 21:02 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Đã thêm R65–R67 đọc lịch phỏng vấn. Test riêng đạt cho candidate xem lịch và ẩn email người khác, recruiter xem lịch theo đơn. Worker sau dependency S3 đạt 10/10. Các lệnh tạo, phản hồi, đổi, hủy, join lịch, đánh giá và security-cancel vẫn chưa port, parity và test MinIO chưa hoàn thành.
+
+**21/12/2026 20:59 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Đã kiểm tra thống kê với một đơn ứng tuyển có lịch sử SCREENING, kết quả count 1 và rate 100%. Lượt đầu fixture dùng sai event type và bị constraint chặn, sau khi sửa sang `STATUS_CHANGE` test đạt. Worker đang được chạy lại với dependency S3. MinIO vẫn chưa có image khả dụng và các route phỏng vấn, đánh giá, hủy bảo mật chưa được port.
+
+**21/12/2026 20:56 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Lượt kiểm thử PostgreSQL cho event, audit, thông báo và cohort thống kê rỗng đạt 4/4 sau khi thêm API thống kê. S3 đã biên dịch, kiểm thử MinIO bị lỗi tải image và chưa có kết quả tích hợp. Vẫn còn phỏng vấn, đánh giá, hủy bảo mật, parity và P7/P8.
+
+**21/12/2026 20:55 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Đã thêm API quản trị event và báo cáo thống kê, adapter S3 và test. Test event/audit/thông báo đạt 3/3 trước khi thêm báo cáo. Test báo cáo đang chạy. Test MinIO chưa chạy được vì registry image trả 401/404, đã để test MinIO chạy có chủ đích qua `RMS_MINIO_TESTS=true`. Các route phỏng vấn, đánh giá, security-cancel và parity vẫn còn. Nhánh `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+
+**21/12/2026 20:48 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Maven verify phối hợp đạt 41/41 test, gồm adapter 1, API 30 và worker 10, trên trạng thái source trước khi thêm audit. Sau đó, test riêng notification/audit đạt 2/2. Đã kiểm tra vòng upload, quét và tải lại CV local cùng một token mẫu tạo bằng Node. S3, parity toàn hệ thống, các route còn thiếu và diễn tập chuyển runtime vẫn chưa hoàn tất. Nhánh `integration/pr-16-19-local`, thay đổi chưa commit, chưa gộp main.
+
+**21/12/2026 20:39 (Asia/Saigon) — JAVA-MIGRATION: IN_PROGRESS** — Đã sửa hai lỗi biên dịch Java, sửa fixture của các bộ admin, ứng tuyển, hồ sơ ứng viên và jobs, đồng thời chuyển mảng vai trò PostgreSQL thành danh sách trước khi trả JSON. Sau khi sửa, test admin 4/4, ứng tuyển 4/4, ứng viên 3/3 và jobs 7/7 đạt trên PostgreSQL Testcontainers trong các lượt chạy riêng. Đang kiểm thử luồng CV và worker. Còn thiếu nhiều route, S3 và đối chiếu Nest/Java, chưa đủ điều kiện chuyển runtime. Nhánh `integration/pr-16-19-local`, chưa commit và chưa gộp main.
+
+### 2026-12-21 20:30 (Asia/Saigon) — Codex — Port API CV và nền lưu trữ Spring Boot
+
+- Mã báo cáo: `20261221-2030-CODEX-java-migration-p4-cv`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex, với agent hỗ trợ worker.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: P4, UC06, R36–R46, storage và scanner.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Bắt đầu port các route CV, local storage, kiểm tra PDF và cấu hình dùng chung API/worker.
+- File / bằng chứng: `backend/adapters/src/main/java/vn/rms/adapters/cv/`, `backend/api/src/main/java/vn/rms/api/cv/`.
+- Kiểm tra đã chạy: Chưa chạy Maven với phần CV tại thời điểm ghi báo cáo.
+- Kiểm tra chưa chạy / coverage: Test CV, S3, parity và coverage chưa chạy hoặc chưa đo tại thời điểm ghi báo cáo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema, đang port các route CV và event đã có.
+- Phần còn thiếu / blocker: S3, worker CV, kiểm thử và parity chưa hoàn thành tại thời điểm ghi báo cáo.
+- Bước tiếp theo: Hoàn thiện adapter và kiểm thử, sau đó cập nhật kết quả thực chạy.
+
+### 2026-12-21 20:27 (Asia/Saigon) — Codex — Port Jobs API Spring Boot R73–R80
+
+- Mã báo cáo: `20261221-2027-CODEX-java-migration-p3-jobs`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex; lát cắt Jobs do agent hỗ trợ trong lượt migration.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: P3, UC01/UC05, R73–R80.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, HEAD khảo sát `8f45259`, commit chứa báo cáo này; chưa gộp main.
+- Đã hoàn thành: Bổ sung controller/service/DTO/response, core rules/repository port, JDBC adapter và Testcontainers integration tests cho danh sách/chi tiết công việc nội bộ, tìm kiếm/chi tiết công khai, tạo nháp, cập nhật version, publish, close và outbox. Rà soát thêm whitelist body lồng salary và query skillIds rỗng để tránh chấp nhận input Nest từ chối. Đây mới là implementation/test source, chưa xác nhận runtime bằng Maven.
+- File / bằng chứng: `backend/core/src/main/java/vn/rms/core/jobs/`, `backend/adapters/src/main/java/vn/rms/adapters/jobs/JdbcJobRepository.java`, `backend/api/src/main/java/vn/rms/api/jobs/`, `backend/api/src/test/java/vn/rms/api/jobs/JobsApiIntegrationTest.java`, `Docs/spring-boot-routes.md`.
+- Kiểm tra đã chạy: Đối chiếu source Nest, schema, migration plan và hướng dẫn/test docs; kiểm tra diff/source thủ công. Chưa chạy Maven.
+- Kiểm tra chưa chạy / coverage: Testcontainers/Maven chưa chạy theo điều phối để tránh cạnh tranh với lượt Maven của package khác; JaCoCo chưa đo; parity Nest/Java chưa so bằng fixture chung.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema hoặc API contract đã chốt; route inventory ghi implementation và tests pending. Giữ hành vi Nest hiện tại, kể cả publish dùng application clock sau locks dù project specification mô tả DB time.
+- Phần còn thiếu / blocker: Cần chạy Maven/Testcontainers phối hợp và xử lý lỗi compile/test nếu có; cần parity fixture giữa Nest và Java. Không có blocker khác đã xác nhận.
+- Bước tiếp theo: Chờ các package ngừng Maven, chạy verify phối hợp, sửa lỗi, rồi cập nhật bằng chứng route.
+
+### 2026-12-21 20:15 (Asia/Saigon) — Codex — Port hồ sơ ứng viên và tin đã lưu
+
+- Mã báo cáo: `20261221-2015-CODEX-java-migration-p4-candidate`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex; các lát cắt company/jobs/worker/application đang được hỗ trợ song song bởi agent.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: P4, UC12/UC14, R22–R26.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, commit chứa báo cáo này; chưa gộp main.
+- Đã hoàn thành: Thêm R22–R26 với kiểm tra account active, email verified, role CANDIDATE, version hồ sơ, chuẩn hóa text/skill IDs, kiểm tra skill active, phân trang, visibility tin, idempotent save/delete và outbox trong cùng transaction. Đã thêm Testcontainers tests cho profile GET/PATCH, stale version, unknown field, saved-job GET/PUT/DELETE và không phát event lặp khi thao tác idempotent. Chưa xác nhận hành vi bằng test run.
+- File / bằng chứng: `backend/api/src/main/java/vn/rms/api/candidate/CandidateController.java`, `CandidateManagementService.java`, `CandidateProfilePatchRequest.java`, `backend/api/src/test/java/vn/rms/api/candidate/CandidateApiIntegrationTest.java`, `Docs/spring-boot-routes.md`.
+- Kiểm tra đã chạy: Chưa chạy Maven; worker đang chạy kiểm tra Maven riêng và sẽ phối hợp một lượt verify sau khi dừng. Chưa có parity Nest/Java.
+- Kiểm tra chưa chạy / coverage: Testcontainers chưa chạy; JaCoCo chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema hoặc contract đã chốt; dùng envelope/profile, response 204 cho PUT/DELETE và event schema hiện có.
+- Phần còn thiếu / blocker: Cần chạy integration test cùng toàn bộ backend sau khi các package song song ổn định; chưa có bằng chứng so sánh cùng fixture.
+- Bước tiếp theo: Verify R22–R26, sửa lỗi nếu có, cập nhật route evidence; tiếp tục R11–R20, CV và các phân hệ còn lại.
+
+**21/12/2026 19:50 (Asia/Saigon) — JAVA-MIGRATION-P3-A-20261221: IN_PROGRESS** — Codex tiếp tục migration trên `integration/pr-16-19-local`, chưa gộp main. Phạm vi lượt này là P3 theo `Docs/spring-boot-migration.md`, ưu tiên R01–R10, R27–R35 và R73–R80 (UC01, UC05, UC10, UC11). Đã đọc hướng dẫn agent, phân công, installation, SRS, test plan/spec, migration plan, route inventory, project specification, integration contract và Lab 1/Lab 4 liên quan. `mvn verify` sau lát cắt auth/skills hiện đạt 8/8 JUnit integration tests trên PostgreSQL Testcontainers. Chưa có Java implementation cho các route P3, chưa có worker Java, parity Nest/Java và coverage migration chưa đo. Tiếp tục port từng API theo controller/service Nest, thêm kiểm thử PostgreSQL và cập nhật hợp đồng/đặc tả khi phát hiện thay đổi; không sửa source FE/Nest ngoài phạm vi được giao và không commit/push.
+
+**21/12/2026 19:50 (Asia/Saigon) — JAVA-MIGRATION-P3-A-20261221: IN_PROGRESS** — Codex tiếp tục migration trên `integration/pr-16-19-local`, chưa gộp main. Phạm vi lượt này là P3 theo `Docs/spring-boot-migration.md`, ưu tiên R01–R10, R27–R35 và R73–R80 (UC01, UC05, UC10, UC11). Đã đọc hướng dẫn agent, phân công, installation, SRS, test plan/spec, migration plan, route inventory, project specification, integration contract và Lab 1/Lab 4 liên quan. `mvn verify` sau lát cắt auth/skills hiện đạt 8/8 JUnit integration tests trên PostgreSQL Testcontainers. Chưa có Java implementation cho các route P3, chưa có worker Java, parity Nest/Java và coverage migration chưa đo. Tiếp tục port từng API theo controller/service Nest, thêm kiểm thử PostgreSQL và cập nhật hợp đồng/đặc tả khi phát hiện thay đổi; không sửa source FE/Nest ngoài phạm vi được giao và không commit/push.
+
+**21/12/2026 19:44 (Asia/Saigon) — JAVA-AUTH-FLOWS-20261221: IN_PROGRESS** — Codex đã port R57–R64 trong auth: login/session/logout, register, verify/resend email, forgot/reset password. Registration tạo candidate profile, BCrypt hash, token hash và event outbox trong cùng transaction; token mail dùng AES-GCM/AAD theo schema event hiện có. `.\backend\mvnw.cmd -B -f backend/pom.xml verify "-Dsurefire.failIfNoSpecifiedTests=false"` đạt 8/8 JUnit integration tests trên PostgreSQL 17.6 Testcontainers; Flyway V1–V6 đạt. Chưa có worker Java gửi email, chưa chạy hai runtime với cùng fixture và chưa đo coverage toàn phạm vi. Không commit/push; nhánh `integration/pr-16-19-local`, chưa gộp main. Tiếp theo port worker/outbox hoặc tiếp tục các phân hệ theo P3–P6, đồng thời giữ route evidence chính xác.
+
+**21/12/2026 19:32 (Asia/Saigon) — JAVA-AUTH-SESSION-20261221: IN_PROGRESS** — Codex đã port lát cắt đăng nhập/session/logout theo runtime NestJS trên `integration/pr-16-19-local`, chưa gộp main. Đã thêm BCrypt cost 10, cookie 24h HttpOnly/SameSite=Lax, session cookie/Bearer, thu hồi phiên, Origin/CSRF, JSON lỗi và PostgreSQL integration tests. `.\backend\mvnw.cmd -B -f backend/pom.xml verify` đạt, 4 JUnit integration tests qua Testcontainers PostgreSQL 17.6; JaCoCo report tạo cho module API nhưng coverage toàn migration chưa đo. SRS ghi mật khẩu 10 ký tự ở một đoạn trong khi Nest register/reset runtime kiểm tối thiểu 8 code point; giữ hành vi runtime và để lại sai khác cần nhóm thống nhất trước cutover. Tiếp theo triển khai register/verify/resend/forgot/reset cùng outbox rồi mới mở A–D.
+
+**21/12/2026 19:21 (Asia/Saigon) — JAVA-MIGRATION-CONTINUE-20261221: IN_PROGRESS** — Codex tiếp tục triển khai theo `Docs/spring-boot-migration.md` trên nhánh `integration/pr-16-19-local`, chưa gộp main. Đã chạy lại `.\backend\mvnw.cmd -B -f backend/pom.xml verify`; Maven compile được phần auth mới nhưng `SkillsApiIntegrationTest` lỗi khởi tạo Spring context vì chưa có bean `PasswordEncoder`. Flyway/Testcontainers đã khởi động PostgreSQL 17.6 và áp 6 migration thành công trước khi context lỗi. Chưa sửa auth trong lượt này. Tiếp theo khai báo BCrypt encoder, hoàn thiện HTTP auth/session và test cookie, bearer, CSRF, logout; sau đó tiếp tục P2–P8 theo plan, không tuyên bố parity khi chưa so cùng fixture.
+
+**21/12/2026 17:43 (Asia/Saigon) — LOCAL-PR-INTEGRATION-20261221: DONE (tích hợp local)** — Đã ghép PR #16–#19 trên `integration/pr-16-19-local` từ `origin/main` `a4be985`; bốn head PR hiện là ancestor của local HEAD `8f45259`. Các check riêng của bốn PR đều xanh. Test tích hợp local backend, contract, web, JUnit rules, typecheck, lint và build đạt sau khi xử lý hai lỗi FE do contract test cũ và test id chưa ổn định. Chưa push nhánh và chưa merge các PR trên GitHub.
+
 **21/12/2026 16:59 (Asia/Saigon) — MODULE-A-CI-PUSH-20261221: DONE (push và CI trên code hiện tại)** — Các commit `1106c86`, `c52af29`, `8fdc0c9` đã push lên `origin/pr/module-a`, tạo PR #16 head `8fdc0c955567629adb3ad03ba5e2b1380636bcba`. Cả run push [50774854204](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774854204) và run pull request [50774860279](https://github.com/Truong102006/recruitment-management-system/actions/runs/50774860279) đều xanh với backend và quality-gate. Unit 415/415, integration 135/135, contract 25/25 cùng typecheck/lint/build/migration/evidence đạt. Bản cập nhật tiến độ này sẽ được commit/push riêng và kiểm CI lại. Phân hệ A vẫn `IN_PROGRESS` do BB-A01 còn lệch HTTP và BB-A04 phụ thuộc worker email.
 
 **21/12/2026 16:43 (Asia/Saigon) — MODULE-A-CI-20261221: IN_PROGRESS** — Local unit 52 suite / 415 test (coverage nhánh 70,23%), integration 18 / 135, contract 2 / 25, typecheck, lint, build, db validate, môi trường test 3/3, evidence 8/8 và migration verification đều đạt. Lần integration đầu dùng fallback PostgreSQL cổng 5432 và lỗi auth, sau đó đặt rõ `TEST_DATABASE_URL` vào container RMS riêng cổng 55433 và đạt. Code/test đã commit local `1106c86` và `c52af29`; docs còn chờ commit. Remote `origin/pr/module-a` vẫn ở SHA cũ `2a1ba6e` với CI coverage 69,88% fail; chưa push nên CI mới chưa chạy. Tiếp theo commit docs, push không force và xử lý lỗi CI mới. Nhánh chưa gộp main.
@@ -104,12 +201,12 @@ Các công việc trên nhánh cá nhân chưa được báo cáo vào đây ch�
 
 | Mã   | Chức năng                      | Phụ trách | Trạng thái công việc (xem tích hợp) | Bằng chứng / phần còn thiếu                                                                                                                                                        |
 | ---- | ------------------------------ | --------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UC01 | Đăng tin tuyển dụng | BE1 | IN_PROGRESS | Lifecycle/DTO và sửa OWNER/normalize đã trên main qua PR #1/#10; Outbox BE3 có source qua PR #12. Nhánh `pr/module-a` có sửa mapper giữ lương 0 và kiểm tra tạo/sửa/công bố/đóng tin trong E2E 13/13; chưa gộp main, chưa nghiệm thu HTTP liên thông, tải và audit toàn luồng. |
+| UC01 | Đăng tin tuyển dụng | BE1 | IN_PROGRESS | Lifecycle/DTO và sửa OWNER/normalize đã trên main qua PR #1/#10; Outbox BE3 có source qua PR #12. Nhánh `pr/module-a` có sửa mapper giữ lương 0 và kiểm tra E2E; nhánh migration local đã thêm R77–R80 cùng Testcontainers tests, chưa chạy Maven phối hợp hoặc so fixture Nest/Java. Chưa nghiệm thu HTTP liên thông, tải và audit toàn luồng. |
 | UC02 | Nộp CV ứng tuyển | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã sửa `ApplyJobDialog` nạp CV `READY` thật, sửa `CR-B-NEW-07` (Prisma 6 `P2010`/`23505` → `409`), PASS `ModuleBApiTest`, `E2E-B02`, `BB-B05..B06` trên `feat/module-b` (chưa gộp `main`). |
 | UC03 | Phỏng vấn trực tuyến | BE3 | IN_PROGRESS | Nhánh feat/module-c kiểm chứng join API và UI15 trên PostgreSQL local, đã mở màn hình tham gia Jitsi. Chờ review/tích hợp. Chưa kiểm chứng truyền media hai chiều và thu hồi phiên đang kết nối trên Jitsi riêng. |
 | UC04 | Đăng ký và xác thực | BE1 | IN_PROGRESS | QA-AUTH-ROLES-01 sửa binding Outbox ở working tree, AppModule thật register/verify/session/CSRF/logout đạt; browser register/login cho 5 role ở 3 viewport đạt. Nhánh `pr/module-a` có E2E register/login/reset đạt; A01 HTTP 201/202 cần nhóm thống nhất, A04 cần worker cung cấp link mail. Chưa gộp bản sửa, HTTPS và production chưa nghiệm thu. |
-| UC05 | Tìm kiếm và xem tin | BE1 | IN_PROGRESS | Sửa sort và migration NFC đã vào main PR #10; FE danh sách/chi tiết đã vào main PR #9/#11. Nhánh `pr/module-a` thêm lọc lương, tiền tệ, page size và URL; E2E kiểm tra 25 kết quả và biên trạng thái đạt. Chưa gộp main, chưa xác nhận migration dùng chung, tải và nghiệm thu FE–BE toàn luồng. |
-| UC06 | Quản lý CV và thay CV đã nộp | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã hoàn thiện `CvController`, `CvModule`, `S3QuarantineStore`/`LocalQuarantineStore`, `PdfSafetyInspector`, đóng `UT-DEF-01`, `ST-DEF-01`, `CR-DEF-02/03/09`; PASS live trên MinIO `rms-cv` + PostgreSQL (`ModuleBApiTest`, `E2E-B01/B03`, `BB-B02..B04/B07..B09`) trên `feat/module-b` (chưa gộp `main`; còn consumer worker/ClamAV thật ngoài phạm vi). |
+| UC05 | Tìm kiếm và xem tin | BE1 | IN_PROGRESS | Sửa sort và migration NFC đã vào main PR #10; FE danh sách/chi tiết đã vào main PR #9/#11. Nhánh migration local đã thêm R73–R76 và R75 filter tests; chưa chạy Maven phối hợp hoặc so fixture Nest/Java. Chưa xác nhận migration dùng chung, tải và nghiệm thu FE–BE toàn luồng. |
+| UC06 | Quản lý CV và thay CV đã nộp | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Nest CV đã có trên nhánh `feat/module-b`. Spring Boot đang port R36–R46, local storage, PDF scanner và worker. Test CV đang chạy, S3 và parity còn thiếu. Các thay đổi chưa gộp main. |
 | UC07 | Xét duyệt và rút hồ sơ | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã đồng bộ route/method FE–BE, filter `jobId`/`status`/`q`, endpoint `pending`, ẩn nhảy cóc `SHORTLISTED`, nút từ chối CV; PASS `ModuleBApiTest`, `E2E-B03/B04`, `BB-B09..B11` trên `feat/module-b` (chưa gộp `main`; hủy lịch phỏng vấn thật chờ BE3 HTTP). |
 | UC08 | Quản lý lịch phỏng vấn | BE3 | IN_PROGRESS | Nhánh feat/module-c đã kiểm chứng đặt, phản hồi, xác nhận, đổi/hủy lịch và chống trùng slot trên PostgreSQL local. Chờ review/tích hợp. |
 | UC09 | Công bố kết quả | BE3 | IN_PROGRESS | feat/module-d: 5 ca HTTP D kiểm gồm preview, HIRED/REJECTED, retry và Candidate DTO. SQL xác nhận mỗi kết quả có 1 OutboxEvent và 1 notification. Chờ điểm gắn UI23 và email kết quả. |
@@ -172,7 +269,13 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 | Mã            | Hạng mục / người phụ trách                                                        | Trạng thái  | Bằng chứng và phạm vi hoàn thành                                                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PUBLISH-ALL | Công bố toàn bộ source/config/docs qua PR #20 / Codex | IN_PROGRESS | Nhánh feat/spring-boot-cloud-demo, CI đạt cho head trước báo cáo, chờ merge. |
+| MERGE-PR16-19 | Gộp bốn PR phân hệ A/B/D/C vào main / Codex | DONE | Bốn PR đã MERGED, main 291b806, CI 50848384042 success. Workspace local được giữ nguyên trên integration/pr-16-19-local. |
+| CLOUD-DEMO-DATA | Seed dữ liệu demo cloud UC01–UC16 và lưu PDF cloud / Codex | DONE (phạm vi dữ liệu) | Neon có đủ trạng thái hồ sơ/lịch, data/role/tenant liên kết, PDF bytea và URL ký. Kiểm tra API 22/22, browser smoke 27/27, Jest 518/518, lint/typecheck và seed lặp đạt. Thay đổi local chưa commit, chưa gộp main. Worker/SMTP/Jitsi thực tế nằm ngoài bằng chứng dữ liệu. [Hướng dẫn](../Docs/cloud-demo-data.md). |
+| JAVA-MIGRATION | Chuyển backend API + Worker sang Spring Boot, UC01–16 / Codex hỗ trợ | IN_PROGRESS | Các module Java đã có code ở nhiều mức hoàn thiện, gồm đọc, đề xuất và join lịch. Verify sau R72 đạt 55 test và skip 1 test MinIO. Test riêng thêm ca lịch hủy đạt. S3 đạt 1/1 với image MinIO cộng đồng thay thế. Còn thiếu lifecycle phỏng vấn, đánh giá, hủy bảo mật và kiểm thử parity, vận hành, cutover. Coverage toàn migration chưa đo. [Kế hoạch](../Docs/spring-boot-migration.md), [87 route](../Docs/spring-boot-routes.md). |
+| JAVA-MIGRATION-P3-A-20261221 | Port company/membership, jobs và admin Java theo P3 / Codex | IN_PROGRESS | Đã ghi phạm vi R01–R10, R27–R35, R73–R80 trước khi code. Maven verify nền auth/skills đạt 8/8. Đang đọc/đối chiếu Nest runtime, DTO, SQL constraints và ca BB-A; chưa có route P3 Java, chưa gộp main. |
 | MODULE-A-DELIVERY-20261221 | Hoàn thiện kế hoạch Phân hệ A / Codex | IN_PROGRESS | `pr/module-a` tại `2a1ba6e` cùng thay đổi local, E2E A 13/13, 12 ca Lab đạt theo phạm vi ghi nhận, A01 lệch 201/202 và A04 chờ link email. [Kế hoạch](../progress.md). |
+| LOCAL-PR-INTEGRATION-20261221 | Tích hợp cục bộ PR #16–#19 / Codex | DONE (local integration) | `integration/pr-16-19-local` từ `origin/main` `a4be985`, HEAD `8f45259`; PRs vẫn mở, chưa push/merge GitHub. Các log Phân hệ A–D được giữ trong sổ. |
 | SHIP-INTEGRATION-20261026 | Tích hợp working tree BE/FE/QA/tài liệu / Codex | DONE (phạm vi tích hợp Git) | PR [#13](https://github.com/Truong102006/recruitment-management-system/pull/13) qua backend và quality-gate push/PR; squash merge `main` `2c4f72d`. 413 unit, 135 integration, 25 contract, 241 FE test local đạt; không đồng nghĩa nghiệm thu các UC. |
 | CLOUD-PROFILE-REPAIR-01 | Sửa schema/profile ứng viên trên cloud / Codex | DONE (phạm vi lỗi cloud) | Cloud đủ 6 migration, 8 profile/8 CANDIDATE; 33 API checks + smoke browser save/persist/restore đạt. Regression migration/local smoke/typecheck/lint/diff đạt. [Báo cáo](../plans/reports/261026-0100-cloud-profile-repair.md); source đã vào `main` qua PR #13 `2c4f72d`. |
 | CLOUD-ROLE-ACCOUNTS-01 | Lưu tài khoản role demo vào cloud theo yêu cầu người dùng / Codex | DONE (account/role/membership) | 7 account, 2 company demo, 4 membership; 6 login/session/membership/logout đạt và LOCKED 401. Lần tạo account chưa có profile; nay đã sửa qua CLOUD-PROFILE-REPAIR-01. [Bằng chứng ban đầu](../plans/reports/261026-0051-cloud-role-accounts.md). |
@@ -215,7 +318,9 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 | OPS-01        | Hiệu năng, backup/restore và vận hành / BE3 điều phối, cả nhóm kiểm chứng         | TODO        | Chưa đo/chưa diễn tập                                                                                                                                                                                             |
 
 ### Phối hợp hiện hành sau đối chiếu source 25/10/2026
+- JAVA-MIGRATION ngày 21/12/2026 — `IN_PROGRESS`. Verify sau R72 đạt 55 test và skip 1 test MinIO. Test riêng join với ca lịch hủy đạt. S3 đã kiểm với image MinIO cộng đồng thay thế, chưa xác minh image triển khai gốc. Còn thiếu các thao tác lifecycle lịch, đánh giá, security-cancel, parity và diễn tập cutover. Chưa đo coverage toàn migration.
 
+- JAVA-PLAN ngày 21/12/2026 — Đã lập kế hoạch, chưa chuyển runtime. Không có blocker tài liệu. Bước tiếp theo khi triển khai là chốt SHA và đo baseline P0, gồm sai lệch BB-A01.
 - CI PR #16, cập nhật 21/12/2026: log hiện có trên GitHub chạy SHA `2a1ba6e` và fail do coverage nhánh 69,88%, kéo `quality-gate` fail theo. Local đã thêm nhánh test mapper salary và xác nhận 70,23% coverage; fixture tax code đổi sang `12@3`. Unit 52/415, integration 18/135, contract 2/25, typecheck/lint/build, database validation, test harness, evidence và migration verification đều đạt trên local. Code/test local đã có commit `1106c86` và `c52af29`, docs cập nhật đang chờ commit; remote chưa đổi nên CI mới chưa chạy. Branch `pr/module-a`, PR #16 vẫn mở, chưa gộp main.
 - CI sau push, cập nhật 21/12/2026: `1106c86`, `c52af29`, `8fdc0c9` đã push lên `pr/module-a`, head SHA `8fdc0c955567629adb3ad03ba5e2b1380636bcba`. Run push `50774854204` và run pull request `50774860279` đều báo backend `pass` và quality-gate `pass`. Không còn lỗi CI trên code/test của SHA này. Sổ tiến độ cập nhật kết quả CI đang được ghi nhận trong commit kế tiếp; nhánh chưa gộp main.
 - 21/12/2026 — Phân hệ A đã bổ sung bộ lọc, sửa lương, Blog, MBTI và cập nhật quyền UI sau chuyển OWNER. Trên `pr/module-a`, E2E 13/13, Jest 265/265, Vitest 128/128, JUnit 30/30 offline và 35/35 live. Lab 12 ca đạt theo phạm vi ghi nhận, BB-A01 lệch HTTP 201/202 và BB-A04 chờ link email. Coverage A BE 90,93% dòng/76,53% nhánh, FE 88,53% dòng/75,90% nhánh. Chưa gộp main.
@@ -225,6 +330,7 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Công việc tích hợp 26/10: SHIP-INTEGRATION-20261026 DONE cho Git; PR #13 qua backend/quality-gate push và PR, squash merge `main` `2c4f72d`. Không có blocker tích hợp. E2E/provider và nghiệm thu UC toàn hệ thống vẫn mở; bước tiếp theo là chủ sở hữu từng UC kiểm chứng liên thông và cập nhật sổ theo bằng chứng mới.
 - Công việc cloud 26/10: CLOUD-ROLE-ACCOUNTS-01 và CLOUD-PROFILE-REPAIR-01 DONE đúng phạm vi; cloud đủ 6 migration, 8 profile và API/browser profile đã kiểm thật. Migration backfill/test/tài liệu đã vào Git qua PR #13. Có schema không thay nghiệm thu toàn BE2/BE3; các nhóm tiếp tục hoàn thiện API/provider còn thiếu.
 - Công việc QA auth hiện tại: QA-AUTH-ROLES-01 DONE cho source/fixture local; sửa BE3 binding và GET `/api/companies`, public DTO/OpenAPI/đặc tả/contract đã vào main qua PR #13. 7 tài khoản và test/browser có bằng chứng trên lượt QA local; cần nghiệm thu provider riêng.
+- Cập nhật cloud demo 21/12/2026 23:28: CLOUD-DEMO-DATA hoàn thành trong phạm vi tạo dữ liệu, PDF và kiểm tra API/browser đã ghi nhận. Runtime API dùng Neon và CV_STORAGE_DRIVER=postgres. Không dùng database/MinIO local cho bộ demo. Worker vẫn dừng vì SMTP hiện là Mailpit local; giao mail thực và media Jitsi chưa nghiệm thu. Bước tiếp theo của người demo là chọn doanh nghiệp `[DEMO CLOUD] Talento Technology` và kịch bản trong `Docs/cloud-demo-data.md`. Java migration còn IN_PROGRESS độc lập.
 - Công việc đang làm: BE1/BE2/BE3 và FE1/FE2 tiếp tục nghiệm thu trên `main` `4fba158`; riêng DOC-PROGRESS-AUDIT-01 đối chiếu source và cập nhật sổ. Các PR #9/#10/#11/#12 đã merge; không còn blocker chờ merge những PR này.
 - Blocker/giới hạn: `npm run dev:api` lỗi dependency injection khi chạy `tsx watch` (bản JS build từng khởi động và trả HTTP 200); chưa có interview/evaluation/reporting HTTP, API CV thật, provider Jitsi/SMTP/S3/scanner và E2E. Trạng thái migration trên DB dùng chung chưa được xác nhận. Điều kiện gỡ: sửa runtime dev, hoàn thiện endpoint/provider rồi chạy migration có kiểm soát và nghiệm thu liên thông trên môi trường phù hợp.
 - Bước tiếp theo: BE1/BE2/BE3 kiểm lại register/Outbox/InterviewLifecycle và các hợp đồng HTTP trên source đã merge; FE1/FE2 thay fallback bằng tích hợp API được nghiệm thu; QA chạy test toàn repo, E2E, coverage và lưu bằng chứng theo commit. Người phụ trách migration xác nhận DB target trước khi triển khai; không tự áp SQL lên DB chung từ bản audit tài liệu này.
@@ -240,6 +346,22 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-21 23:47 (Asia/Saigon) — Codex — Xuất bản toàn bộ mã nguồn qua PR #20
+
+- Mã báo cáo: 20261221-2347-CODEX-publish-all-pr20
+- Người thực hiện / AI hỗ trợ: Codex theo yêu cầu người dùng.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: PUBLISH-ALL, Java migration, cloud-demo, CV storage, CI và tài liệu.
+- Trạng thái: IN_PROGRESS, đã push và chờ merge.
+- Nhánh / commit / PR / tích hợp main: feat/spring-boot-cloud-demo, c1a58b6 và 04bd2e9, PR #20, chưa gộp main.
+- Đã hoàn thành: Commit toàn bộ 191 file source/config/docs đang chờ. Đồng bộ main và giữ lịch sử tiến độ. Sửa executable bit backend/mvnw cho Linux CI. Không đổi runtime mặc định sang Java.
+- File / bằng chứng: https://github.com/Truong102006/recruitment-management-system/pull/20 và CI 50849378952, 50849364573. Báo cáo Maven tại backend/*/target/surefire-reports/.
+- Kiểm tra đã chạy: npm run typecheck và npm run lint đạt. mvn -B -f backend/pom.xml verify BUILD SUCCESS, tests/failures/errors/skipped = [56, 0, 0, 1]. Cả hai lượt CI push/PR đạt backend, java-backend, quality-gate. git diff --cached --check đạt. Quét giá trị bí mật từ env không phát hiện credential cloud trong nội dung công bố, các giá trị local fixture được giữ cho cấu hình development.
+- Kiểm tra chưa chạy / coverage: Không chạy lại demo browser trong lượt xuất bản. JaCoCo report được tạo, chưa tổng hợp tỷ lệ coverage. MinIO integration có điều kiện có thể bị skip, không coi migration hoàn tất.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Công bố cv_object migration và adapter PostgreSQL cùng phần Spring Boot hiện có, xem Docs/project-specification.md và Docs/spring-boot-migration.md. Không tự chạy seed hoặc deploy cloud trong lượt này.
+- Phần còn thiếu / blocker: Chờ CI trên commit tiến độ mới, merge và xác minh main. Migration Spring Boot vẫn đang dở theo kế hoạch. .env, .env.local-demo, credential thật và build output được loại trừ bằng gitignore.
+- Bước tiếp theo: Merge PR #20 sau CI đạt, xác minh main và cập nhật trạng thái tích hợp.
+
 
 ### 2026-12-21 23:36 (Asia/Saigon) — Codex — Đồng bộ PR #18
 - Mã báo cáo: 20261221-2336-CODEX-merge-pr18-sync
@@ -286,6 +408,311 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: Push commit đồng bộ PR #17, theo dõi CI và tiếp tục merge theo yêu cầu.
 
 
+
+
+### 2026-12-21 23:41 (Asia/Saigon) — Codex — Hoàn tất merge bốn PR
+
+- Mã báo cáo: 20261221-2341-CODEX-merge-pr16-19-complete
+- Người thực hiện / AI hỗ trợ: Codex theo yêu cầu người dùng.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: MERGE-PR16-19, phân hệ A/B/C/D.
+- Trạng thái: DONE trong phạm vi merge.
+- Nhánh / commit / PR / tích hợp main: Đã gộp main trên GitHub, PR #16 29102aa041f49beb67e1ec4e2c2d9c76f8fd5164, #17 cf91a47110d01270b0dc7e3b099af2323033419e, #19 43aff534bc086f6a7827ec4a4f1e9aed63a5764c, #18 291b8060b91464ea1fe7c8509a2bb9b092e81e92. Local vẫn ở integration/pr-16-19-local.
+- Đã hoàn thành: Merge lần lượt A, B, C, D bằng merge commit sau khi kiểm tra CI. Giải quyết conflict tiến độ, giữ lịch sử các phân hệ. Conflict test deadline dùng 86_400_000 ms tương đương biểu thức cũ. Không force push, không bỏ qua CI.
+- File / bằng chứng: progress/README.md, apps/api/src/modules/job/tests/services.spec.ts trên các nhánh PR. https://github.com/Truong102006/recruitment-management-system/actions/runs/50848384042
+- Kiểm tra đã chạy: gh pr view xác nhận cả bốn MERGED. gh pr checks xác nhận các head cập nhật đạt. CI main cuối đạt backend và quality-gate, gồm typecheck, lint, build, migration, unit/integration/contract và xác minh evidence. git merge-base --is-ancestor cho bốn head gốc đều exit 0. git diff 8f45259 origin/main chỉ khác 46 dòng tiến độ. git diff --check cho phần tiến độ mới đạt.
+- Kiểm tra chưa chạy / coverage: Không chạy lại ứng dụng localhost trong phạm vi merge. Không tổng hợp số coverage trong lượt này. CI có cảnh báo action dùng Node 20 deprecated, runner chuyển sang Node 24 và job vẫn thành công.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Tích hợp nguyên nội dung bốn PR, không thêm thay đổi nghiệp vụ ngoài chúng. Không đưa WIP cloud-demo/Java hoặc bí mật môi trường lên GitHub.
+- Phần còn thiếu / blocker: Không còn blocker merge. WIP local vẫn chưa commit, không thuộc kết quả merge này. Không đổi branch thư mục gốc để giữ nguyên công việc đang dở.
+- Bước tiếp theo: Các thành viên có thể đồng bộ main. Công việc cloud-demo/Java tiếp tục được theo dõi ở các mục riêng.
+
+
+### 2026-12-21 23:28 (Asia/Saigon) — Codex — Bộ dữ liệu demo cloud toàn chức năng
+
+- Mã báo cáo: 20261221-2328-CODEX-cloud-demo-data
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Dữ liệu demo UC01–UC16, FR01–FR15, trạng thái hồ sơ/lịch, quyền nhiều vai trò và doanh nghiệp, driver PDF PostgreSQL. Nội dung Blog/Tools/VI–EN sử dụng source frontend.
+- Trạng thái: DONE trong phạm vi dữ liệu seed, storage NestJS và smoke test được mô tả; không nghiệm thu thay các UC hoặc Lab.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main. Giữ các thay đổi có sẵn của người khác.
+- Đã hoàn thành: Seed cộng thêm có namespace và transaction trên Neon. 16 tài khoản demo, 6 công ty demo, 36 tin demo, 19 hồ sơ đủ 8 trạng thái, 15 lịch đủ 7 trạng thái, 4 phiếu, 52 thông báo, audit và sự kiện demo, yêu cầu đổi CV và tin đã lưu. 9 PDF thật được lưu bytea trên cloud. Lượt seed thứ hai giữ nguyên số lượng. Tổng cloud sau seed/kiểm tra có 23 user, 9 company, 40 job, 13 metadata CV (gồm CV kiểm tra đã xóa), 19 application, 15 interview, 4 evaluation, 52 notification và 33 outbox. Mật khẩu chỉ đặt lại đúng 16 email demo reserved, không ghi vào report. API cloud được khởi động lại với driver PostgreSQL; proxy cùng origin được lưu vào env frontend riêng.
+- File / bằng chứng: `scripts/database/seed-cloud-demo.mjs`, `verify-cloud-demo.mjs`, `verify-cloud-demo-ui.mjs`; `libs/platform/storage/postgres-quarantine.store.ts` và `.spec.ts`; module/controller CV; `prisma/schema.prisma`, migration `20261221162000_cloud_cv_object_storage`; bản SQL Flyway V7 tương đương và README; `.env.example`, `Docs/cloud-demo-data.md`, `Docs/project-specification.md`; `.env`/`apps/web/.env.local` riêng bị Git ignore. Manifest và report thực tại `reports/cloud-demo/{manifest,verification,browser,database-check}.json`, ảnh tại `reports/cloud-demo/screenshots/` (Git ignore).
+- Kiểm tra đã chạy: Prisma validate/migrate deploy thành công trên `neondb`; hai lượt seed `--apply --host=<configured host>` thành công, lượt hai không nhân đôi. Verify API 22/22 gồm login/session các role, sai quyền tenant, thống kê, join grant, result preview, PDF upload/check/read/delete. Playwright smoke 27/27 route trên localhost với mock tắt. `npx jest --config jest.config.cjs --runInBand --coverage=false` đạt 63 suite/518 test, log `%TEMP%/rms-cloud-demo-unit.log`. ESLint 4 file TS thay đổi, `tsc -p apps/api/tsconfig.build.json --noEmit`, build API và `git diff --check` đạt. Prisma SQL và Flyway V7 so byte giống nhau.
+- Kiểm tra chưa chạy / coverage: Chưa đo coverage trong lượt này, chưa chạy lại toàn bộ integration/Lab/load/Java migration. Chưa kiểm SMTP giao mail thật hoặc media Jitsi hai chiều. Đợt API harness đầu sai cách đọc envelope/field và dùng nhầm quyền evaluation-context, đã sửa và chạy 22/22. Lượt browser đầu thử login khi seed đang khóa user bị timeout, sau seed chạy lại đạt 27/27. Lệnh chọn unit test từng trỏ một file controller spec không tồn tại, sau đó chạy bộ unit thực có đủ 518 test đạt.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Thêm bảng storage tùy chọn `cv_object` (1 byte..10 MiB, PK object_key/version_id), chọn `CV_STORAGE_DRIVER=postgres`. Giữ hợp đồng HTTP upload/download, quyền sở hữu và signed-token hiện có. Java có SQL V7 nhưng chưa có adapter PostgreSQL PDF. Cloud tiếp tục dùng Prisma để quản lý migration, không chạy Flyway trực tiếp lên DB cloud có dữ liệu.
+- Phần còn thiếu / blocker: Không có blocker cho bộ dữ liệu. Worker đang dừng, SMTP vẫn là Mailpit local, Jitsi domain riêng chưa cấu hình. Thông báo seed hiện được; tác vụ nền phát sinh mới chờ worker. Các sự kiện/notification seed được ghi rõ là synthetic, không phải chứng cứ runtime đã gửi. Cửa sổ join-now hết hạn theo thời gian thực, cần tạo lịch mới khi demo vào ngày khác.
+- Bước tiếp theo: Dùng hướng dẫn cloud demo và các ID trong manifest để kiểm thử tương tác. Việc tích hợp SMTP/Jitsi/worker thực tế và migration Spring Boot tiếp tục được theo dõi riêng.
+
+### 2026-12-21 21:32 (Asia/Saigon) — Codex — Xác minh Java sau R72
+
+- Mã báo cáo: 20261221-2132-CODEX-java-migration-verify
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: P5, UC08, R72 và kiểm thử toàn backend Java.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Chạy verify sau khi thêm join và kiểm riêng trường hợp lịch bị hủy cùng các trường hợp trong báo cáo trước.
+- File / bằng chứng: `%TEMP%/rms-java-verify-join.log`, `%TEMP%/rms-java-join-final.log`, `backend/api/src/test/java/vn/rms/api/application/ApplicationApiIntegrationTest.java`.
+- Kiểm tra đã chạy: `mvnw -B -f backend/pom.xml verify -Dsurefire.failIfNoSpecifiedTests=false` đạt 55 test, skip 1 test MinIO. Test riêng `ApplicationApiIntegrationTest#joinRequiresEligibleParticipantAndOpenConfirmedRoom` đạt 1/1 sau bổ sung ca lịch hủy. `git diff --check` đạt.
+- Kiểm tra chưa chạy / coverage: Chưa so Nest/Java trên fixture chung, chưa chạy production Jitsi, race thu hồi, E2E hoặc đo coverage toàn migration.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không có thay đổi thêm ngoài R72 đã ghi trong báo cáo trước.
+- Phần còn thiếu / blocker: R69–R71, R10, R47–R56, lifecycle dùng chung, parity và P7/P8 chưa hoàn thành.
+- Bước tiếp theo: Tiếp tục port lifecycle lịch, đánh giá và các gate còn thiếu.
+
+### 2026-12-21 21:28 (Asia/Saigon) — Codex — Kiểm tra join phòng phỏng vấn
+
+- Mã báo cáo: 20261221-2128-CODEX-java-migration-r72
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: P5, UC08, R72 và token Jitsi local.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Endpoint join kiểm tra điều kiện tham gia, công ty, trạng thái phòng và cửa sổ thời gian, ký token qua JCA. Đã cập nhật danh mục route và đặc tả tiến độ.
+- File / bằng chứng: `backend/api/src/main/java/vn/rms/api/interview/InterviewJoinService.java`, `InterviewReadController.java`, `ApplicationApiIntegrationTest.java`, `Docs/spring-boot-routes.md`, `Docs/project-specification.md`.
+- Kiểm tra đã chạy: `mvnw -B -f backend/pom.xml -pl api -am test -Dtest=ApplicationApiIntegrationTest#joinRequiresEligibleParticipantAndOpenConfirmedRoom -Dsurefire.failIfNoSpecifiedTests=false` đạt 1/1 trên PostgreSQL Testcontainers, log `%TEMP%/rms-java-join.log`.
+- Kiểm tra chưa chạy / coverage: Lượt verify sau khi thêm R72 đang chạy, ca trạng thái lịch không hợp lệ thêm sau biên dịch chưa chạy. Parity, production Jitsi, race thu hồi, E2E và coverage toàn migration chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Thêm implementation Java của route hiện có, không chủ đích thay contract. Chưa xác minh tương thích hai runtime.
+- Phần còn thiếu / blocker: R69–R71, R10, R47–R56, lifecycle dùng chung, parity và P7/P8 còn thiếu.
+- Bước tiếp theo: Chạy ca mới và verify, tiếp tục port lifecycle lịch và đánh giá.
+
+### 2026-12-21 21:25 (Asia/Saigon) — Codex — Sửa cô lập fixture và tiếp tục R72
+
+- Mã báo cáo: 20261221-2125-CODEX-java-migration-fixture-join
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: P5, R72 và kiểm thử tích hợp Java.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Xóa audit trong fixture test application trước khi dọn user. Thêm implementation join và test đang chạy.
+- File / bằng chứng: `backend/api/src/test/java/vn/rms/api/application/ApplicationApiIntegrationTest.java`, `backend/api/src/main/java/vn/rms/api/interview/InterviewReadController.java`, `backend/api/src/main/java/vn/rms/api/interview/InterviewJoinService.java`.
+- Kiểm tra đã chạy: `mvnw verify` lượt đầu lỗi 6 ca do khóa ngoại audit, lượt sau sửa fixture đạt BUILD SUCCESS, log `%TEMP%/rms-java-verify-retry.log`. Lượt thành công đã biên dịch trước khi thêm join.
+- Kiểm tra chưa chạy / coverage: Test R72 đang chạy. Parity, toàn bộ E2E và coverage toàn migration chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Thêm implementation Java cho endpoint join hiện có, chưa xác nhận parity và chưa chuyển runtime.
+- Phần còn thiếu / blocker: R69–R71, R10, R47–R56 cùng kiểm thử parity và gate P7/P8 còn thiếu.
+- Bước tiếp theo: Xác nhận test join, đối chiếu nguồn NestJS và tiếp tục các route còn lại.
+
+### 2026-12-21 21:19 (Asia/Saigon) — Codex — Test đồng thời đề xuất lịch
+
+- Mã báo cáo: `20261221-2119-CODEX-java-interview-concurrency`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION P5, UC08, R68, idempotency.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Bổ sung test hai request cùng key và payload bắt đầu cùng lúc, xác nhận cả hai nhận HTTP 201 và chỉ ghi một interview, một event.
+- File / bằng chứng: `backend/api/src/test/java/vn/rms/api/application/ApplicationApiIntegrationTest.java`, `backend/api/target/surefire-reports/`, `Docs/spring-boot-routes.md`.
+- Kiểm tra đã chạy: Lần đầu test compile fail do thiếu tham chiếu `List`; sau khi sửa, `mvnw -B -f backend/pom.xml -pl api -am test -Dtest=ApplicationApiIntegrationTest#simultaneousProposalRequestsWithSameKeyCreateOneInterview -Dsurefire.failIfNoSpecifiedTests=false` đạt 1/1 trên PostgreSQL 17.6 Testcontainers.
+- Kiểm tra chưa chạy / coverage: Chưa kiểm thử request khác payload chạy đồng thời, replay chéo Nest/Java, rollback hoặc coverage toàn migration.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không thay schema, API hoặc contract trong lượt test này.
+- Phần còn thiếu / blocker: R69–R72, R10, R47–R56 và P7/P8 còn thiếu. Test MinIO thay thế không xác nhận image triển khai thực.
+- Bước tiếp theo: Port lifecycle phỏng vấn và đánh giá, mở rộng kiểm thử đồng thời và parity.
+
+### 2026-12-21 21:17 (Asia/Saigon) — Codex — Port đề xuất lịch phỏng vấn
+
+- Mã báo cáo: `20261221-2117-CODEX-java-interview-propose`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION P5, UC08, R68.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Thêm DTO và service tạo đề xuất, xác nhận quyền recruiter/candidate/interviewer, khóa user/company/job/application, kiểm tra lịch, claim idempotency, ghi participant, outbox và audit trong transaction. Thêm test tạo, replay và từ chối payload khác cùng key.
+- File / bằng chứng: `backend/api/src/main/java/vn/rms/api/interview/`, `backend/api/src/test/java/vn/rms/api/application/ApplicationApiIntegrationTest.java`, `backend/api/target/surefire-reports/`, `Docs/spring-boot-routes.md`.
+- Kiểm tra đã chạy: `mvnw -B -f backend/pom.xml -pl api -am test -Dtest=ApplicationApiIntegrationTest#recruiterProposesInterviewAndIdempotentReplayDoesNotDuplicateEvent -Dsurefire.failIfNoSpecifiedTests=false` đạt 1/1 trên PostgreSQL 17.6 Testcontainers, sau khi kiểm tra thời gian và định dạng UUID. `git diff --check` đạt trước cập nhật sổ.
+- Kiểm tra chưa chạy / coverage: Chưa test đồng thời, replay chéo runtime, lỗi rollback, mọi trạng thái hoặc parity, chưa đo coverage toàn migration.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema hoặc API công khai. R68 Java là port đang hoàn thiện, chưa nghiệm thu tương thích, các lệnh lifecycle còn lại chưa port.
+- Phần còn thiếu / blocker: R69–R72, R10 và R47–R56, kiểm thử MinIO trên đúng image triển khai và các gate P7/P8 còn thiếu.
+- Bước tiếp theo: Tiếp tục port response, reschedule, cancel, join và lifecycle dùng chung, rồi test xung đột và parity.
+
+### 2026-12-21 21:13 (Asia/Saigon) — Codex — Đối chiếu định dạng token CV local
+
+- Mã báo cáo: `20261221-2113-CODEX-java-cv-token-fixture`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION P4, UC06, R46.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Bổ sung test kiểm tra token Java phát ra đúng chuỗi Node khi secret, payload và clock giống nhau, cùng test đọc token Node và phát hiện token bị sửa.
+- File / bằng chứng: `backend/adapters/src/test/java/vn/rms/adapters/cv/LocalCvObjectStoreTest.java`, `backend/adapters/target/surefire-reports/`.
+- Kiểm tra đã chạy: `mvnw -B -f backend/pom.xml -pl adapters -am test -Dtest=LocalCvObjectStoreTest -Dsurefire.failIfNoSpecifiedTests=false` đạt 2/2.
+- Kiểm tra chưa chạy / coverage: Chưa test URL qua HTTP giữa hai runtime và thời hạn thực, chưa đo coverage toàn migration.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema hoặc contract, kiểm tra định dạng URL local đã port.
+- Phần còn thiếu / blocker: Các route lifecycle lịch, đánh giá và security-cancel còn thiếu, S3 cần test trên exact image triển khai, parity và P7/P8 chưa hoàn thành.
+- Bước tiếp theo: Tiếp tục port các route và kiểm thử chéo runtime theo kế hoạch.
+
+### 2026-12-21 21:11 (Asia/Saigon) — Codex — Kiểm tra S3 và quyền CV
+
+- Mã báo cáo: `20261221-2111-CODEX-java-s3-cv-tests`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION P4, UC06, R36–R46, storage S3.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Bổ sung ca sai chủ sở hữu và PDF sai, giới hạn đọc object local, kiểm thử S3 có version và presigned URL trên MinIO cô lập. Cho phép chọn image test qua thuộc tính Maven mà không thay cấu hình triển khai.
+- File / bằng chứng: `backend/adapters/src/main/java/vn/rms/adapters/cv/`, `backend/adapters/src/test/java/vn/rms/adapters/cv/S3CvObjectStoreIntegrationTest.java`, `backend/api/src/test/java/vn/rms/api/cv/CvApiIntegrationTest.java`, `backend/README.md`, `Docs/project-specification.md`, báo cáo Surefire của hai module.
+- Kiểm tra đã chạy: Test CV/local qua Maven đạt API 2/2 và adapter 1/1. `RMS_MINIO_TESTS=true` với `-Drms.minio.testImage=ghcr.io/coollabsio/minio@sha256:4f75fd76598afa23919555d1363e1fb13c632d9bcd4ce8edcf21d3cca2ed0579` đạt S3 1/1 qua Testcontainers, gồm upload, đọc và tải qua URL ký, xóa version. Đây là image do bên thứ ba dựng, không phải image Quay đã chốt trong Compose.
+- Kiểm tra chưa chạy / coverage: Chưa xác nhận exact image Compose, tương thích URL/kho object hai chiều giữa Nest và Java, MinIO trên môi trường tích hợp, parity đầy đủ hay coverage toàn migration.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema. Adapter Java S3 dùng AWS SDK và chọn provider qua cấu hình tương ứng, vẫn cần đối chiếu trước cutover.
+- Phần còn thiếu / blocker: Không còn blocker chạy một test S3 thay thế. Image Quay gốc trả 401; lifecycle phỏng vấn, đánh giá, security-cancel và P7/P8 còn thiếu.
+- Bước tiếp theo: Tiếp tục triển khai các route còn lại và kiểm tra chéo runtime, sau đó thực hiện các gate nghiệm thu theo kế hoạch.
+
+### 2026-12-21 21:08 (Asia/Saigon) — Codex — Maven phối hợp sau port từng phần
+
+- Mã báo cáo: `20261221-2108-CODEX-java-verify`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION, API/worker và quy tắc P1–P6 hiện có.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa có PR, chưa gộp main.
+- Đã hoàn thành: Chạy verify phối hợp sau các lát cắt S3, audit, event, báo cáo và đọc lịch. Bổ sung test worker CV cho checksum đúng/sai và lỗi storage, thêm ca CV sai chủ sở hữu và tệp sai đang kiểm thử riêng.
+- File / bằng chứng: `backend/core/target/surefire-reports/`, `backend/adapters/target/surefire-reports/`, `backend/api/target/surefire-reports/`, `backend/worker/target/surefire-reports/`, `backend/worker/src/test/java/vn/rms/worker/CvEventConsumerTest.java`, `backend/api/src/test/java/vn/rms/api/cv/CvApiIntegrationTest.java`.
+- Kiểm tra đã chạy: `mvnw -B -f backend/pom.xml verify -Dsurefire.failIfNoSpecifiedTests=false` BUILD SUCCESS, 50 test đạt, 1 test MinIO skip, trên PostgreSQL 17.6 Testcontainers. Có 2 core, 1 adapter local, 35 API và 12 worker test đạt. Maven đã biên dịch trước ca CV sai chủ sở hữu và thay đổi giới hạn đọc local được thêm sau đó.
+- Kiểm tra chưa chạy / coverage: Test CV mới đang chạy; MinIO không chạy được do image registry trả 401/404. Parity hai runtime, Jitsi, SMTP thật, E2E, tải, rollback và coverage toàn migration chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema. Các route Java đang port chưa được nghiệm thu tương thích. Worker gửi nội dung auth mail khác runtime Nest hiện tại, còn cần đối chiếu và chốt trước chuyển.
+- Phần còn thiếu / blocker: R10, R47–R56, R68–R72, MinIO và P7/P8 chưa hoàn thành. Test MinIO cần image được truy cập, các phần lập trình khác có thể tiếp tục độc lập.
+- Bước tiếp theo: Kiểm kết quả CV mới, tiếp tục lifecycle phỏng vấn và đánh giá, rồi thực hiện parity và diễn tập theo kế hoạch.
+
+### 2026-12-21 21:03 (Asia/Saigon) — Codex — Quy tắc thời gian phỏng vấn Java
+
+- Mã báo cáo: `20261221-2103-CODEX-java-interview-rules`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION P5, UC03/UC08, R68–R72.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Port quy tắc thời lượng 15–120 phút, kiểm tra người tham gia, cửa sổ join và TTL theo source Nest, thêm test ở các giá trị biên.
+- File / bằng chứng: `backend/core/src/main/java/vn/rms/core/interview/InterviewRules.java`, `backend/core/src/test/java/vn/rms/core/interview/InterviewRulesTest.java`, `backend/core/target/surefire-reports/`.
+- Kiểm tra đã chạy: `mvnw -B -f backend/pom.xml -pl core test -Dtest=InterviewRulesTest` đạt 2/2; `git diff --check` đạt trước cập nhật sổ.
+- Kiểm tra chưa chạy / coverage: Chưa có endpoint mutation hoặc Jitsi Java để nối quy tắc, chưa test cạnh tranh/parity, coverage toàn migration chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema hoặc contract công khai, chỉ thêm quy tắc nội bộ chưa nối runtime.
+- Phần còn thiếu / blocker: Chưa có lệnh tạo, phản hồi, đổi, hủy, join lịch và đánh giá, test MinIO, parity và P7/P8.
+- Bước tiếp theo: Port lifecycle trong transaction dùng chung với ứng tuyển và admin, kiểm tra cạnh tranh và Jitsi.
+
+### 2026-12-21 21:02 (Asia/Saigon) — Codex — Port đọc lịch phỏng vấn
+
+- Mã báo cáo: `20261221-2102-CODEX-java-interview-read`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION P5, UC03/UC08, R65–R67.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Thêm API danh sách, chi tiết và danh sách theo đơn, lọc theo quan hệ candidate/interviewer/recruiter và ẩn email, lý do điểm danh, outcome reason theo người xem. Bổ sung test cho candidate và recruiter.
+- File / bằng chứng: `backend/api/src/main/java/vn/rms/api/interview/InterviewReadController.java`, `backend/api/src/test/java/vn/rms/api/application/ApplicationApiIntegrationTest.java`, `Docs/spring-boot-routes.md`, `backend/api/target/surefire-reports/`.
+- Kiểm tra đã chạy: `mvnw -B -f backend/pom.xml -pl api -am test -Dtest=ApplicationApiIntegrationTest#candidateAndRecruiterCanReadAssignedInterviewWithPrivateFieldsFiltered -Dsurefire.failIfNoSpecifiedTests=false` đạt 1/1 trên PostgreSQL Testcontainers. Worker sau khi thêm S3 dependency đạt 10/10 qua `-pl worker -am test`.
+- Kiểm tra chưa chạy / coverage: Chưa kiểm thử đầy đủ filter, truy cập chéo tenant, cạnh tranh hoặc parity Nest/Java. MinIO chưa có image, coverage toàn migration chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema. R65–R67 là implementation song song, chưa nghiệm thu tương thích; R68–R72 và hủy bảo mật vẫn thiếu.
+- Phần còn thiếu / blocker: Cần tiếp tục lifecycle lịch dùng chung, đánh giá, S3 MinIO và P7/P8; lỗi registry image MinIO vẫn còn.
+- Bước tiếp theo: Port các thao tác lịch và đánh giá có transaction, test quyền/cạnh tranh, rồi so parity toàn hệ thống.
+
+### 2026-12-21 20:59 (Asia/Saigon) — Codex — Xác nhận thống kê có dữ liệu
+
+- Mã báo cáo: `20261221-2059-CODEX-java-reporting-cohort`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION P6, R87.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Thêm fixture một đơn và lịch sử SCREENING để kiểm count/rate theo công ty. Bổ sung ghi chú tình trạng port trong đặc tả và hướng dẫn cấu hình S3/test MinIO trong README backend.
+- File / bằng chứng: `backend/api/src/test/java/vn/rms/api/application/ApplicationApiIntegrationTest.java`, `backend/api/target/surefire-reports/`, `Docs/project-specification.md`, `Docs/spring-boot-routes.md`, `backend/README.md`.
+- Kiểm tra đã chạy: Test đầu fail do fixture dùng event `REVIEW` không thuộc `ck_history_event`; sau sửa thành `STATUS_CHANGE`, `mvnw -B -f backend/pom.xml -pl api -am test -Dtest=ApplicationApiIntegrationTest#recruiterStatisticsCountDistinctApplicationMilestonesWithinScope -Dsurefire.failIfNoSpecifiedTests=false` đạt 1/1 trên PostgreSQL 17.6 Testcontainers. `git diff --check` đạt trước cập nhật tài liệu.
+- Kiểm tra chưa chạy / coverage: Worker sau dependency S3 đang chạy. Chưa test cross-tenant thống kê, S3 thật, parity, E2E hay coverage toàn migration.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema hoặc contract công khai. Báo cáo Java vẫn chưa được xác nhận tương đương Nest.
+- Phần còn thiếu / blocker: MinIO test cần image khả dụng, các route phỏng vấn, đánh giá và hủy bảo mật cùng P7/P8 còn thiếu.
+- Bước tiếp theo: Kiểm kết quả worker và tiếp tục các phân hệ còn thiếu, sau đó chạy kiểm chứng parity và vận hành.
+
+### 2026-12-21 20:56 (Asia/Saigon) — Codex — Xác nhận test thống kê ban đầu
+
+- Mã báo cáo: `20261221-2056-CODEX-java-reporting-test`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION P6, R21, R82–R87.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Test thống kê kiểm tra role, khoảng thời gian trên 366 ngày và dữ liệu rỗng, cùng test notification, audit và event retry.
+- File / bằng chứng: `backend/api/src/main/java/vn/rms/api/reporting/ReportingController.java`, `backend/api/src/test/java/vn/rms/api/notification/NotificationApiIntegrationTest.java`, `backend/api/target/surefire-reports/`, `Docs/spring-boot-routes.md`.
+- Kiểm tra đã chạy: `mvnw -B -f backend/pom.xml -pl api -am test -Dtest=NotificationApiIntegrationTest,LocalCvObjectStoreTest -Dsurefire.failIfNoSpecifiedTests=false` đạt 4/4 API và 1/1 adapter trên PostgreSQL Testcontainers.
+- Kiểm tra chưa chạy / coverage: Chưa test cohort có dữ liệu và cross-tenant, parity, MinIO, E2E và coverage toàn migration.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema. API thống kê Java mới chỉ có bằng chứng từng phần, không coi là đã tương đương Nest.
+- Phần còn thiếu / blocker: Các route phỏng vấn, đánh giá và hủy bảo mật chưa port, test MinIO bị lỗi image, P7/P8 chưa hoàn thành.
+- Bước tiếp theo: Tiếp tục port các route còn thiếu, bổ sung fixture thống kê và so sánh runtime theo kế hoạch.
+
+### 2026-12-21 20:55 (Asia/Saigon) — Codex — Port event operations, thống kê và S3
+
+- Mã báo cáo: `20261221-2055-CODEX-java-events-reporting-s3`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION P6, R82–R84, R87, storage CV R36–R46.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa có PR, chưa gộp main.
+- Đã hoàn thành: Thêm API event list/detail/retry, kiểm tra vai trò và ghi audit trong giao dịch retry. Thêm API thống kê theo cohort và adapter S3 dùng AWS SDK, URL ký, object version và tạo bucket ở môi trường thử. Đã thêm test PostgreSQL cho event và báo cáo, test MinIO cô lập cho S3.
+- File / bằng chứng: `backend/api/src/main/java/vn/rms/api/notification/EventOperationsController.java`, `backend/api/src/main/java/vn/rms/api/reporting/ReportingController.java`, `backend/adapters/src/main/java/vn/rms/adapters/cv/S3CvObjectStore.java`, `CvStorageConfiguration.java`, các test trong `backend/api/src/test/java/vn/rms/api/notification/` và `backend/adapters/src/test/java/vn/rms/adapters/cv/`, `Docs/spring-boot-routes.md`.
+- Kiểm tra đã chạy: `-pl api -am test -Dtest=NotificationApiIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false` đạt 3/3 trước khi thêm test báo cáo. AWS SDK và CV/notification đã compile/test qua Maven. Lượt MinIO dùng image Quay bị lỗi registry HTTP 401, thử Docker Hub cùng tag bị 404; không có kết quả S3 integration pass.
+- Kiểm tra chưa chạy / coverage: Test báo cáo đang chạy. Chưa kiểm tra S3 trên MinIO, provider thật, parity, E2E, tải và rollback. Coverage toàn migration chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema; thêm implementation Java cho các route đã tồn tại. S3 dùng AWS SDK thay cho client Node, cần xác nhận tương thích object version và URL bằng MinIO trước cutover.
+- Phần còn thiếu / blocker: Pull image MinIO cần registry khả dụng hoặc image đã có sẵn để chạy lại với `RMS_MINIO_TESTS=true`. R10, R47–R56, R65–R72, kiểm thử parity và P7/P8 chưa hoàn thành.
+- Bước tiếp theo: Xử lý kết quả test báo cáo, kiểm thử S3 khi có image, hoàn thiện phỏng vấn và đánh giá, rồi chạy parity và diễn tập theo kế hoạch.
+
+### 2026-12-21 20:48 (Asia/Saigon) — Codex — Kiểm tra CV, worker, thông báo và audit
+
+- Mã báo cáo: `20261221-2048-CODEX-java-cv-notification-audit`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex; worker CV được tiếp nối từ agent trước đó.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION, UC06/UC15, R21, R36–R46 và R85–R86, worker CV.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa có PR, chưa gộp main.
+- Đã hoàn thành: Sửa SQL claim scan và envelope/status CV, giới hạn multipart, ghi timestamp và xử lý xóa object thất bại. Thêm test reserve/upload/scan/download local, điều chỉnh token local theo định dạng Node và kiểm một token fixture. Thêm API danh sách/đọc thông báo và truy vấn audit cùng test quyền, phân trang và lọc.
+- File / bằng chứng: `backend/adapters/src/main/java/vn/rms/adapters/cv/`, `backend/adapters/src/test/java/vn/rms/adapters/cv/`, `backend/api/src/main/java/vn/rms/api/{cv,notification,audit}/`, `backend/api/src/test/java/vn/rms/api/{cv,notification}/`, `Docs/spring-boot-routes.md`, `backend/*/target/surefire-reports/`.
+- Kiểm tra đã chạy: `mvnw -B -f backend/pom.xml verify -Dsurefire.failIfNoSpecifiedTests=false` đạt adapter 1/1, API 30/30, worker 10/10 với PostgreSQL 17.6 Testcontainers, trước khi thêm audit. Sau khi thêm audit, `-pl api -am test -Dtest=NotificationApiIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false` đạt 2/2. Lượt CV đầu fail SQL `RETURNINGid`, đã sửa và chạy lại đạt 1/1.
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại toàn bộ verify sau audit. Chưa kiểm thử signed URL hai chiều giữa runtime, S3/MinIO, ClamAV thật, SMTP thật, parity fixture, UI/Lab, tải hay rollback. JaCoCo có report module nhưng chưa đo coverage toàn phạm vi migration.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema. Bổ sung port Java cho API CV, thông báo và audit. Chưa tuyên bố hợp đồng tương đương Nest. Worker Java mail auth có khác biệt đã phát hiện trước đó, cần xử lý tại P7.
+- Phần còn thiếu / blocker: S3 storage Java chưa triển khai. R10, R47–R56, R65–R72, R82–R84 và R87 chưa hoàn thành. Các route đã port còn cần kiểm thử parity, quyền, cạnh tranh và luồng liên thông. Chưa đủ điều kiện P7/P8.
+- Bước tiếp theo: Hoàn thiện các route và provider còn thiếu, mở rộng kiểm thử, chạy parity cùng fixture và diễn tập chuyển/rollback trước khi bàn giao migration hoàn chỉnh.
+
+### 2026-12-21 20:39 (Asia/Saigon) — Codex — Kiểm tra tích hợp Java
+
+- Mã báo cáo: `20261221-2039-CODEX-java-integration`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: JAVA-MIGRATION, UC01/02/05/06/07/10/12/14, R01–R09, R11–R20, R22–R26, R36–R46 và R73–R80.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa có PR, chưa gộp main.
+- Đã hoàn thành: Sửa import thiếu ở `ApplicationRules` và chữ ký phương thức download CV. Sửa dữ liệu test trùng mã thuế, skill và khóa ngoại CV, sửa dọn bảng history/audit append-only trong DB thử. Chuyển SQL array vai trò thành danh sách JSON để tránh trả đối tượng driver. Bổ sung xử lý envelope, mã HTTP, multipart và test luồng CV đang chạy.
+- File / bằng chứng: `backend/core/src/main/java/vn/rms/core/application/ApplicationRules.java`, `backend/api/src/main/java/vn/rms/api/admin/AdminManagementService.java`, `backend/api/src/main/java/vn/rms/api/cv/`, `backend/api/src/test/java/vn/rms/api/{admin,application,candidate,jobs,cv}/`, `backend/api/target/surefire-reports/`.
+- Kiểm tra đã chạy: `mvnw -B -f backend/pom.xml verify` thất bại ban đầu vì lỗi biên dịch và fixture. Sau sửa, lượt `-Dtest=AdminApiIntegrationTest,ApplicationApiIntegrationTest` đạt 8/8; lượt trước đó sau sửa fixture đạt Candidate 3/3 và Jobs 7/7 trên PostgreSQL 17.6 Testcontainers.
+- Kiểm tra chưa chạy / coverage: Test CV đang chạy, chưa chạy lại Maven toàn bộ sau các sửa mới. Parity trên fixture chung, S3/MinIO, Jitsi, SMTP thật, E2E, tải và coverage toàn migration chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không thay schema. API Java CV đang port hợp đồng Nest và chưa được xác nhận tương thích; danh sách admin không còn tuần tự hóa trực tiếp `java.sql.Array`. Nest và FE được giữ nguyên.
+- Phần còn thiếu / blocker: Chưa hoàn thiện CV/S3, phỏng vấn, đánh giá, event operations, thông báo, audit và thống kê. Chưa có nghiệm thu so sánh hoặc diễn tập chuyển và quay lui.
+- Bước tiếp theo: Hoàn tất test CV/worker, sửa lỗi phát hiện được, tiếp tục các route còn thiếu và chạy xác minh theo P7 trước khi xem xét P8.
+
+### 2026-12-21 20:27 (Asia/Saigon) — Codex — Port Jobs API Spring Boot R73–R80
+
+- Mã báo cáo: `20261221-2027-CODEX-java-migration-p3-jobs`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex; lát cắt Jobs do agent hỗ trợ trong lượt migration.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: P3, UC01/UC05, R73–R80.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, HEAD khảo sát `8f45259`, commit chứa báo cáo này; chưa gộp main.
+- Đã hoàn thành: Bổ sung Java implementation cho tám route Jobs; Testcontainers test source kiểm visibility, tenant/role, filter/skills và draft-update-publish-close/outbox. Bổ sung test source cho R74 positive/cross-company access, unknown top-level/nested mutation fields và empty skillIds. Chưa có kết quả run.
+- File / bằng chứng: `backend/core/src/main/java/vn/rms/core/jobs/`, `backend/adapters/src/main/java/vn/rms/adapters/jobs/JdbcJobRepository.java`, `backend/api/src/main/java/vn/rms/api/jobs/`, `backend/api/src/test/java/vn/rms/api/jobs/JobsApiIntegrationTest.java`, `Docs/spring-boot-routes.md`.
+- Kiểm tra đã chạy: Đối chiếu controller/service/DTO/rules/repository Nest, Prisma schema, SRS, Test Plan, BB/WB spec, phân công chi tiết, Lab 4 review workbook và migration plan; kiểm tra source/diff thủ công. Đã xác nhận không có tiến trình Maven đang chạy trong process list tại thời điểm kiểm.
+- Kiểm tra chưa chạy / coverage: Maven/Testcontainers chưa chạy theo điều phối để tránh chạy đồng thời; JaCoCo chưa đo; parity Nest/Java chưa so bằng fixture chung.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema hoặc contract đã chốt. Route inventory ghi Java implementation cùng test-run pending. Giữ runtime publish dùng `Instant.now()` tương ứng Nest, dù SRS/project specification ghi DB time.
+- Phần còn thiếu / blocker: Cần lượt verify Maven/Testcontainers phối hợp; cần kiểm tra parity dùng fixture chung. Chưa xác nhận blocker khác.
+- Bước tiếp theo: Chờ các package ngừng Maven, chạy verify phối hợp, sửa lỗi nếu phát hiện và cập nhật bằng chứng.
+
+### 2026-12-21 19:08 (Asia/Saigon) ? Codex ? P0 baseline v? P1 backend Spring Boot
+
+- AI h? tr? ki?n tr?c/tri?n khai ? `JAVA-MIGRATION` ? `IN_PROGRESS`. Scope to?n API, Worker, UC01?16, R01?R87, FR01?FR15, BR01?BR20, TC01?TC60, EC01?EC40. Workspace `integration/pr-16-19-local`, HEAD tr??c implementation `8f45259`, thay ??i local ch?a commit, ch?a t?ch h?p main.
+- ?? ??c AGENTS.md, AI_AGENT_GUIDE.md/.docx, TEAM_WORK_PLAN.md v? ph?n c?ng .docx, Installation Guide, SRS v2, Test Plan v2, Test Case Specification, `Docs/project-specification.md`, k? ho?ch migration, route inventory v? s? ti?n ??. Gi? Jest c?a Nest l?m ??i ch?ng ??n khi port test v? c?p nh?t contract t?i P8; backend Java d?ng JUnit 5.11.4.
+- P0: `npm run test:unit:ci -- --runInBand` 62 suites / 515 tests ??t, coverage 87,35% lines / 77,30% branches tr?n working tree. `npm run test:integration:ci` ban ??u fail 15/18 suites do test URL c?ng 5432 sai; ch?y l?i v?i `TEST_DATABASE_URL` v? `MIGRATION_TEST_DATABASE_URL` tr? local Compose mapped port 55433 ??t 18/18 suites / 135 tests. `npm run test:contract:ci` 2 suites / 25 tests ??t. Ch?a ch?y UI E2E/Lab live baseline.
+- P1: th?m `backend/core`, `adapters`, `api`, `worker`, Maven Wrapper 3.9.11, s?u Flyway SQL migration t? Prisma, Spring Security/CORS n?n, `GET /api/skills` v? Testcontainers + MockMvc integration test. `mvn -B -f backend/pom.xml verify` ??t; Java route test 1/1, PostgreSQL 17.6 test container/migrations 6 version pass. Live smoke tr?n Nest port 3000 v? Java 3100 ??u HTTP 200; b?n ghi 3/69 v? hai ti?n tr?nh d?ng DB kh?c nhau, ch?a t?nh parity. `git diff --check` ??t. Coverage to?n ph?m vi Java ch?a ?o.
+- C?c file ?? th?m/s?a: `backend/**`, `Docs/spring-boot-migration.md`, `Docs/spring-boot-routes.md`, `package.json`, `.gitignore`, `.github/workflows/ci.yml`, `progress/README.md`. Kh?ng s?a database d?ng chung; Flyway default off.
+- Kh?ng c? blocker k? thu?t P1 ?? x?c nh?n. Parity c?n c?ng fixture/DB ri?ng; E2E/Lab c?n ch?a ch?y. B??c k? ti?p P2 l? auth/session/CSRF, sau ?? port ?? domain v? worker. Ch?a commit, push ho?c deploy.
+
+
+### 2026-12-21 18:02 (Asia/Saigon) — Codex — Kế hoạch chuyển backend Spring Boot
+
+- AI hỗ trợ kiến trúc / JAVA-PLAN / DONE phần tài liệu, UC01–16, TC01–60, EC01–40 và Lab A–D trong phạm vi cần đối chiếu. Nhánh `integration/pr-16-19-local` tại `8f45259` có thay đổi local, chưa tích hợp main.
+- Thêm [kế hoạch P0–P8](../Docs/spring-boot-migration.md), [danh mục HTTP](../Docs/spring-boot-routes.md) và cập nhật `progress/README.md`. Không thay đổi code, DB hay hợp đồng.
+- Kiểm tra bằng `rg`, `python -X utf8 -` đối chiếu 87 cặp method/path duy nhất từ 17 controller và liên kết hai tài liệu, `git diff --check -- progress/README.md`. Test ứng dụng chưa chạy vì chỉ lập kế hoạch, coverage chưa đo. Chưa xác minh runtime.
+- Không có blocker lập kế hoạch. Khi triển khai, chốt SHA, dựng fixture và so route đăng ký thực tế tại P0.
+
+
+### 2026-12-21 17:43 (Asia/Saigon) — Codex — Tích hợp cục bộ PR #16–#19
+
+- Mã báo cáo: 20261221-1743-CODEX-local-pr-16-19
+- Người thực hiện / AI hỗ trợ: Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Hạ tầng Git, source và test của Phân hệ A–D, PR #16, #17, #18, #19.
+- Trạng thái: DONE cho việc nhập source và kiểm tra local; trạng thái nghiệm thu từng UC giữ theo bằng chứng riêng.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, tạo từ `origin/main` `a4be985`. Merge commits: PR #16 `04168c2`, #17 `83c2b96`, #19 `01010f2`, #18 `8f45259`; HEAD hiện tại `8f45259`. Cả bốn PR head là ancestor của HEAD. PR #16–#19 còn mở; chưa push branch và chưa merge GitHub/main. Hai sửa tương thích FE cùng cập nhật đặc tả và sổ tiến độ còn uncommitted.
+- Đã hoàn thành: Nhập source và test từ cả bốn PR. Giải quyết xung đột `progress/README.md` bằng cách giữ báo cáo A, B, C, D và các dòng UC riêng của từng phân hệ. Hợp nhất fixture deadline của `apps/api/src/modules/job/tests/services.spec.ts` về biểu thức ngày tương lai tương đương với phần lớn các nhánh. Sửa fixture thông báo FE cũ sang `NotificationsPageResponse` hiện hành và giữ test id trang thống kê recruiter ổn định trong lúc tải. Bổ sung route inventory B/C/D vào `Docs/project-specification.md` trên nhánh local.
+- File / bằng chứng: `progress/README.md`, `Docs/project-specification.md`, `progress.md`, `apps/api/src/modules/job/tests/services.spec.ts`, `apps/web/src/features/saved-jobs/__tests__/saved-jobs-and-notifications.test.tsx`, `apps/web/src/features/statistics/pages/recruiter-statistics-page.tsx`, các source và báo cáo riêng trong PR #16–#19. Merge commits `04168c2`, `83c2b96`, `01010f2`, `8f45259`.
+- Kiểm tra đã chạy: `gh pr view` cho #16–#19 — mỗi PR có backend và quality-gate SUCCESS, merge state CLEAN. `npm run db:validate` — PASS. `npm run typecheck`, `npm run lint`, `npm run build` — PASS; Vite có cảnh báo bundle khoảng 835 kB vượt ngưỡng 500 kB. `node --test scripts/database/test-environment.test.cjs` — 3/3 PASS. `npm run test:evidence` — 8/8 PASS. `npm run db:migrate:deploy` — 6 migration PASS trên database thử nghiệm local mới `rms_ci_local_20261221` ở cổng 55433. `npm run verify:migrations` — PASS trong schema cô lập. `npm run test:unit:ci -- --runInBand` — 62/62 suite, 515/515 test PASS, 87,35% lines và 77,30% branches. `npm run test:integration:ci` — 18/18 suite, 135/135 test PASS. `npm run test:contract:ci` — 2/2 suite, 25/25 test PASS. `npm run test:web:ci` — 53/53 file, 293/293 test PASS, coverage 86,29% lines và 76,87% branches. `mvn -B -f tests/junit/pom.xml test` — 80/80 rule test PASS. `npm run verify:evidence` — PASS cho evidence backend sau khi gán `EVIDENCE_COMMIT` bằng HEAD hiện tại lúc chạy. Database thử nghiệm riêng đã được xóa sau kiểm tra.
+- Kiểm tra chưa chạy / coverage: `npm run db:generate` không hoàn tất trên máy local do EPERM khi thay `query_engine-windows.dll.node`; các tiến trình API và worker đang chạy giữ DLL, không bị dừng. Bốn lớp `ModuleAApiTest` đến `ModuleDApiTest` trong Maven có 0 test chạy do live API chưa bật; Playwright `tests/e2e/module-*.spec.ts` chưa chạy trên ứng dụng được build từ nhánh tích hợp. GitHub Actions chưa chạy trên tổ hợp vì nhánh chưa push. Coverage JUnit chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không có thay đổi Prisma schema hoặc migration. PR #17–#19 thêm và mở rộng route/API, đã ghi các route hiện thực cùng điểm khác biệt của attendance và result DTO trong `Docs/project-specification.md`. Sửa FE chỉ cập nhật fixture test theo DTO thông báo hiện tại và ổn định `data-testid`; không đổi contract API.
+- Phần còn thiếu / blocker: PR chưa được review/merge trên GitHub. Live API/JUnit HTTP và Playwright E2E chưa được kiểm trên đúng build local. Việc email result worker trong PR #18 không xác nhận email verify/reset của A04 có link; điểm lệch A01 vẫn theo sổ từng phân hệ.
+- Bước tiếp theo: Nhánh local đã sẵn sàng để review. Chỉ push hoặc merge GitHub khi có yêu cầu riêng.
 
 ### 2026-12-21 16:59 (Asia/Saigon) — Codex — Push PR #16 và xác nhận GitHub Actions
 
@@ -1647,6 +2074,21 @@ Kiểm bàn giao bổ sung14:27:42 link local mới hợp lệ, diff check đạ
 - Bước kế tiếp của BE1: nhận và bind runtime ports BE2/BE3; chạy actual cross-owner/provider/HTTPS acceptance, CI GitHub/negative controls/load/restore/runtime DB permissions và xử lý dependency audit theo owner. Source và gate local đã có bằng chứng; chưa gộp main.
 
 ## Nhật ký báo cáo
+
+### 2026-12-21 20:30 (Asia/Saigon) — Codex — Port API CV và nền lưu trữ Spring Boot
+
+- Mã báo cáo: `20261221-2030-CODEX-java-migration-p4-cv`
+- Người thực hiện / AI hỗ trợ: OpenAI Codex, với agent hỗ trợ worker.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: P4, UC06, R36–R46, storage và scanner.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: `integration/pr-16-19-local`, thay đổi local chưa commit, chưa gộp main.
+- Đã hoàn thành: Bắt đầu port các route CV, local storage, kiểm tra PDF và cấu hình dùng chung API/worker.
+- File / bằng chứng: `backend/adapters/src/main/java/vn/rms/adapters/cv/`, `backend/api/src/main/java/vn/rms/api/cv/`.
+- Kiểm tra đã chạy: Chưa chạy Maven với phần CV tại thời điểm ghi báo cáo.
+- Kiểm tra chưa chạy / coverage: Test CV, S3, parity và coverage chưa chạy hoặc chưa đo tại thời điểm ghi báo cáo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema, đang port các route CV và event đã có.
+- Phần còn thiếu / blocker: S3, worker CV, kiểm thử và parity chưa hoàn thành tại thời điểm ghi báo cáo.
+- Bước tiếp theo: Hoàn thiện adapter và kiểm thử, sau đó cập nhật kết quả thực chạy.
 
 ### 2026-10-25 02:45 (Asia/Saigon) — FE1 — Hoàn thành 100% phạm vi Frontend FE1 (UI01–UI12, UI24, UI29, FE01–FE22, FE37, FE42)
 

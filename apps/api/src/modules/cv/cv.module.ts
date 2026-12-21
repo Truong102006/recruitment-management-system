@@ -14,6 +14,8 @@ import { UNIT_OF_WORK } from '../../../../../libs/platform/database/unit-of-work
 import { PdfSafetyInspector } from '../../../../../libs/platform/scanner/pdf-safety.inspector';
 import { LocalQuarantineStore } from '../../../../../libs/platform/storage/local-quarantine.store';
 import { S3QuarantineStore } from '../../../../../libs/platform/storage/s3-quarantine.store';
+import { PostgresQuarantineStore } from '../../../../../libs/platform/storage/postgres-quarantine.store';
+import { PrismaService } from '../../common/prisma/prisma.service';
 import { IdentityModule } from '../identity/identity.module';
 import { CompanyModule } from '../company/company.module';
 import { CvController, LOCAL_CV_STORE } from './controllers/cv.controller';
@@ -37,7 +39,7 @@ const unavailableOutbox: OutboxPort = {
 
 function useS3Storage(config: ConfigService): boolean {
   const driver = (config.get<string>('CV_STORAGE_DRIVER') ?? '').trim().toLowerCase();
-  if (driver === 'local') return false;
+  if (driver === 'local' || driver === 'postgres') return false;
   const endpoint = (config.get<string>('S3_ENDPOINT') ?? '').trim();
   const bucket = (config.get<string>('S3_BUCKET') ?? '').trim();
   return Boolean(endpoint && bucket);
@@ -65,7 +67,10 @@ function useS3Storage(config: ConfigService): boolean {
     },
     {
       provide: LOCAL_CV_STORE,
-      useFactory: (config: ConfigService): LocalQuarantineStore | undefined => {
+      useFactory: (
+        config: ConfigService,
+        prisma: PrismaService,
+      ): LocalQuarantineStore | PostgresQuarantineStore | undefined => {
         if (useS3Storage(config)) return undefined;
         const rootDir =
           (config.get<string>('CV_LOCAL_STORAGE_DIR') ?? '').trim() ||
@@ -75,13 +80,19 @@ function useS3Storage(config: ConfigService): boolean {
           config.get<string>('SESSION_SECRET') ||
           'default_session_secret_for_development_min_32_chars';
         const publicBaseUrl = (config.get<string>('CV_PUBLIC_BASE_URL') ?? '').trim();
+        if ((config.get<string>('CV_STORAGE_DRIVER') ?? '').trim().toLowerCase() === 'postgres') {
+          return new PostgresQuarantineStore(prisma, { signingSecret, publicBaseUrl });
+        }
         return new LocalQuarantineStore({ rootDir, signingSecret, publicBaseUrl });
       },
-      inject: [ConfigService],
+      inject: [ConfigService, PrismaService],
     },
     {
       provide: CV_STORE,
-      useFactory: (config: ConfigService, localStore?: LocalQuarantineStore): QuarantineStore => {
+      useFactory: (
+        config: ConfigService,
+        localStore?: LocalQuarantineStore | PostgresQuarantineStore,
+      ): QuarantineStore => {
         if (!useS3Storage(config) && localStore) {
           return localStore;
         }
