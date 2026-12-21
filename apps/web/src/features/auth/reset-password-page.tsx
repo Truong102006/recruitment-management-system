@@ -265,7 +265,7 @@ export function ResetPasswordPage() {
           >
             <Input
               id="reset-newPassword"
-              label="Mật khẩu mới (tối thiểu 10 ký tự, tối đa 72 byte)"
+              label="Mật khẩu mới (tối thiểu 8 ký tự, tối đa 72 byte)"
               type="password"
               autoComplete="new-password"
               required

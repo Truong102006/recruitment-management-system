@@ -275,7 +275,7 @@ export function RegisterPage() {
 
           <Input
             id="register-password"
-            label="Mật khẩu (tối thiểu 10 ký tự, tối đa 72 byte)"
+            label="Mật khẩu (tối thiểu 8 ký tự, tối đa 72 byte)"
             type="password"
             autoComplete="new-password"
             required
