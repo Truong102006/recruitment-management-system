@@ -116,39 +116,261 @@ test('UC04: reset a password and revoke an existing session', async ({ page }) =
 });
 
 test('E2E-A02: create, publish and close a job', async ({ page }, info) => {
-  await login(page, 'recruiter', '/recruiter/jobs');
-  await page.getByTestId('create-job-btn').click();
-  const title = `Module A QA ${randomUUID()}`;
-  await page.getByTestId('job-title-input').fill(title);
-  await page.getByTestId('job-location-input').fill('Ho Chi Minh City');
-  await page
-    .getByTestId('job-description-input')
-    .fill('Job responsibilities and requirements. '.repeat(5));
-  const future = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16);
-  await page.getByTestId('job-deadline-input').fill(future);
-  const created = page.waitForResponse(
-    (r) => r.url().endsWith('/api/jobs') && r.request().method() === 'POST',
-  );
-  await page.getByTestId('save-draft-btn').click();
-  const createResponse = await created;
-  expect(createResponse.status(), await createResponse.text()).toBe(201);
-  const id = (await createResponse.json()).data.id as string;
-  await expect(page).toHaveURL(/\/recruiter\/jobs$/);
-  await page.getByTestId(`publish-job-btn-${id}`).click();
-  const published = page.waitForResponse(
-    (r) => r.url().endsWith(`/api/jobs/${id}/publish`) && r.request().method() === 'POST',
-  );
-  await page.getByTestId('confirm-publish-job-btn').click();
-  expect((await published).status()).toBe(200);
-  await page.getByTestId(`close-job-btn-${id}`).click();
-  await page.getByTestId('close-job-reason-input').fill('QA completed for this job');
-  const closed = page.waitForResponse(
-    (r) => r.url().endsWith(`/api/jobs/${id}/close`) && r.request().method() === 'POST',
-  );
-  await page.getByTestId('confirm-close-job-btn').click();
-  expect((await closed).status()).toBe(200);
-  await expect(page.getByTestId(`closed-job-no-edit-${id}`)).toBeVisible();
-  await page.screenshot({ path: info.outputPath('job-closed.png'), fullPage: true });
+  const db = new PrismaClient();
+  let id: string | undefined;
+  try {
+    await login(page, 'recruiter', '/recruiter/jobs');
+    await page.getByTestId('create-job-btn').click();
+    const title = `Module A QA ${randomUUID()}`;
+    await page.getByTestId('job-title-input').fill(title);
+    await page.getByTestId('job-location-input').fill('Ho Chi Minh City');
+    await page
+      .getByTestId('job-description-input')
+      .fill('Job responsibilities and requirements. '.repeat(5));
+    const future = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16);
+    await page.getByTestId('job-deadline-input').fill(future);
+    const created = page.waitForResponse(
+      (r) => r.url().endsWith('/api/jobs') && r.request().method() === 'POST',
+    );
+    await page.getByTestId('save-draft-btn').click();
+    const createResponse = await created;
+    expect(createResponse.status(), await createResponse.text()).toBe(201);
+    id = (await createResponse.json()).data.id as string;
+
+    const sessionResponse = await page.request.get('/api/auth/session');
+    expect(sessionResponse.status()).toBe(200);
+    const sessionPayload = await sessionResponse.json();
+    const csrfToken = sessionPayload.data.csrfToken as string;
+    const requestOptions = { headers: { 'X-CSRF-Token': csrfToken } };
+    const draftUpdate = await page.request.patch(`/api/jobs/${id}`, {
+      ...requestOptions,
+      data: { version: 0, description: 'Updated draft responsibilities. '.repeat(5) },
+    });
+    expect(draftUpdate.status(), await draftUpdate.text()).toBe(200);
+    const staleUpdate = await page.request.patch(`/api/jobs/${id}`, {
+      ...requestOptions,
+      data: { version: 0, description: 'This stale version must be rejected. '.repeat(5) },
+    });
+    expect(staleUpdate.status()).toBe(409);
+
+    await page.reload();
+    await expect(page.getByTestId(`publish-job-btn-${id}`)).toBeVisible();
+    await page.getByTestId(`publish-job-btn-${id}`).click();
+    const published = page.waitForResponse(
+      (r) => r.url().endsWith(`/api/jobs/${id}/publish`) && r.request().method() === 'POST',
+    );
+    await page.getByTestId('confirm-publish-job-btn').click();
+    expect((await published).status()).toBe(200);
+
+    const publishedJob = await db.jobPost.findUnique({ where: { id }, select: { version: true } });
+    expect(publishedJob).toBeTruthy();
+    const forbiddenTitleUpdate = await page.request.patch(`/api/jobs/${id}`, {
+      ...requestOptions,
+      data: {
+        version: publishedJob!.version,
+        title: `${title} changed after publish`,
+      },
+    });
+    expect(forbiddenTitleUpdate.status()).toBe(409);
+    const allowedPublishedUpdate = await page.request.patch(`/api/jobs/${id}`, {
+      ...requestOptions,
+      data: {
+        version: publishedJob!.version,
+        description: 'Updated published responsibilities. '.repeat(5),
+      },
+    });
+    expect(allowedPublishedUpdate.status(), await allowedPublishedUpdate.text()).toBe(200);
+
+    await page.reload();
+    await page.getByTestId(`close-job-btn-${id}`).click();
+    await page.getByTestId('close-job-reason-input').fill('QA completed for this job');
+    const closed = page.waitForResponse(
+      (r) => r.url().endsWith(`/api/jobs/${id}/close`) && r.request().method() === 'POST',
+    );
+    await page.getByTestId('confirm-close-job-btn').click();
+    expect((await closed).status()).toBe(200);
+    await expect(page.getByTestId(`closed-job-no-edit-${id}`)).toBeVisible();
+    const closedJob = await db.jobPost.findUnique({ where: { id }, select: { version: true } });
+    expect(closedJob).toBeTruthy();
+    const reopen = await page.request.post(`/api/jobs/${id}/publish`, {
+      ...requestOptions,
+      data: { version: closedJob!.version },
+    });
+    expect(reopen.status()).toBe(409);
+    await page.screenshot({ path: info.outputPath('job-closed.png'), fullPage: true });
+  } finally {
+    if (id) await db.jobPost.deleteMany({ where: { id } });
+    await db.$disconnect();
+  }
+});
+
+test('E2E-A05: public salary filters, page size and visibility boundaries', async ({ page }) => {
+  const db = new PrismaClient();
+  let companyId: string | undefined;
+  const prefix = `module-a-search-${randomUUID()}`;
+
+  try {
+    const company = await db.company.findUnique({
+      where: { taxCode: 'DEMO-LOCAL-001' },
+      select: {
+        id: true,
+        memberships: {
+          where: { role: 'OWNER', active: true },
+          select: { userId: true },
+          take: 1,
+        },
+      },
+    });
+    expect(
+      company?.memberships[0],
+      'A verified active owner is required for public job fixtures',
+    ).toBeTruthy();
+    companyId = company!.id;
+    const ownerId = company!.memberships[0]!.userId;
+    const deadline = new Date(Date.now() + 30 * 86_400_000);
+    const base = {
+      companyId,
+      createdBy: ownerId,
+      description: 'Search fixture job responsibilities and requirements.',
+      location: 'Search Test City',
+      headcount: 1,
+      jobType: 'FULL_TIME',
+      workplaceMode: 'REMOTE',
+      currency: 'VND',
+      deadline,
+    };
+    const matchingJobs = Array.from({ length: 25 }, (_, index) => ({
+      ...base,
+      title: `${prefix} matching ${index.toString().padStart(2, '0')}`,
+      salaryMin: 20_000_000,
+      salaryMax: 35_000_000,
+      status: 'PUBLISHED',
+      publishedAt: new Date(Date.now() + index * 1_000),
+    }));
+    await db.jobPost.createMany({
+      data: [
+        ...matchingJobs,
+        {
+          ...base,
+          title: `${prefix} below salary range`,
+          salaryMin: 10_000_000,
+          salaryMax: 20_000_000,
+          status: 'PUBLISHED',
+          publishedAt: new Date(),
+        },
+        {
+          ...base,
+          title: `${prefix} above salary range`,
+          salaryMin: 40_000_000,
+          salaryMax: 50_000_000,
+          status: 'PUBLISHED',
+          publishedAt: new Date(),
+        },
+        {
+          ...base,
+          title: `${prefix} draft`,
+          salaryMin: 20_000_000,
+          salaryMax: 35_000_000,
+          status: 'DRAFT',
+        },
+        {
+          ...base,
+          title: `${prefix} closed`,
+          salaryMin: 20_000_000,
+          salaryMax: 35_000_000,
+          status: 'CLOSED',
+          closedAt: new Date(),
+          closeReason: 'Search fixture closed',
+        },
+        {
+          ...base,
+          title: `${prefix} expired`,
+          salaryMin: 20_000_000,
+          salaryMax: 35_000_000,
+          status: 'PUBLISHED',
+          deadline: new Date(Date.now() - 86_400_000),
+          publishedAt: new Date(),
+        },
+      ],
+    });
+    const expectedIds = new Set(
+      (
+        await db.jobPost.findMany({
+          where: {
+            companyId,
+            title: { startsWith: prefix },
+            status: 'PUBLISHED',
+            deadline: { gt: new Date() },
+            salaryMax: { gte: 25_000_000 },
+            salaryMin: { lte: 30_000_000 },
+          },
+          select: { id: true },
+        })
+      ).map((job) => job.id),
+    );
+    expect(expectedIds.size).toBe(25);
+
+    await page.goto('/jobs');
+    await page.getByLabel('Từ khóa tìm kiếm').fill(prefix);
+    await page.getByLabel('Lương tối thiểu').fill('25000000');
+    await page.getByLabel('Lương tối đa').fill('30000000');
+    await page.locator('#search-currency').selectOption('VND');
+    await page.locator('#search-pageSize').selectOption('20');
+
+    const firstPageResponse = page.waitForResponse((response) => {
+      if (!response.url().includes('/api/jobs?') || response.request().method() !== 'GET') {
+        return false;
+      }
+      const params = new URL(response.url()).searchParams;
+      return (
+        params.get('page') === '1' &&
+        params.get('pageSize') === '20' &&
+        params.get('currency') === 'VND'
+      );
+    });
+    await page.getByRole('button', { name: 'Tìm kiếm' }).click();
+    const firstResponse = await firstPageResponse;
+    expect(firstResponse.status(), await firstResponse.text()).toBe(200);
+    const firstPayload = (await firstResponse.json()) as {
+      data: Array<{ id: string }>;
+      meta: { page: number; pageSize: number; total: number; totalPages: number };
+    };
+    expect(firstPayload.meta).toEqual({ page: 1, pageSize: 20, total: 25, totalPages: 2 });
+    expect(firstPayload.data).toHaveLength(20);
+    expect(firstPayload.data.every((job) => expectedIds.has(job.id))).toBe(true);
+    await expect(page.getByText('Tìm thấy 25 cơ hội việc làm')).toBeVisible();
+    await expect(page.locator('article')).toHaveCount(20);
+    await expect(page.locator('article').first()).toContainText(/20[,.]000[,.]000/);
+    await expect(page.locator('article').first()).toContainText('VND');
+
+    const secondPageResponse = page.waitForResponse((response) => {
+      if (!response.url().includes('/api/jobs?') || response.request().method() !== 'GET') {
+        return false;
+      }
+      const params = new URL(response.url()).searchParams;
+      return (
+        params.get('page') === '2' &&
+        params.get('pageSize') === '20' &&
+        params.get('currency') === 'VND'
+      );
+    });
+    await page.getByRole('button', { name: 'Trang sau' }).click();
+    const secondResponse = await secondPageResponse;
+    expect(secondResponse.status(), await secondResponse.text()).toBe(200);
+    const secondPayload = (await secondResponse.json()) as {
+      data: Array<{ id: string }>;
+      meta: { page: number; pageSize: number; total: number; totalPages: number };
+    };
+    expect(secondPayload.meta).toEqual({ page: 2, pageSize: 20, total: 25, totalPages: 2 });
+    expect(secondPayload.data).toHaveLength(5);
+    expect(secondPayload.data.every((job) => expectedIds.has(job.id))).toBe(true);
+    await expect(page.locator('article')).toHaveCount(5);
+  } finally {
+    if (companyId) {
+      await db.jobPost.deleteMany({ where: { companyId, title: { startsWith: prefix } } });
+    }
+    await db.$disconnect();
+  }
 });
 
 test('UC11: recruiter creates a pending company with normalized tax code', async ({ page }) => {
@@ -177,6 +399,33 @@ test('CR-DEF-07: a failed company API request is not replaced by mock data', asy
   await page.reload();
   await expect(page.getByTestId('ui16-company-empty')).toBeVisible();
   await expect(page.getByTestId('company-edit-form')).toHaveCount(0);
+});
+
+test('CR-DEF-07: failed job, login and admin requests show errors without mock data', async ({
+  page,
+}) => {
+  await page.route('**/api/jobs*', (route) => route.abort());
+  await page.goto('/jobs');
+  await expect(page.getByRole('alert')).toContainText(
+    'Đã xảy ra lỗi khi tải danh sách tin tuyển dụng',
+  );
+  await expect(page.locator('article')).toHaveCount(0);
+  await page.unroute('**/api/jobs*');
+
+  await page.route('**/api/auth/login', (route) => route.abort());
+  await page.goto('/login');
+  await page.getByLabel('Địa chỉ email').fill('candidate.demo@example.test');
+  await page.locator('#login-password').fill(password!);
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Không thể kết nối đến máy chủ');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.unroute('**/api/auth/login');
+
+  await login(page, 'admin', '/admin/companies');
+  await page.route('**/api/admin/companies*', (route) => route.abort());
+  await page.goto('/admin/companies');
+  await expect(page.getByTestId('error-alert')).toBeVisible();
+  await expect(page.locator('[data-testid^="approve-company-btn-"]')).toHaveCount(0);
 });
 
 test('UC11: member updates use the current company version and protect the last owner', async ({
@@ -380,4 +629,74 @@ test('E2E-A04: language, blog and tools', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Frontend Engineer' }).click();
   await expect(page.getByText('React Ecosystem')).toBeVisible();
   await page.screenshot({ path: info.outputPath('tools.png'), fullPage: true });
+});
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test(`Blog categories, article reader and MBTI at ${viewport.width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/blog');
+    const categories = [
+      ['Bí kíp tìm việc', 'Bí kíp tìm việc'],
+      ['Chế độ lương thưởng', 'Chế độ lương thưởng'],
+      ['Kiến thức chuyên ngành', 'Kiến thức chuyên ngành'],
+      ['Hành trang nghề nghiệp', 'Hành trang nghề nghiệp'],
+      ['Thị trường và xu hướng tuyển dụng', 'Thị trường & xu hướng tuyển dụng'],
+      ['Định hướng nghề nghiệp', 'Định hướng nghề nghiệp'],
+    ] as const;
+    for (const [button, heading] of categories) {
+      await page.getByRole('button', { name: button, exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+    }
+    await page
+      .getByText('Nhân viên bán hàng là gì? Bảng mô tả công việc nhân viên bán hàng')
+      .first()
+      .click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByLabel('Đóng bài viết').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.goto('/tools/mbti-test');
+    for (const choice of await page.getByText('A.', { exact: true }).all()) await choice.click();
+    await page.getByRole('button', { name: 'Xem kết quả phân tích tính cách' }).click();
+    await expect(page.getByText('ESTJ', { exact: true })).toBeVisible();
+    await expect(page.getByText('Người Điều Hành (Executive)')).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`mbti-${viewport.width}.png`), fullPage: true });
+  });
+}
+
+test('admin company search reads all pages with 500 QA companies', async ({ page }) => {
+  test.setTimeout(90_000);
+  const db = new PrismaClient();
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
+  const ids = Array.from({ length: 500 }, () => randomUUID());
+  let requests = 0;
+  try {
+    const admin = await db.userAccount.findUniqueOrThrow({ where: { email: 'admin.demo@example.test' } });
+    await db.company.createMany({
+      data: ids.map((id, index) => ({
+        id,
+        name: `QA ${suffix} ${String(index).padStart(3, '0')}`,
+        taxCode: `QA${suffix}${String(index).padStart(3, '0')}`,
+        address: 'QA address',
+        createdBy: admin.id,
+      })),
+    });
+    await login(page, 'admin', '/admin/companies');
+    await expect(page.getByTestId('search-input')).toBeVisible();
+    page.on('request', (request) => {
+      if (request.method() === 'GET' && new URL(request.url()).pathname === '/api/admin/companies') requests++;
+    });
+    const target = `QA ${suffix} 499`;
+    const started = Date.now();
+    await page.getByTestId('search-input').fill(target);
+    await expect(page.getByRole('row').filter({ hasText: target })).toBeVisible();
+    console.log(`Admin company search: ${requests} requests, ${Date.now() - started} ms, 500 QA companies`);
+  } finally {
+    await db.company.deleteMany({ where: { id: { in: ids } } });
+    await db.$disconnect();
+  }
 });
