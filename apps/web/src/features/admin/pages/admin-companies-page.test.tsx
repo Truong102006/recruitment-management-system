@@ -84,6 +84,7 @@ describe('AdminCompaniesPage (UI26, FE39, UC10)', () => {
   });
 
   it('approves a pending company successfully', async () => {
+    vi.spyOn(window, 'prompt').mockReturnValueOnce('Hồ sơ hợp lệ');
     vi.mocked(adminApi.getCompanies).mockResolvedValue({
       data: mockCompanies,
       meta: { total: 3 },
@@ -106,6 +107,7 @@ describe('AdminCompaniesPage (UI26, FE39, UC10)', () => {
     await waitFor(() => {
       expect(adminApi.reviewCompany).toHaveBeenCalledWith('comp-001', {
         status: 'APPROVED',
+        reason: 'Hồ sơ hợp lệ',
         version: 1,
       });
     });

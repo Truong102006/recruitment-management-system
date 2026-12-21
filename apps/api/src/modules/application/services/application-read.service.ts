@@ -8,7 +8,10 @@ import type {
   TransactionContext,
 } from '../../../../../../libs/platform/database/unit-of-work';
 import type { ApplicationWorkflowRepository } from '../repositories/application-workflow.repository';
-import type { ApplicationQueryRepository } from '../repositories/application-query.repository';
+import type {
+  ApplicationQueryRepository,
+  RecruiterApplicationFilters,
+} from '../repositories/application-query.repository';
 import {
   assertCandidateOwnership,
   assertRecruiterCompanyScope,
@@ -43,12 +46,18 @@ export class ApplicationReadService {
       return this.queries.forCandidate(identity.userId, page, pageSize, tx);
     });
   }
-  async listRecruiter(actor: Actor, companyId: string, page: number, pageSize: number) {
+  async listRecruiter(
+    actor: Actor,
+    companyId: string,
+    page: number,
+    pageSize: number,
+    filters?: RecruiterApplicationFilters,
+  ) {
     pagination(page, pageSize);
     return this.uow.run(async (tx) => {
       const grant = await this.company.assertRecruiter(actor, companyId, tx);
       assertRecruiterCompanyScope(companyId, grant);
-      return this.queries.forCompany(companyId, page, pageSize, tx);
+      return this.queries.forCompany(companyId, page, pageSize, tx, filters);
     });
   }
   async one(actor: Actor, applicationId: string, companyId?: string) {
@@ -63,6 +72,12 @@ export class ApplicationReadService {
     return this.uow.run(async (tx) => {
       await this.authorize(actor, applicationId, companyId, tx);
       return this.queries.history(applicationId, tx);
+    });
+  }
+  async pendingCvChange(actor: Actor, applicationId: string, companyId?: string) {
+    return this.uow.run(async (tx) => {
+      await this.authorize(actor, applicationId, companyId, tx);
+      return this.queries.pendingCvChange(applicationId, tx);
     });
   }
   private async authorize(

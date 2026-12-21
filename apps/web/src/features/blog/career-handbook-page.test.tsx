@@ -3,8 +3,26 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CareerHandbookPage } from './career-handbook-page';
+import { BLOG_ARTICLES, CAREER_CATEGORIES } from './career-handbook-data';
 
 describe('CareerHandbookPage (Matching Hình 3)', () => {
+  it.each(CAREER_CATEGORIES)('shows only articles in $name', (category) => {
+    render(
+      <MemoryRouter initialEntries={[`/blog/${category.slug}`]}>
+        <Routes>
+          <Route path="/blog/:categorySlug" element={<CareerHandbookPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    for (const article of BLOG_ARTICLES) {
+      if (article.categorySlug === category.slug) {
+        expect(screen.getByText(article.title)).toBeInTheDocument();
+      } else {
+        expect(screen.queryByText(article.title)).not.toBeInTheDocument();
+      }
+    }
+  });
+
   it('renders default category "Định hướng nghề nghiệp" with hero, pills, and breadcrumbs', () => {
     render(
       <MemoryRouter initialEntries={['/blog/huong-nghiep']}>

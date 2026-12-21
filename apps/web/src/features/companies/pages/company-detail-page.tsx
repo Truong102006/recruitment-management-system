@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCompanyContext } from '../context/company-context';
 import { companiesApi } from '../api/companies.api';
 import { StatusBadge } from '../../../components/ui/status-badge';
@@ -6,6 +7,7 @@ import { ApiException } from '../../../lib/http/api-client';
 import type { CompanyDto } from '@rms/contracts/public';
 
 export const CompanyDetailPage: React.FC = () => {
+  const queryClient = useQueryClient();
   const { currentCompanyId } = useCompanyContext();
   const [company, setCompany] = useState<CompanyDto | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -20,6 +22,30 @@ export const CompanyDetailPage: React.FC = () => {
   const [website, setWebsite] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [creating, setCreating] = useState(false);
+  const [taxCode, setTaxCode] = useState('');
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccessMessage(null);
+    setSaving(true);
+    try {
+      const created = await companiesApi.createCompany({ name, taxCode, address });
+      await queryClient.invalidateQueries({ queryKey: ['my-companies'] });
+      setCreating(false);
+      setTaxCode('');
+      if (company) {
+        setName(company.name);
+        setAddress(company.address);
+      }
+      setSuccessMessage(`Đã tạo doanh nghiệp ${created.name}; hồ sơ đang chờ duyệt.`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Không thể tạo doanh nghiệp');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const loadCompanyData = useCallback(async () => {
     if (!currentCompanyId) {
@@ -115,16 +141,64 @@ export const CompanyDetailPage: React.FC = () => {
     );
   }
 
-  if (!currentCompanyId || (!company && !loading)) {
+  if (creating || !currentCompanyId) {
     return (
       <div className="company-detail-page" data-testid="ui16-company" style={{ padding: '2rem' }}>
-        <h2>Thông tin Doanh nghiệp</h2>
-        <div
-          data-testid="ui16-company-empty"
-          style={{ padding: '1rem', background: 'var(--color-bg-secondary)', borderRadius: '8px' }}
-        >
-          <p>Chưa chọn doanh nghiệp hoạt động hoặc không tìm thấy dữ liệu.</p>
-        </div>
+        <h1>Tạo doanh nghiệp</h1>
+        {error && <div role="alert">{error}</div>}
+        <form onSubmit={(e) => void handleCreate(e)} data-testid="company-create-form">
+          <p>
+            <label htmlFor="create-company-name">Tên doanh nghiệp</label>
+            <br />
+            <input
+              id="create-company-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              minLength={2}
+              maxLength={255}
+            />
+          </p>
+          <p>
+            <label htmlFor="create-company-tax">Mã số thuế</label>
+            <br />
+            <input
+              id="create-company-tax"
+              value={taxCode}
+              onChange={(e) => setTaxCode(e.target.value)}
+              required
+              maxLength={50}
+            />
+          </p>
+          <p>
+            <label htmlFor="create-company-address">Địa chỉ trụ sở</label>
+            <br />
+            <input
+              id="create-company-address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              required
+              minLength={5}
+              maxLength={500}
+            />
+          </p>
+          <button type="submit" disabled={saving}>
+            {saving ? 'Đang tạo...' : 'Tạo doanh nghiệp'}
+          </button>
+          {currentCompanyId && (
+            <button type="button" onClick={() => setCreating(false)}>
+              Hủy
+            </button>
+          )}
+        </form>
+      </div>
+    );
+  }
+
+  if (!company) {
+    return (
+      <div data-testid="ui16-company-empty" role="alert">
+        {error || 'Không thể tải doanh nghiệp.'}
       </div>
     );
   }
@@ -149,7 +223,20 @@ export const CompanyDetailPage: React.FC = () => {
             Quản lý thông tin hồ sơ pháp lý và thông tin liên hệ của công ty.
           </p>
         </div>
-        <div>{company && <StatusBadge status={company.approvalStatus} size="md" />}</div>
+        <div>
+          <StatusBadge status={company.approvalStatus} size="md" />{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setName('');
+              setAddress('');
+              setError(null);
+              setCreating(true);
+            }}
+          >
+            Tạo doanh nghiệp
+          </button>
+        </div>
       </div>
 
       {/* Approval Status Banner (BR02, FE26) */}

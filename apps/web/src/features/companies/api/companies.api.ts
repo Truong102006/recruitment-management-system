@@ -2,6 +2,7 @@ import { apiClient } from '../../../lib/http/api-client';
 import { isDevBrowser, devMockStore } from '../../../lib/mocks/dev-mock-store';
 import type {
   CompanyDto,
+  CreateCompanyRequest,
   UpdateCompanyRequest,
   CompanyMemberDto,
   AddMemberRequest,
@@ -10,6 +11,9 @@ import type {
 } from '@rms/contracts/public';
 
 export const companiesApi = {
+  createCompany: async (payload: CreateCompanyRequest): Promise<CompanyDto> => {
+    return apiClient.post<CompanyDto>('/companies', payload);
+  },
   getCompany: async (companyId: string): Promise<CompanyDto> => {
     try {
       return await apiClient.get<CompanyDto>(`/companies/${companyId}`);

@@ -37,6 +37,20 @@ describe('application unique constraint mapping', () => {
     );
   });
 
+  it('maps Prisma 6 raw SQL P2010/23505 DETAIL message for (candidate_id, job_id) to STATE_CONFLICT', async () => {
+    const h = setup({
+      code: 'P2010',
+      meta: {
+        code: '23505',
+        message:
+          'Key (candidate_id, job_id)=(22222222-2222-4222-8222-222222222222, 33333333-3333-4333-8333-333333333333) already exists.',
+      },
+    });
+    await expect(h.uow.run((tx) => h.repository.createSubmitted(record, tx))).rejects.toMatchObject(
+      { code: 'STATE_CONFLICT' },
+    );
+  });
+
   it('does not disguise an unrelated database failure as a duplicate', async () => {
     const error = { code: 'P2010', meta: { code: '23503', message: 'missing FK' } };
     const h = setup(error);
