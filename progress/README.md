@@ -346,6 +346,53 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ## Nhật ký báo cáo
 
+### 2026-12-21 23:36 (Asia/Saigon) — Codex — Đồng bộ PR #18
+- Mã báo cáo: 20261221-2336-CODEX-merge-pr18-sync
+- Người thực hiện / AI hỗ trợ: Codex theo yêu cầu người dùng.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: MERGE-PR16-19.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: feat/module-d / commit chứa báo cáo / PR #18, chưa gộp main.
+- Đã hoàn thành: Tích hợp các nhánh A, B, C vào D và giữ lịch sử tiến độ của các phân hệ.
+- File / bằng chứng: progress/README.md và merge commit.
+- Kiểm tra đã chạy: Đối chiếu cây code với bản tích hợp 8f45259 và git diff --check.
+- Kiểm tra chưa chạy / coverage: CI cho head mới đang chờ push, coverage chưa đo trong lượt này.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Giữ nguyên nội dung triển khai của bốn PR.
+- Phần còn thiếu / blocker: Chờ CI, sau đó merge các PR còn lại.
+- Bước tiếp theo: Xác minh CI và merge theo thứ tự B, C, D.
+
+### 2026-12-21 23:33 (Asia/Saigon) — Codex — Đồng bộ PR #19 với A/B
+
+- Mã báo cáo: 20261221-2333-CODEX-merge-pr19-sync
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Tích hợp PR #16–#19, conflict A/B/C và test deadline.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: Checkout riêng từ feat/module-c; PR #16 đã merge, PR #17 đang chờ CI. Đồng bộ nhánh B đã chứa main vào C để kiểm thử tổ hợp.
+- Đã hoàn thành: Giữ đủ báo cáo A/B/C. Hai cách viết deadline tương đương được thống nhất thành Date.now() + 86_400_000. Các file code sau hợp nhất giống tree 01010f2 trong integration local.
+- File / bằng chứng: progress/README.md, apps/api/src/modules/job/tests/services.spec.ts, PR #17/#19.
+- Kiểm tra đã chạy: Git diff so tree tích hợp, git diff --cached --check. CI trước cập nhật của PR gốc thành công.
+- Kiểm tra chưa chạy / coverage: CI commit đồng bộ chưa chạy, chưa đo coverage mới.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi nghiệp vụ, giữ test deadline động để không phụ thuộc ngày cố định.
+- Phần còn thiếu / blocker: Chờ CI và merge lần lượt #17, #19, #18.
+- Bước tiếp theo: Push nhánh C đồng bộ, theo dõi CI và chuẩn bị D.
+
+### 2026-12-21 23:32 (Asia/Saigon) — Codex — Đồng bộ PR #17 với main sau PR #16
+
+- Mã báo cáo: 20261221-2332-CODEX-merge-pr17-sync
+- Người thực hiện / AI hỗ trợ: OpenAI Codex.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Tích hợp PR #16–#19, conflict sổ tiến độ A/B.
+- Trạng thái: IN_PROGRESS.
+- Nhánh / commit / PR / tích hợp main: Checkout riêng từ feat/module-b; PR #16 đã merge main tại 29102aa, PR #17 đang đồng bộ main, PR #18/#19 chưa merge.
+- Đã hoàn thành: Phân giải duy nhất conflict progress/README.md bằng bản hợp nhất A/B đã có trong integration local, giữ lịch sử của hai phân hệ.
+- File / bằng chứng: progress/README.md, remote PR #16–#19.
+- Kiểm tra đã chạy: GitHub CI trước merge của bốn PR đều SUCCESS, git diff --cached --check đạt. Các file code sau kết hợp giống tree 83c2b96 đã tích hợp local trước đó.
+- Kiểm tra chưa chạy / coverage: CI của commit đồng bộ sắp tạo chưa chạy, chưa đo coverage mới.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không thêm thay đổi nghiệp vụ ngoài nội dung PR gốc.
+- Phần còn thiếu / blocker: Chờ CI commit đồng bộ và merge các PR còn lại.
+- Bước tiếp theo: Push commit đồng bộ PR #17, theo dõi CI và tiếp tục merge theo yêu cầu.
+
+
+
+
 ### 2026-12-21 23:41 (Asia/Saigon) — Codex — Hoàn tất merge bốn PR
 
 - Mã báo cáo: 20261221-2341-CODEX-merge-pr16-19-complete
