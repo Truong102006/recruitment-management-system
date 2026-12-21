@@ -96,7 +96,7 @@ export const JobFormPage: React.FC = () => {
         setDescription(job.description || '');
         setSelectedSkillIds(job.skillIds || []);
 
-        if (job.salary && (job.salary.min > 0 || job.salary.max > 0)) {
+        if (job.salary) {
           setIsNegotiableSalary(false);
           setSalaryMin(String(job.salary.min));
           setSalaryMax(String(job.salary.max));
@@ -299,7 +299,7 @@ export const JobFormPage: React.FC = () => {
           salary: parsedSalary,
           salaryMin: parsedSalary?.min ?? null,
           salaryMax: parsedSalary?.max ?? null,
-          currency: parsedSalary?.currency ?? 'VND',
+          currency: parsedSalary?.currency ?? null,
           deadline: deadlineIso,
           skillIds: selectedSkillIds,
           version,
@@ -318,7 +318,7 @@ export const JobFormPage: React.FC = () => {
           salary: parsedSalary,
           salaryMin: parsedSalary?.min ?? null,
           salaryMax: parsedSalary?.max ?? null,
-          currency: parsedSalary?.currency ?? 'VND',
+          currency: parsedSalary?.currency ?? null,
           deadline: deadlineIso,
           skillIds: selectedSkillIds,
         });
@@ -403,7 +403,7 @@ export const JobFormPage: React.FC = () => {
           salary: parsedSalary,
           salaryMin: parsedSalary?.min ?? null,
           salaryMax: parsedSalary?.max ?? null,
-          currency: parsedSalary?.currency ?? 'VND',
+          currency: parsedSalary?.currency ?? null,
           deadline: deadlineIso,
           skillIds: selectedSkillIds,
         });
@@ -421,7 +421,7 @@ export const JobFormPage: React.FC = () => {
           salary: parsedSalary,
           salaryMin: parsedSalary?.min ?? null,
           salaryMax: parsedSalary?.max ?? null,
-          currency: parsedSalary?.currency ?? 'VND',
+          currency: parsedSalary?.currency ?? null,
           deadline: deadlineIso,
           skillIds: selectedSkillIds,
           version: currentVer,

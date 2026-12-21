@@ -17,6 +17,30 @@ export interface CvRecord {
   version: number;
 }
 
+export interface CvListItem {
+  id: string;
+  versionNo: number;
+  originalName: string;
+  sizeBytes: number;
+  mimeType: string;
+  status: string;
+  scanReason: string | null;
+  createdAt: Date;
+  readyAt: Date | null;
+  applicationCount: number;
+  referenced: boolean;
+}
+
+export interface CvDownloadInfo {
+  id: string;
+  candidateId: string;
+  versionNo: number;
+  originalName: string;
+  objectKey: string;
+  storageVersionId: string | null;
+  status: string;
+}
+
 export interface CvRepository extends CvSelectionPort {
   reserve(
     candidateId: string,
@@ -28,6 +52,9 @@ export interface CvRepository extends CvSelectionPort {
   ): Promise<CvRecord>;
   getOwned(candidateId: string, cvId: string, tx: TransactionContext): Promise<CvRecord>;
   getForWorker(cvId: string, tx: TransactionContext): Promise<CvRecord | null>;
+  listByCandidate(candidateId: string, tx: TransactionContext): Promise<CvListItem[]>;
+  findForDownload(cvId: string, tx: TransactionContext): Promise<CvDownloadInfo | null>;
+  isLinkedToCompany(cvId: string, companyId: string, tx: TransactionContext): Promise<boolean>;
   quarantine(
     cvId: string,
     attemptId: string,
@@ -134,6 +161,105 @@ export class PrismaCvRepository implements CvRepository {
       [cvId],
     );
     return row ? map(row) : null;
+  }
+
+  async listByCandidate(candidateId: string, tx: TransactionContext): Promise<CvListItem[]> {
+    const rows = await this.sql.query<{
+      id: string;
+      version_no: number;
+      original_name: string;
+      size_bytes: bigint | number | null;
+      mime_type: string | null;
+      status: string;
+      scan_reason: string | null;
+      created_at: Date;
+      ready_at: Date | null;
+      application_count: number;
+      referenced: boolean;
+    }>(
+      tx,
+      `SELECT c.id, c.version_no, c.original_name, c.size_bytes, c.mime_type,
+              c.status, c.scan_reason, c.created_at, c.ready_at,
+              (SELECT count(*) FROM application a
+                WHERE a.candidate_id = c.candidate_id
+                  AND (a.original_cv_version_id = c.id OR a.current_cv_version_id = c.id))::int AS application_count,
+              (EXISTS (SELECT 1 FROM application a
+                WHERE a.candidate_id = c.candidate_id
+                  AND (a.original_cv_version_id = c.id OR a.current_cv_version_id = c.id))
+               OR EXISTS (SELECT 1 FROM application_history h
+                WHERE h.candidate_id = c.candidate_id
+                  AND (h.old_cv_id = c.id OR h.new_cv_id = c.id))
+               OR EXISTS (SELECT 1 FROM cv_change_request r
+                WHERE r.candidate_id = c.candidate_id
+                  AND (r.new_cv_id = c.id OR r.base_cv_version_id = c.id))) AS referenced
+         FROM cv_version c
+        WHERE c.candidate_id = $1::uuid AND c.status <> 'DELETED'
+        ORDER BY c.version_no DESC, c.id DESC`,
+      [candidateId],
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      versionNo: row.version_no,
+      originalName: row.original_name,
+      sizeBytes: Number(row.size_bytes ?? 0),
+      mimeType: row.mime_type ?? 'application/pdf',
+      status: row.status,
+      scanReason: row.scan_reason,
+      createdAt: row.created_at,
+      readyAt: row.ready_at,
+      applicationCount: Number(row.application_count ?? 0),
+      referenced: Boolean(row.referenced),
+    }));
+  }
+
+  async findForDownload(cvId: string, tx: TransactionContext): Promise<CvDownloadInfo | null> {
+    const [row] = await this.sql.query<{
+      id: string;
+      candidate_id: string;
+      version_no: number;
+      original_name: string;
+      object_key: string;
+      storage_version_id: string | null;
+      status: string;
+    }>(
+      tx,
+      `SELECT id, candidate_id, version_no, original_name, object_key, storage_version_id, status
+         FROM cv_version WHERE id = $1::uuid`,
+      [cvId],
+    );
+    if (!row) return null;
+    return {
+      id: row.id,
+      candidateId: row.candidate_id,
+      versionNo: row.version_no,
+      originalName: row.original_name,
+      objectKey: row.object_key,
+      storageVersionId: row.storage_version_id,
+      status: row.status,
+    };
+  }
+
+  async isLinkedToCompany(
+    cvId: string,
+    companyId: string,
+    tx: TransactionContext,
+  ): Promise<boolean> {
+    const [row] = await this.sql.query<{ linked: boolean }>(
+      tx,
+      `SELECT (EXISTS (
+          SELECT 1 FROM application a JOIN job_post j ON j.id = a.job_id
+           WHERE j.company_id = $2::uuid
+             AND (a.original_cv_version_id = $1::uuid OR a.current_cv_version_id = $1::uuid)
+        ) OR EXISTS (
+          SELECT 1 FROM cv_change_request r
+            JOIN application a ON a.id = r.application_id
+            JOIN job_post j ON j.id = a.job_id
+           WHERE j.company_id = $2::uuid
+             AND (r.new_cv_id = $1::uuid OR r.base_cv_version_id = $1::uuid)
+        )) AS linked`,
+      [cvId, companyId],
+    );
+    return Boolean(row?.linked);
   }
 
   async quarantine(

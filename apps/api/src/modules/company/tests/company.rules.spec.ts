@@ -22,10 +22,12 @@ describe('CompanyRules (Unit)', () => {
       expect(() => CompanyRules.validateTaxCode('0101234567')).not.toThrow();
       expect(() => CompanyRules.validateTaxCode('0101234567-001')).not.toThrow();
       expect(() => CompanyRules.validateTaxCode('ABC-12345678')).not.toThrow();
+      expect(() => CompanyRules.validateTaxCode(' mst-999 ')).not.toThrow();
+      expect(() => CompanyRules.validateTaxCode('A')).not.toThrow();
     });
 
-    it('rejects codes shorter than 8 chars or longer than 50 chars', () => {
-      expect(() => CompanyRules.validateTaxCode('1234567')).toThrow(ValidationError);
+    it('rejects empty codes and codes longer than 50 chars', () => {
+      expect(() => CompanyRules.validateTaxCode('')).toThrow(ValidationError);
       expect(() => CompanyRules.validateTaxCode('A'.repeat(51))).toThrow(ValidationError);
     });
 

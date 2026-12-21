@@ -9,7 +9,7 @@ export class RegisterDto {
   email!: string;
 
   @IsString()
-  @MinLength(10, { message: 'password must be at least 10 characters long' })
+  @MinLength(8, { message: 'password must be at least 8 characters long' })
   password!: string;
 
   @NormalizeText()
@@ -60,6 +60,6 @@ export class ResetPasswordDto {
   token!: string;
 
   @IsString()
-  @MinLength(10, { message: 'newPassword must be at least 10 characters long' })
+  @MinLength(8, { message: 'newPassword must be at least 8 characters long' })
   newPassword!: string;
 }

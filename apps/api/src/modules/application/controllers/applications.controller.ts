@@ -15,15 +15,30 @@ import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from '
 import { CurrentActor } from '../../../common/decorators/actor.decorator';
 import { SessionGuard } from '../../../common/guards/session.guard';
 import type { Actor } from '../../../../../../libs/contracts/backend';
+import type { ApplicationStatus } from '../../../../../../libs/contracts/public';
 import { SubmitApplicationWorkflowService } from '../services/submit-application-workflow.service';
 import { CvChangeWorkflowService } from '../services/cv-change-workflow.service';
 import { ReviewApplicationWorkflowService } from '../services/review-application-workflow.service';
 import { ApplicationReadService } from '../services/application-read.service';
 
+const APPLICATION_STATUSES: readonly ApplicationStatus[] = [
+  'SUBMITTED',
+  'SCREENING',
+  'SHORTLISTED',
+  'INTERVIEW_SCHEDULED',
+  'INTERVIEWED',
+  'HIRED',
+  'REJECTED',
+  'WITHDRAWN',
+];
+
 class PageQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 20;
   @IsOptional() @IsUUID('4') companyId?: string;
+  @IsOptional() @IsUUID('4') jobId?: string;
+  @IsOptional() @IsIn(APPLICATION_STATUSES) status?: ApplicationStatus;
+  @IsOptional() @IsString() @MaxLength(120) q?: string;
 }
 class ScopeQueryDto {
   @IsOptional() @IsUUID('4') companyId?: string;
@@ -59,7 +74,11 @@ export class ApplicationsController {
 
   @Get('applications') list(@CurrentActor() actor: Actor, @Query() query: PageQueryDto) {
     return query.companyId
-      ? this.readService.listRecruiter(actor, query.companyId, query.page, query.pageSize)
+      ? this.readService.listRecruiter(actor, query.companyId, query.page, query.pageSize, {
+          jobId: query.jobId,
+          status: query.status,
+          q: query.q,
+        })
       : this.readService.listCandidate(actor, query.page, query.pageSize);
   }
   @Get('applications/:id') one(
@@ -75,6 +94,13 @@ export class ApplicationsController {
     @Query() query: ScopeQueryDto,
   ) {
     return this.readService.history(actor, id, query.companyId);
+  }
+  @Get('applications/:id/cv-change/pending') pendingCvChange(
+    @CurrentActor() actor: Actor,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Query() query: ScopeQueryDto,
+  ) {
+    return this.readService.pendingCvChange(actor, id, query.companyId);
   }
   @Post('jobs/:id/applications')
   async submit(

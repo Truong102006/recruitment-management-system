@@ -3,10 +3,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { RecruiterApplicationsListPage } from './recruiter-applications-list-page';
-import { applicationsApi } from '../api/applications.api';
+import { applicationsApi, type RecruiterApplicationItem } from '../api/applications.api';
 import { recruiterJobsApi } from '../../jobs/recruiter/api/recruiter-jobs.api';
 import * as CompanyContextModule from '../../companies/context/company-context';
-import type { DevApplicationItem } from '../../../lib/mocks/dev-mock-store';
 import type { JobSummaryDto, CompanyDto } from '@rms/contracts/public';
 import { ApiException } from '../../../lib/http/api-client';
 
@@ -60,7 +59,7 @@ const mockJobs: JobSummaryDto[] = [
   },
 ];
 
-const mockApplications: DevApplicationItem[] = [
+const mockApplications: RecruiterApplicationItem[] = [
   {
     applicationId: 'app-001',
     jobId: 'j1111111-1111-1111-1111-111111111111',

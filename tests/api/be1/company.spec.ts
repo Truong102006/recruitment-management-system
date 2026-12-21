@@ -279,7 +279,7 @@ describe('UC11: Company, Memberships, and Owner Operations (Phase 4)', () => {
         .set('X-CSRF-Token', recruiter.csrfToken)
         .send({
           name: 'Bad Tax Company',
-          taxCode: '123', // shorter than 8 chars
+          taxCode: '12@3', // unsupported character
           address: 'Address',
         });
 

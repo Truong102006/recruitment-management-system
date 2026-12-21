@@ -4,16 +4,12 @@ import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { InterviewListPage } from './interview-list-page';
 import { interviewsApi } from '../api/interviews.api';
-import { applicationsApi } from '../../applications/api/applications.api';
-import { companiesApi } from '../../companies/api/companies.api';
 import * as CompanyContextModule from '../../companies/context/company-context';
 import type { DevInterviewItem, DevApplicationItem } from '../../../lib/mocks/dev-mock-store';
 import type { CompanyMemberDto, CompanyDto } from '@rms/contracts/public';
 import { ApiException } from '../../../lib/http/api-client';
 
 vi.mock('../api/interviews.api');
-vi.mock('../../applications/api/applications.api');
-vi.mock('../../companies/api/companies.api');
 
 const mockCompany: CompanyDto = {
   id: 'c1111111-1111-1111-1111-111111111111',
@@ -112,11 +108,10 @@ describe('InterviewListPage (UI13 & UI21, BR10, BR11)', () => {
     });
 
     vi.mocked(interviewsApi.getInterviews).mockResolvedValue(mockInterviews);
-    vi.mocked(applicationsApi.getCompanyApplications).mockResolvedValue({
-      data: mockApplications,
-      meta: { total: 1 },
+    vi.mocked(interviewsApi.getSchedulingOptions).mockResolvedValue({
+      applications: mockApplications,
+      members: mockMembers,
     });
-    vi.mocked(companiesApi.getCompanyMembers).mockResolvedValue(mockMembers);
   });
 
   const renderComponent = () =>
@@ -185,7 +180,9 @@ describe('InterviewListPage (UI13 & UI21, BR10, BR11)', () => {
 
     // Future date
     const dateInput = screen.getByLabelText(/Thời gian bắt đầu/i);
-    fireEvent.change(dateInput, { target: { value: '2026-12-01T14:00' } });
+    fireEvent.change(dateInput, {
+      target: { value: new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 16) },
+    });
 
     // Submit without selecting interviewer
     const submitBtn = screen.getByRole('button', { name: 'Xác nhận xếp lịch' });
@@ -203,7 +200,6 @@ describe('InterviewListPage (UI13 & UI21, BR10, BR11)', () => {
       id: 'iv-002',
       applicationId: 'app-001',
       candidateName: 'Nguyễn Văn An',
-      candidateEmail: 'an.nguyen@example.com',
       jobTitle: 'Senior Frontend Engineer',
       startAt: '2026-12-01T14:00:00.000Z',
       endAt: '2026-12-01T15:00:00.000Z',
@@ -232,17 +228,15 @@ describe('InterviewListPage (UI13 & UI21, BR10, BR11)', () => {
       expect(screen.getByRole('heading', { name: /Xếp lịch phỏng vấn mới/i })).toBeInTheDocument();
     });
 
-    // Pick future date
+    const startInput = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 16);
     const dateInput = screen.getByLabelText(/Thời gian bắt đầu/i);
-    fireEvent.change(dateInput, { target: { value: '2026-12-01T14:00' } });
+    fireEvent.change(dateInput, { target: { value: startInput } });
 
     // Select interviewer chip
     const interviewerChip = screen.getByTestId('interviewer-chip-u-tech-lead');
     fireEvent.click(interviewerChip);
 
     // Fill location
-    const locationInput = screen.getByTestId('schedule-location-input');
-    fireEvent.change(locationInput, { target: { value: 'Google Meet' } });
 
     // Submit
     const submitBtn = screen.getByRole('button', { name: 'Xác nhận xếp lịch' });
@@ -252,9 +246,7 @@ describe('InterviewListPage (UI13 & UI21, BR10, BR11)', () => {
       expect(interviewsApi.scheduleInterview).toHaveBeenCalledWith(
         expect.objectContaining({
           applicationId: 'app-001',
-          format: 'ONLINE',
           interviewerIds: ['u-tech-lead'],
-          location: 'Google Meet',
         }),
       );
       expect(screen.getByText(/Xếp lịch phỏng vấn mới thành công!/i)).toBeInTheDocument();

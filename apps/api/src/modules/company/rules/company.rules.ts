@@ -6,7 +6,7 @@ import {
 import { normalizeText } from '../../../common/validation/text';
 
 export class CompanyRules {
-  private static readonly TAX_CODE_REGEX = /^[A-Z0-9-]{8,50}$/;
+  private static readonly TAX_CODE_REGEX = /^[A-Z0-9-]{1,50}$/;
 
   public static normalizeTaxCode(taxCode: string): string {
     if (!taxCode) return '';
@@ -56,7 +56,7 @@ export class CompanyRules {
     const normalized = this.normalizeTaxCode(taxCode);
     if (!this.TAX_CODE_REGEX.test(normalized)) {
       throw new ValidationError(
-        'Invalid tax/registration code. Must be 8 to 50 alphanumeric characters or hyphens.',
+        'Invalid tax/registration code. Must be 1 to 50 alphanumeric characters or hyphens.',
       );
     }
   }

@@ -10,6 +10,20 @@ import { ForgotPasswordPage } from '../forgot-password-page';
 import { ResetPasswordPage } from '../reset-password-page';
 import { AuthProvider } from '../context/auth-context';
 import { apiClient, ApiException } from '../../../lib/http/api-client';
+import { sanitizeReturnTo, validateFullName, validatePassword } from '../utils/validation';
+
+describe('Authentication input boundaries', () => {
+  it('counts Unicode code points for names and passwords', () => {
+    expect(validateFullName('😀'.repeat(120))).toBeNull();
+    expect(validateFullName('😀'.repeat(121))).not.toBeNull();
+    expect(validatePassword('😀'.repeat(7))).not.toBeNull();
+    expect(validatePassword('😀'.repeat(8))).toBeNull();
+  });
+  it('falls back safely for malformed encoded return paths', () => {
+    expect(sanitizeReturnTo('/jobs%ZZ')).toBe('/jobs');
+    expect(sanitizeReturnTo('%2F%2Fexample.com')).toBe('/jobs');
+  });
+});
 
 describe('FE1 Authentication (UI03, UI04, UI05, UI06)', () => {
   let user: ReturnType<typeof userEvent.setup>;
@@ -47,7 +61,7 @@ describe('FE1 Authentication (UI03, UI04, UI05, UI06)', () => {
       await user.click(screen.getByRole('button', { name: 'Đăng ký tài khoản' }));
 
       expect(screen.getByText('Địa chỉ email không đúng định dạng')).toBeInTheDocument();
-      expect(screen.getByText('Mật khẩu phải chứa ít nhất 10 ký tự')).toBeInTheDocument();
+      expect(screen.getByText('Mật khẩu phải chứa ít nhất 8 ký tự')).toBeInTheDocument();
       expect(
         screen.getByText('Mật khẩu xác nhận không khớp với mật khẩu đã nhập'),
       ).toBeInTheDocument();

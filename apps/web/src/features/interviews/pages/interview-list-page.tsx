@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { interviewsApi } from '../api/interviews.api';
-import { applicationsApi } from '../../applications/api/applications.api';
-import { companiesApi } from '../../companies/api/companies.api';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { interviewsApi, type InterviewItem } from '../api/interviews.api';
 import { useCompanyContext } from '../../companies/context/company-context';
 import {
   InterviewCalendar,
@@ -9,14 +8,18 @@ import {
 } from '../../../components/calendar/interview-calendar';
 import { Dialog } from '../../../components/ui/dialog';
 import { ApiException } from '../../../lib/http/api-client';
-import type { DevInterviewItem, DevApplicationItem } from '../../../lib/mocks/dev-mock-store';
-import type { CompanyMemberDto } from '@rms/contracts/public';
+import type { CandidateApplicationDto, CompanyMemberDto } from '@rms/contracts/public';
 
 export const InterviewListPage: React.FC = () => {
-  const { currentCompanyId } = useCompanyContext();
+  const navigate = useNavigate();
+  const { currentCompanyId, currentRole } = useCompanyContext();
 
-  const [interviews, setInterviews] = useState<DevInterviewItem[]>([]);
-  const [applications, setApplications] = useState<DevApplicationItem[]>([]);
+  const schedulingCompany =
+    currentRole === 'OWNER' || currentRole === 'RECRUITER' ? currentCompanyId : null;
+  const [interviews, setInterviews] = useState<InterviewItem[]>([]);
+  const [applications, setApplications] = useState<
+    Array<CandidateApplicationDto & { jobTitle?: string }>
+  >([]);
   const [members, setMembers] = useState<CompanyMemberDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,51 +34,69 @@ export const InterviewListPage: React.FC = () => {
   const [selectedAppId, setSelectedAppId] = useState<string>('');
   const [startAt, setStartAt] = useState<string>('');
   const [durationMinutes, setDurationMinutes] = useState<number>(60);
-  const [format, setFormat] = useState<'ONLINE' | 'IN_PERSON'>('ONLINE');
   const [selectedInterviewerIds, setSelectedInterviewerIds] = useState<string[]>([]);
-  const [location, setLocation] = useState<string>('');
 
+  const requestVersion = useRef(0);
   const loadData = useCallback(async () => {
+    const request = ++requestVersion.current;
     setLoading(true);
     setError(null);
     try {
-      const ivList = await interviewsApi.getInterviews();
+      const [ivList, options] = await Promise.all([
+        interviewsApi.getInterviews(
+          schedulingCompany ? { companyId: schedulingCompany } : undefined,
+        ),
+        schedulingCompany ? interviewsApi.getSchedulingOptions(schedulingCompany) : null,
+      ]);
+      if (request !== requestVersion.current) return;
       setInterviews(ivList);
-
-      if (currentCompanyId) {
-        const [appRes, memberList] = await Promise.all([
-          applicationsApi.getCompanyApplications(currentCompanyId),
-          companiesApi.getCompanyMembers(currentCompanyId),
-        ]);
-        setApplications(appRes.data);
-        setMembers(memberList.filter((m) => m.active));
-        if (appRes.data.length > 0 && !selectedAppId) {
-          setSelectedAppId(appRes.data[0]!.applicationId);
-        }
-      }
+      const eligible = options?.applications ?? [];
+      const availableMembers = options?.members ?? [];
+      setApplications(eligible);
+      setMembers(availableMembers);
+      setSelectedInterviewerIds((ids) =>
+        ids.filter((id) => availableMembers.some((m) => m.userId === id)),
+      );
+      setSelectedAppId((current) =>
+        eligible.some((app) => app.applicationId === current)
+          ? current
+          : (eligible[0]?.applicationId ?? ''),
+      );
     } catch (err: unknown) {
-      if (err instanceof ApiException) {
-        setError(err.message || 'Không thể tải lịch phỏng vấn');
-      } else {
-        setError('Đã có lỗi xảy ra');
-      }
+      if (request !== requestVersion.current) return;
+      setApplications([]);
+      setMembers([]);
+      setError(
+        err instanceof ApiException
+          ? err.message || 'Không thể tải lịch phỏng vấn'
+          : 'Đã có lỗi xảy ra',
+      );
     } finally {
-      setLoading(false);
+      if (request === requestVersion.current) setLoading(false);
     }
-  }, [currentCompanyId, selectedAppId]);
+  }, [schedulingCompany]);
 
   useEffect(() => {
     void loadData();
+    return () => {
+      requestVersion.current++;
+    };
   }, [loadData]);
 
-  // Convert DevInterviewItem to Calendar InterviewEvent
+  // The shared calendar groups closed proposals with cancelled interviews.
   const calendarEvents = useMemo<InterviewEvent[]>(() => {
     return interviews.map((iv) => ({
       id: iv.id,
-      title: `${iv.candidateName} - ${iv.jobTitle}`,
+      title: [
+        iv.candidateName,
+        iv.jobTitle,
+        ['DECLINED', 'EXPIRED'].includes(iv.status) ? iv.status : '',
+      ]
+        .filter(Boolean)
+        .join(' — '),
       startAt: iv.startAt,
       endAt: iv.endAt,
-      status: iv.status,
+      status: iv.status === 'DECLINED' || iv.status === 'EXPIRED' ? 'CANCELLED' : iv.status,
       candidateName: iv.candidateName,
       jobTitle: iv.jobTitle,
       mode: iv.format,
@@ -98,7 +119,7 @@ export const InterviewListPage: React.FC = () => {
     }
 
     // BR10: start_at phải ở tương lai
-    const startDate = new Date(startAt);
+    const startDate = new Date(startAt + ':00+07:00');
     if (isNaN(startDate.getTime()) || startDate.getTime() <= Date.now()) {
       setScheduleError(
         'Thời gian bắt đầu phỏng vấn phải ở tương lai so với thời điểm hiện tại (BR10).',
@@ -107,7 +128,7 @@ export const InterviewListPage: React.FC = () => {
     }
 
     // BR10: duration 15 to 120 minutes
-    if (durationMinutes < 15 || durationMinutes > 120) {
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 120) {
       setScheduleError('Thời lượng phỏng vấn phải từ 15 đến 120 phút (BR10).');
       return;
     }
@@ -126,9 +147,7 @@ export const InterviewListPage: React.FC = () => {
         applicationId: appId,
         startAt: `${startAt}:00+07:00`,
         durationMinutes,
-        format,
         interviewerIds: selectedInterviewerIds,
-        location: location.trim() || undefined,
       });
 
       setShowScheduleModal(false);
@@ -198,14 +217,16 @@ export const InterviewListPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          data-testid="open-schedule-modal-btn"
-          className="btn primary sm"
-          onClick={() => setShowScheduleModal(true)}
-        >
-          + Xếp lịch phỏng vấn (UI21)
-        </button>
+        {schedulingCompany && (
+          <button
+            type="button"
+            data-testid="open-schedule-modal-btn"
+            className="btn primary sm"
+            onClick={() => setShowScheduleModal(true)}
+          >
+            + Xếp lịch phỏng vấn (UI21)
+          </button>
+        )}
       </div>
 
       {/* Notifications */}
@@ -242,7 +263,10 @@ export const InterviewListPage: React.FC = () => {
       )}
 
       {/* Interview Calendar Component */}
-      <InterviewCalendar events={calendarEvents} />
+      <InterviewCalendar
+        events={calendarEvents}
+        onSelectEvent={(event) => navigate('/interviews/' + event.id)}
+      />
 
       {/* UI21: Schedule Interview Dialog (UC08, BR10, BR11) */}
       <Dialog
@@ -311,7 +335,7 @@ export const InterviewListPage: React.FC = () => {
                 htmlFor="schedule-start-at"
                 style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}
               >
-                Thời gian bắt đầu (Tương lai){' '}
+                Thời gian bắt đầu (giờ Việt Nam){' '}
                 <span style={{ color: 'var(--color-danger)' }}>*</span>
               </label>
               <input
@@ -337,7 +361,11 @@ export const InterviewListPage: React.FC = () => {
               >
                 Thời lượng (phút)
               </label>
-              <select
+              <input
+                type="number"
+                min={15}
+                max={120}
+                required
                 id="schedule-duration"
                 data-testid="schedule-duration-select"
                 value={durationMinutes}
@@ -349,49 +377,7 @@ export const InterviewListPage: React.FC = () => {
                   border: '1px solid var(--color-border)',
                   fontSize: '0.9rem',
                 }}
-              >
-                <option value={30}>30 phút</option>
-                <option value={45}>45 phút</option>
-                <option value={60}>60 phút</option>
-                <option value={90}>90 phút</option>
-                <option value={120}>120 phút</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Format: ONLINE / IN_PERSON */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}>
-              Hình thức phỏng vấn
-            </label>
-            <div style={{ display: 'flex', gap: '1.5rem' }}>
-              <label
-                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}
-              >
-                <input
-                  type="radio"
-                  name="interviewFormat"
-                  data-testid="format-online-radio"
-                  value="ONLINE"
-                  checked={format === 'ONLINE'}
-                  onChange={() => setFormat('ONLINE')}
-                />
-                <span>Trực tuyến (WebRTC Jitsi)</span>
-              </label>
-
-              <label
-                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}
-              >
-                <input
-                  type="radio"
-                  name="interviewFormat"
-                  data-testid="format-inperson-radio"
-                  value="IN_PERSON"
-                  checked={format === 'IN_PERSON'}
-                  onChange={() => setFormat('IN_PERSON')}
-                />
-                <span>Trực tiếp tại văn phòng</span>
-              </label>
+              />
             </div>
           </div>
 
@@ -422,6 +408,8 @@ export const InterviewListPage: React.FC = () => {
                     key={m.userId}
                     type="button"
                     data-testid={`interviewer-chip-${m.userId}`}
+                    aria-pressed={isSelected}
+                    disabled={!isSelected && selectedInterviewerIds.length >= 10}
                     onClick={() => toggleInterviewer(m.userId)}
                     style={{
                       padding: '0.3rem 0.65rem',
@@ -441,32 +429,6 @@ export const InterviewListPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Location or Notes */}
-          <div style={{ marginBottom: '1.25rem' }}>
-            <label
-              htmlFor="schedule-location"
-              style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}
-            >
-              Địa điểm / Ghi chú cho buổi phỏng vấn
-            </label>
-            <input
-              id="schedule-location"
-              data-testid="schedule-location-input"
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="VD: Phòng họp Tầng 8 hoặc Ghi chú chuẩn bị thiết bị..."
-              style={{
-                width: '100%',
-                padding: '0.55rem 0.75rem',
-                borderRadius: '6px',
-                border: '1px solid var(--color-border)',
-                fontSize: '0.9rem',
-              }}
-            />
-          </div>
-
-          {/* Actions */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
             <button
               type="button"

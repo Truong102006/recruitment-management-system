@@ -1,5 +1,6 @@
 import { apiClient } from '../../../../lib/http/api-client';
 import { isDevBrowser, devMockStore } from '../../../../lib/mocks/dev-mock-store';
+import { normalizeJobSalary } from '../../salary-adapter';
 import type {
   JobDetailDto,
   JobSummaryDto,
@@ -34,9 +35,10 @@ export const recruiterJobsApi = {
     params?: CompanyJobsQuery,
   ): Promise<CompanyJobsResponse> => {
     try {
-      return await apiClient.get<CompanyJobsResponse>(`/companies/${companyId}/jobs`, {
+      const response = await apiClient.get<CompanyJobsResponse>(`/companies/${companyId}/jobs`, {
         params: params as Record<string, string | number | boolean | undefined>,
       });
+      return { ...response, data: response.data.map(normalizeJobSalary) };
     } catch (err) {
       if (isDevBrowser()) return devMockStore.getJobs(params);
       throw err;
@@ -46,9 +48,9 @@ export const recruiterJobsApi = {
   getJobDetail: async (jobId: string, companyId?: string): Promise<JobDetailDto> => {
     try {
       if (companyId) {
-        return await apiClient.get<JobDetailDto>(`/companies/${companyId}/jobs/${jobId}`);
+        return normalizeJobSalary(await apiClient.get<JobDetailDto>(`/companies/${companyId}/jobs/${jobId}`));
       }
-      return await apiClient.get<JobDetailDto>(`/jobs/${jobId}`);
+      return normalizeJobSalary(await apiClient.get<JobDetailDto>(`/jobs/${jobId}`));
     } catch (err) {
       if (isDevBrowser()) return devMockStore.getJobDetail(jobId);
       throw err;

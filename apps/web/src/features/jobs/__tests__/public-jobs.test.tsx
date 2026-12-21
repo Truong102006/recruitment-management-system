@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { JobListPage } from '../job-list-page';
 import { JobDetailPage } from '../job-detail-page';
 import { AuthProvider } from '../../auth/context/auth-context';
@@ -32,6 +32,25 @@ const mockJobDetail: JobDetailDto = {
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
 };
+
+function LocationSearchProbe() {
+  const location = useLocation();
+  return <output data-testid="location-search">{location.search}</output>;
+}
+
+function HistoryButtons() {
+  const navigate = useNavigate();
+  return (
+    <div>
+      <button type="button" onClick={() => navigate(-1)}>
+        Back
+      </button>
+      <button type="button" onClick={() => navigate(1)}>
+        Forward
+      </button>
+    </div>
+  );
+}
 
 describe('FE1 Public Jobs (UI01, UI02, FE01 - FE07)', () => {
   beforeEach(() => {
@@ -114,6 +133,157 @@ describe('FE1 Public Jobs (UI01, UI02, FE01 - FE07)', () => {
     });
   });
 
+  it('UC05: lọc theo lương và tiền tệ, giữ 0, chọn page size và phân trang', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [mockJobSummary],
+      meta: { page: 1, pageSize: 10, total: 30 },
+    } as PageResponse<JobSummaryDto>);
+
+    render(
+      <MemoryRouter initialEntries={['/jobs?page=3']}>
+        <JobListPage />
+        <LocationSearchProbe />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(getSpy).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText('Lương tối thiểu'), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText('Lương tối đa'), { target: { value: '40000000' } });
+    fireEvent.change(screen.getByLabelText('Đơn vị tiền tệ'), { target: { value: 'VND' } });
+    fireEvent.change(screen.getByLabelText('Số tin mỗi trang'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tìm kiếm' }));
+
+    await waitFor(() => expect(getSpy).toHaveBeenCalledTimes(2));
+    expect(getSpy).toHaveBeenLastCalledWith(
+      '/api/jobs',
+      expect.objectContaining({
+        params: expect.objectContaining({
+          salaryMin: 0,
+          salaryMax: 40000000,
+          currency: 'VND',
+          pageSize: 20,
+          page: 1,
+        }),
+      }),
+    );
+    const firstSearch = new URLSearchParams(
+      screen.getByTestId('location-search').textContent || '',
+    );
+    expect(firstSearch.get('salaryMin')).toBe('0');
+    expect(firstSearch.get('salaryMax')).toBe('40000000');
+    expect(firstSearch.get('currency')).toBe('VND');
+    expect(firstSearch.get('pageSize')).toBe('20');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    await waitFor(() => expect(getSpy).toHaveBeenCalledTimes(3));
+    expect(getSpy).toHaveBeenLastCalledWith(
+      '/api/jobs',
+      expect.objectContaining({
+        params: expect.objectContaining({
+          salaryMin: 0,
+          salaryMax: 40000000,
+          currency: 'VND',
+          pageSize: 20,
+          page: 2,
+        }),
+      }),
+    );
+  });
+
+  it('UC05: không gửi request khi mức tối thiểu vượt mức tối đa', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [],
+      meta: { page: 1, pageSize: 10, total: 0 },
+    } as PageResponse<JobSummaryDto>);
+
+    render(
+      <MemoryRouter initialEntries={['/jobs']}>
+        <JobListPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(getSpy).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText('Lương tối thiểu'), { target: { value: '50000000' } });
+    fireEvent.change(screen.getByLabelText('Lương tối đa'), { target: { value: '40000000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tìm kiếm' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Mức lương tối thiểu không được vượt mức tối đa.',
+    );
+    expect(getSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('UC05: khôi phục filter từ query khi tải trang và dùng được back/forward', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [mockJobSummary],
+      meta: { page: 2, pageSize: 20, total: 40 },
+    } as PageResponse<JobSummaryDto>);
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          '/jobs?salaryMin=0&salaryMax=30000000&pageSize=20&page=1',
+          '/jobs?salaryMin=10000000&salaryMax=40000000&currency=USD&pageSize=50&page=2',
+        ]}
+        initialIndex={1}
+      >
+        <JobListPage />
+        <LocationSearchProbe />
+        <HistoryButtons />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(getSpy).toHaveBeenCalledWith(
+        '/api/jobs',
+        expect.objectContaining({
+          params: expect.objectContaining({
+            salaryMin: 10000000,
+            salaryMax: 40000000,
+            currency: 'USD',
+            pageSize: 50,
+            page: 2,
+          }),
+        }),
+      ),
+    );
+    expect(screen.getByLabelText('Lương tối thiểu')).toHaveValue(10000000);
+    expect(screen.getByLabelText('Lương tối đa')).toHaveValue(40000000);
+    expect(screen.getByLabelText('Đơn vị tiền tệ')).toHaveValue('USD');
+    expect(screen.getByLabelText('Số tin mỗi trang')).toHaveValue('50');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() =>
+      expect(getSpy).toHaveBeenLastCalledWith(
+        '/api/jobs',
+        expect.objectContaining({
+          params: expect.objectContaining({
+            salaryMin: 0,
+            salaryMax: 30000000,
+            pageSize: 20,
+            page: 1,
+          }),
+        }),
+      ),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Forward' }));
+    await waitFor(() =>
+      expect(getSpy).toHaveBeenLastCalledWith(
+        '/api/jobs',
+        expect.objectContaining({
+          params: expect.objectContaining({
+            salaryMin: 10000000,
+            salaryMax: 40000000,
+            currency: 'USD',
+            pageSize: 50,
+            page: 2,
+          }),
+        }),
+      ),
+    );
+  });
+
   /* -------------------------------------------------------------------------- */
   /* FE03 - UI01: API trả rỗng có "Xóa bộ lọc", lỗi 500 có "Thử lại"            */
   /* -------------------------------------------------------------------------- */
@@ -171,6 +341,10 @@ describe('FE1 Public Jobs (UI01, UI02, FE01 - FE07)', () => {
     expect(screen.getByLabelText('Địa điểm')).toBeInTheDocument();
     expect(screen.getByLabelText('Hình thức công việc')).toBeInTheDocument();
     expect(screen.getByLabelText('Môi trường làm việc')).toBeInTheDocument();
+    expect(screen.getByLabelText('Đơn vị tiền tệ')).toBeInTheDocument();
+    expect(screen.getByLabelText('Lương tối thiểu')).toBeInTheDocument();
+    expect(screen.getByLabelText('Lương tối đa')).toBeInTheDocument();
+    expect(screen.getByLabelText('Số tin mỗi trang')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tìm kiếm' })).toBeInTheDocument();
   });
 

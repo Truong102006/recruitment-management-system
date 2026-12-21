@@ -7,6 +7,11 @@ import * as CompanyContextModule from '../context/company-context';
 import type { CompanyMemberDto, CompanyDto } from '@rms/contracts/public';
 
 vi.mock('../api/companies.api');
+const invalidateQueries = vi.fn().mockResolvedValue(undefined);
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries }),
+}));
 
 const mockCompany: CompanyDto = {
   id: 'c1111111-1111-1111-1111-111111111111',
@@ -58,6 +63,7 @@ const mockMembers: CompanyMemberDto[] = [
 describe('CompanyMembersPage (UI16)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(companiesApi.getCompany).mockResolvedValue(mockCompany);
     vi.spyOn(CompanyContextModule, 'useCompanyContext').mockReturnValue({
       currentCompanyId: mockCompany.id,
       currentCompany: mockCompany,
@@ -82,6 +88,23 @@ describe('CompanyMembersPage (UI16)', () => {
     expect(screen.getByText('owner@acme.com')).toBeInTheDocument();
     expect(screen.getByText('OWNER')).toBeInTheDocument();
     expect(screen.getByText('RECRUITER')).toBeInTheDocument();
+  });
+
+  it('does not show owner actions to a recruiter', async () => {
+    vi.mocked(companiesApi.getCompanyMembers).mockResolvedValue(mockMembers);
+    vi.spyOn(CompanyContextModule, 'useCompanyContext').mockReturnValue({
+      currentCompanyId: mockCompany.id,
+      currentCompany: mockCompany,
+      currentRole: 'RECRUITER',
+      memberships: [{ company: mockCompany, role: 'RECRUITER' }],
+      setMemberships: vi.fn(),
+      switchCompany: vi.fn(),
+    });
+    render(<CompanyMembersPage />);
+    expect(await screen.findByText('Alice Owner')).toBeInTheDocument();
+    expect(screen.queryByTestId('add-member-open-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`transfer-owner-btn-${mockMembers[1]!.userId}`)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`toggle-status-btn-${mockMembers[1]!.userId}`)).not.toBeInTheDocument();
   });
 
   it('FE26 & BR15: disables deactivating the last active owner and displays error if attempted', async () => {
@@ -201,6 +224,7 @@ describe('CompanyMembersPage (UI16)', () => {
         targetMemberVersion: 1,
         companyVersion: 1,
       });
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['my-companies'] });
     });
 
     expect(screen.getByTestId('success-alert')).toBeInTheDocument();
