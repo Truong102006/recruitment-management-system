@@ -34,6 +34,8 @@
 
 ## Tổng quan hiện tại
 
+**22/12/2026 17:46 (Asia/Saigon) — MODULE-C-HANDOFF: IN_REVIEW** — Qoder (AI hỗ trợ) hoàn tất bàn giao Phân hệ C cho Đặng Trần Thiện: nhánh `feat/module-c` commit `3dc380a` đã push lên `origin` (`dff86dc..3dc380a`), PR #21 vào `main` đã tạo tại https://github.com/Truong102006/recruitment-management-system/pull/21; chờ review/merge.
+
 **22/12/2026 17:38 (Asia/Saigon) — MODULE-C-COVERAGE-TESTS: IN_REVIEW** — Qoder (AI hỗ trợ, theo yêu cầu người dùng local) bổ sung test nâng coverage Phân hệ C: backend thêm ca `now` mặc định (`schedule.rules.spec.ts`, `join-access.rules.spec.ts`) và ca production đủ cấu hình Jitsi (`interview.service.spec.ts`) → Jest interview **4 suite / 80 test pass**, coverage **100% dòng / 100% nhánh** (phạm vi `jest.config.cjs`); frontend thêm `interviews.api.test.ts` và `interview.routes.test.tsx` → Vitest interviews **6 file / 24 test pass**, coverage **81,17% dòng / 75,77% nhánh**; bộ interviews+evaluations+flows **9 file / 35 test pass**, `npm run lint` và `npm run typecheck` đạt. Đã cập nhật `result_template.md` mục 6. Nhánh local `main` (HEAD `efc051d`), chưa commit/push.
 
 **22/12/2026 17:33 (Asia/Saigon) — MODULE-C-COVERAGE: IN_REVIEW** — Qoder (AI hỗ trợ, theo yêu cầu người dùng local) kiểm chứng lại 4 lab Phân hệ C (Đặng Trần Thiện) và đo coverage: JUnit offline 80/80, live C 21/21, Playwright `module-c.spec.ts` 4/4 (66s), Jest interview 77/77, Vitest liên quan 30/30, lint/typecheck đạt; coverage backend Phân hệ C 100% dòng/97,35% nhánh (phạm vi `jest.config.cjs`), frontend 70,69% dòng/73,52% nhánh. Đã cập nhật `result_template.md` (xem mục 6). Nhánh local `main` (HEAD `efc051d`), chưa commit/push.
@@ -356,6 +358,21 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-22 17:46 (Asia/Saigon) — Qoder (AI hỗ trợ) — Push nhánh và tạo PR Phân hệ C cho Đặng Trần Thiện
+
+- Mã báo cáo: 20261222-1746-QODER-module-c-push-pr
+- Người thực hiện / AI hỗ trợ: Qoder (AI hỗ trợ), theo yêu cầu người dùng local (Đặng Trần Thiện — Phân hệ C).
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Bàn giao Phân hệ C — commit toàn bộ thay đổi Phân hệ C, UI glass/motion dùng chung, test coverage, `result_template.md`, `progress/README.md`.
+- Trạng thái: IN_REVIEW (đã push và tạo PR, chờ review/merge).
+- Nhánh / commit / PR / tích hợp main: nhánh `feat/module-c`, commit `3dc380a`; đã push lên `origin/feat/module-c` (fast-forward `dff86dc..3dc380a`); PR #21 https://github.com/Truong102006/recruitment-management-system/pull/21 vào `main`; chưa gộp main.
+- Đã hoàn thành: tạo nhánh từ `main` (`efc051d`), stage 38 file (không gồm `.env.local-demo`, `reports/`, `tests/junit/target/`), commit `3dc380a` (`feat(module-c): complete interview labs with UI22 integration and coverage tests`), push và mở PR #21 kèm mô tả kiểm thử/coverage.
+- File / bằng chứng: 38 file thay đổi gồm `apps/web/src/features/interviews/**`, `apps/api/src/modules/interview/**/*.spec.ts`, `apps/web/src/features/interviews/api/interviews.api.test.ts`, `apps/web/src/features/interviews/interview.routes.test.tsx`, `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_C_DangTranThien/result_template.md`, `progress/README.md`, UI dùng chung và `prisma/seeds/be1.seed.ts`; PR #21.
+- Kiểm tra đã chạy: `git push -u origin feat/module-c` đạt (`dff86dc..3dc380a`); `gh pr create --base main --head feat/module-c ...` trả về URL PR #21. Các kết quả test lấy từ lượt chạy cùng ngày: JUnit offline 80/80, live C 21/21, Playwright `module-c.spec.ts` 4/4, Jest interview 80/80 với coverage 100% dòng/nhánh, Vitest interviews 24/24 với coverage 81,17% dòng/75,77% nhánh, lint/typecheck đạt.
+- Kiểm tra chưa chạy / coverage: Không chạy lại toàn bộ CI của PR #21 trong lượt này (đang chờ GitHub Actions); coverage Phân hệ C đã đo như báo cáo `20261222-1738-QODER-module-c-coverage-tests`. Jitsi media/revocation hai chiều vẫn chưa kiểm chứng.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema/migration/endpoint/DTO/quyền trong commit bàn giao. Thay đổi UI dùng chung (`layouts`, `styles`, `router`, components) ảnh hưởng toàn web; `prisma/seeds/be1.seed.ts` thêm dữ liệu hồ sơ ứng viên cho luồng demo local.
+- Phần còn thiếu / blocker: Chờ review/CI/merge PR #21; Lead Lê Trần Quang Thắng tổng hợp `result_template.md` vào file Excel/Word chính thức.
+- Bước tiếp theo: Theo dõi CI và review PR #21; xử lý nhận xét nếu có trước khi merge.
 
 ### 2026-12-22 17:38 (Asia/Saigon) — Qoder (AI hỗ trợ) — Bổ sung test nâng coverage Phân hệ C cho Đặng Trần Thiện
 
