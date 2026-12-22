@@ -38,6 +38,13 @@ export function PublicLayout() {
     setCurrentTheme(next);
   };
 
+  const navLinkStyle: React.CSSProperties = {
+    fontSize: '14px',
+    fontWeight: 600,
+    color: 'var(--ink2)',
+    transition: 'color 0.15s',
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg)' }}>
       <a href="#main-content" className="skip-link">
@@ -47,12 +54,13 @@ export function PublicLayout() {
       {/* Talento Top Navigation */}
       <header
         style={{
-          borderBottom: '1px solid var(--hair2)',
-          backgroundColor: 'var(--card)',
+          backgroundColor: 'color-mix(in srgb, var(--card) 86%, transparent)',
+          backdropFilter: 'blur(14px)',
+          WebkitBackdropFilter: 'blur(14px)',
           position: 'sticky',
           top: 0,
           zIndex: 100,
-          boxShadow: 'var(--sh-s)',
+          borderBottom: '1px solid var(--hair)',
         }}
       >
         <div
@@ -61,12 +69,12 @@ export function PublicLayout() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            height: '72px',
+            height: '74px',
             gap: '16px',
           }}
         >
           {/* Logo with 4 dots */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '34px' }}>
             <Link to="/" className="logo">
               <span className="dots">
                 <i />
@@ -77,30 +85,14 @@ export function PublicLayout() {
               <span>Talento</span>
             </Link>
 
-            <nav aria-label="Điều hướng chính" style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
-              <Link
-                to="/jobs"
-                style={{
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  color: 'var(--ink2)',
-                  transition: 'color 0.15s',
-                }}
-              >
+            <nav aria-label="Điều hướng chính" style={{ display: 'flex', gap: '26px', alignItems: 'center' }}>
+              <Link to="/jobs" style={navLinkStyle}>
                 {t('nav.findJobs')}
               </Link>
               <ToolsDropdown />
               <CareerHandbookDropdown />
               {isRecruiterOrOwner && (
-                <Link
-                  to="/recruiter/jobs"
-                  style={{
-                    fontSize: '14px',
-                    fontWeight: 500,
-                    color: 'var(--ink2)',
-                    transition: 'color 0.15s',
-                  }}
-                >
+                <Link to="/recruiter/jobs" style={navLinkStyle}>
                   {t('nav.forEmployers')}
                 </Link>
               )}
@@ -108,7 +100,7 @@ export function PublicLayout() {
           </div>
 
           {/* Right actions: Lang, Theme, Auth */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {/* Lang button */}
             <button
               type="button"
@@ -142,42 +134,30 @@ export function PublicLayout() {
             {isAuthenticated && actor ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 {hasRole('CANDIDATE') ? (
-                  <Link
-                    to="/candidate/applications"
-                    className="btn sm"
-                    style={{ background: 'var(--soft2)' }}
-                  >
+                  <Link to="/candidate/applications" className="btn sm">
                     {t('nav.candidateArea')}
                   </Link>
                 ) : isRecruiterOrOwner ? (
-                  <Link
-                    to="/recruiter/jobs"
-                    className="btn sm"
-                    style={{ background: 'var(--soft2)' }}
-                  >
+                  <Link to="/recruiter/jobs" className="btn sm">
                     {t('nav.recruiterArea')}
                   </Link>
                 ) : hasRole('ADMIN') ? (
-                  <Link
-                    to="/admin/companies"
-                    className="btn sm"
-                    style={{ background: 'var(--soft2)' }}
-                  >
+                  <Link to="/admin/companies" className="btn sm">
                     {t('nav.adminArea')}
                   </Link>
                 ) : null}
                 <div className="me">
-                  <span className="av p0" style={{ width: '30px', height: '30px' }}>
+                  <span className="av p0">
                     {(actor.fullName || actor.email || 'U').slice(0, 2).toUpperCase()}
                   </span>
-                  <span style={{ fontWeight: 500, fontSize: '13.5px' }}>{actor.fullName || actor.email}</span>
+                  <span style={{ fontWeight: 600, fontSize: '13.5px' }}>{actor.fullName || actor.email}</span>
                 </div>
                 <button type="button" className="btn sm danger" onClick={() => void handleLogout()}>
                   {t('nav.logout')}
                 </button>
               </div>
             ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Link to="/login" className="btn sm">
                   {t('nav.login')}
                 </Link>
@@ -191,16 +171,16 @@ export function PublicLayout() {
       </header>
 
       {/* Main Content */}
-      <main id="main-content" style={{ flex: 1, padding: '24px 0' }}>
+      <main id="main-content" style={{ flex: 1 }}>
         <Outlet />
       </main>
 
       {/* Talento Footer */}
       <footer
         style={{
-          borderTop: '1px solid var(--hair2)',
+          borderTop: '1px solid var(--hair)',
           backgroundColor: 'var(--card)',
-          padding: '36px 0',
+          padding: '34px 0',
           color: 'var(--muted)',
           fontSize: '13px',
         }}
@@ -215,7 +195,7 @@ export function PublicLayout() {
             gap: '16px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span className="dots" style={{ transform: 'scale(0.8)' }}>
               <i />
               <i />
@@ -224,7 +204,7 @@ export function PublicLayout() {
             </span>
             <span>© 2026 Talento Recruitment Management System. {t('footer.tagline')}</span>
           </div>
-          <div style={{ display: 'flex', gap: '18px' }}>
+          <div style={{ display: 'flex', gap: '22px', fontWeight: 500 }}>
             <Link to="/jobs">{t('footer.jobs')}</Link>
             <Link to="/recruiter/jobs">{t('footer.forEmployers')}</Link>
             <Link to="/admin/companies">{t('footer.adminArea')}</Link>
@@ -234,4 +214,3 @@ export function PublicLayout() {
     </div>
   );
 }
-

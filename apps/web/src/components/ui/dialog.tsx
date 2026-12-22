@@ -1,4 +1,14 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+let lastPointerDown = { x: 0, y: 0 };
+
+interface DragState {
+  x: number;
+  y: number;
+  stretching: boolean;
+}
+
+const REST_DRAG: DragState = { x: 0, y: 0, stretching: false };
 
 export interface DialogProps {
   open?: boolean;
@@ -22,72 +32,163 @@ export const Dialog: React.FC<DialogProps> = ({
   const isDialogOpen = open ?? isOpen ?? false;
   const dialogRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedElement = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  const [origin, setOrigin] = useState('50% 50%');
+  const [drag, setDrag] = useState<DragState>(REST_DRAG);
+  const pointerRef = useRef({
+    active: false,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    startT: 0,
+    lastT: 0,
+    vx: 0,
+    vy: 0,
+  });
 
   useEffect(() => {
-    if (isDialogOpen) {
-      previouslyFocusedElement.current = document.activeElement as HTMLElement | null;
+    const trackPointer = (event: PointerEvent) => {
+      lastPointerDown = { x: event.clientX, y: event.clientY };
+    };
+    window.addEventListener('pointerdown', trackPointer, true);
+    return () => window.removeEventListener('pointerdown', trackPointer, true);
+  }, []);
 
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          onClose();
-        }
+  useLayoutEffect(() => {
+    if (!isDialogOpen) return;
+    setDrag(REST_DRAG);
+    const element = dialogRef.current;
+    const rect = element?.getBoundingClientRect();
+    if (!rect || rect.width < 1 || rect.height < 1) {
+      setOrigin('50% 50%');
+      return;
+    }
+    const px = lastPointerDown.x || window.innerWidth / 2;
+    const py = lastPointerDown.y || window.innerHeight / 2;
+    const ox = Math.min(92, Math.max(8, ((px - rect.left) / rect.width) * 100));
+    const oy = Math.min(92, Math.max(8, ((py - rect.top) / rect.height) * 100));
+    setOrigin(`${ox.toFixed(1)}% ${oy.toFixed(1)}%`);
+  }, [isDialogOpen]);
 
-        // Focus trap
-        if (e.key === 'Tab' && dialogRef.current) {
-          const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-          );
-          if (focusable.length > 0) {
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-            if (e.shiftKey && document.activeElement === first) {
-              e.preventDefault();
-              last?.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
-              e.preventDefault();
-              first?.focus();
-            }
+  useEffect(() => {
+    if (!isDialogOpen) return;
+
+    previouslyFocusedElement.current = document.activeElement as HTMLElement | null;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+      }
+
+      // Focus trap
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusable.length > 0) {
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last?.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first?.focus();
           }
         }
-      };
+      }
+    };
 
-      document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
 
-      // Focus first interactive element inside dialog
-      const timer = setTimeout(() => {
-        const firstInput = dialogRef.current?.querySelector<HTMLElement>(
-          'input, select, textarea, button',
-        );
-        firstInput?.focus();
-      }, 50);
+    // Focus first interactive element inside dialog
+    const timer = setTimeout(() => {
+      const firstInput = dialogRef.current?.querySelector<HTMLElement>(
+        'input, select, textarea, button',
+      );
+      firstInput?.focus();
+    }, 50);
 
-      return () => {
-        clearTimeout(timer);
-        document.removeEventListener('keydown', handleKeyDown);
-        previouslyFocusedElement.current?.focus();
-      };
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('keydown', handleKeyDown);
+      previouslyFocusedElement.current?.focus();
+    };
+  }, [isDialogOpen]);
+
+  const handleDragStart = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return;
+    const now = performance.now();
+    pointerRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      startT: now,
+      lastT: now,
+      vx: 0,
+      vy: 0,
+    };
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* pointer capture is best-effort */
     }
-  }, [isDialogOpen, onClose]);
+    setDrag({ x: 0, y: 0, stretching: true });
+  }, []);
+
+  const handleDragMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const pointer = pointerRef.current;
+    if (!pointer.active) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - pointer.lastT);
+    pointer.vx = (e.clientX - pointer.lastX) / dt;
+    pointer.vy = (e.clientY - pointer.lastY) / dt;
+    pointer.lastX = e.clientX;
+    pointer.lastY = e.clientY;
+    pointer.lastT = now;
+    const dx = e.clientX - pointer.startX;
+    const rawDy = e.clientY - pointer.startY;
+    // Rubber banding: pulling against the natural dismiss direction resists
+    const dy = rawDy >= 0 ? rawDy : rawDy * 0.28;
+    setDrag({ x: dx, y: dy, stretching: true });
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    const pointer = pointerRef.current;
+    if (!pointer.active) return;
+    pointer.active = false;
+    const distance = Math.hypot(pointer.lastX - pointer.startX, pointer.lastY - pointer.startY);
+    const elapsed = Math.max(1, performance.now() - pointer.startT);
+    const speed = Math.max(Math.hypot(pointer.vx, pointer.vy), distance / elapsed);
+    const dismissDirection = pointer.lastY >= pointer.startY || pointer.vy > 0.3;
+    setDrag(REST_DRAG);
+    if (dismissDirection && (distance > 90 || speed > 0.3)) {
+      onCloseRef.current();
+    }
+  }, []);
 
   if (!isDialogOpen) return null;
+
+  const dragScale = drag.stretching
+    ? 1 + Math.min(Math.hypot(drag.x, drag.y), 140) / 1600
+    : 1;
+  const panelTransform = drag.stretching
+    ? `translate3d(${drag.x}px, ${drag.y}px, 0) scale(${dragScale.toFixed(3)})`
+    : undefined;
 
   return (
     <div
       data-testid="dialog-backdrop"
+      className="dlg-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
         }
-      }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 50,
-        background: 'rgba(12, 12, 14, 0.45)',
-        display: 'grid',
-        placeItems: 'center',
-        padding: '16px',
-        animation: 'fade 0.2s',
       }}
     >
       <div
@@ -96,18 +197,23 @@ export const Dialog: React.FC<DialogProps> = ({
         aria-modal="true"
         aria-labelledby="dialog-title"
         aria-describedby={description ? 'dialog-description' : undefined}
+        className="dlg-panel"
         style={{
-          background: 'var(--card)',
-          borderRadius: '24px',
-          boxShadow: 'var(--sh-t)',
           width: 'min(100%, ' + maxWidth + ')',
           maxHeight: '90vh',
           overflowY: 'auto',
           padding: '24px',
-          animation: 'rise 0.3s var(--spring)',
+          transformOrigin: origin,
+          transform: panelTransform,
+          transition: drag.stretching ? 'none' : undefined,
         }}
       >
         <div
+          className="dlg-head"
+          onPointerDown={handleDragStart}
+          onPointerMove={handleDragMove}
+          onPointerUp={handleDragEnd}
+          onPointerCancel={handleDragEnd}
           style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -132,17 +238,10 @@ export const Dialog: React.FC<DialogProps> = ({
             )}
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            style={{
-              background: 'none',
-              border: 'none',
-              fontSize: '18px',
-              cursor: 'pointer',
-              color: 'var(--muted)',
-              padding: '4px 8px',
-              borderRadius: '8px',
-            }}
+            className="dlg-close"
           >
             ✕
           </button>
@@ -184,20 +283,22 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       </p>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
         <button type="button" onClick={onClose} disabled={isLoading} className="btn sm">
-          {cancelLabel}
+          <span className="btn-label">{cancelLabel}</span>
         </button>
         <button
           type="button"
           onClick={onConfirm}
           disabled={isLoading}
-          className={`btn sm ${variant === 'danger' ? 'danger' : 'primary'}`}
+          aria-busy={isLoading ? 'true' : undefined}
+          className={`btn sm ${variant === 'danger' ? 'danger' : 'primary'} ${isLoading ? 'is-loading' : ''}`.trim()}
           style={
             variant === 'danger'
               ? { background: 'var(--red)', color: '#fff', borderColor: 'var(--red)' }
               : {}
           }
         >
-          {isLoading ? 'Đang xử lý...' : confirmLabel}
+          <span className="btn-label">{isLoading ? 'Đang xử lý...' : confirmLabel}</span>
+          {isLoading && <span className="btn-spinner" aria-hidden="true" />}
         </button>
       </div>
     </Dialog>

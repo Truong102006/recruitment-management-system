@@ -4,6 +4,15 @@ import { useAuth } from '../../features/auth/context/auth-context';
 import { toggleTheme, getTheme } from '../../lib/talento-effects';
 import { useLanguage } from '../../lib/i18n';
 
+const CANDIDATE_NAV = [
+  { to: '/jobs', key: 'candidateNav.jobs' },
+  { to: '/candidate/applications', key: 'candidateNav.applications' },
+  { to: '/candidate/profile', key: 'candidateNav.profile' },
+  { to: '/candidate/cvs', key: 'candidateNav.cvs' },
+  { to: '/candidate/saved-jobs', key: 'candidateNav.savedJobs' },
+  { to: '/notifications', key: 'candidateNav.notifications' },
+] as const;
+
 export function CandidateLayout() {
   const { actor, logout } = useAuth();
   const navigate = useNavigate();
@@ -23,7 +32,7 @@ export function CandidateLayout() {
   const initials = ((actor?.fullName || actor?.email || 'U').trim().split(/\s+/).slice(-2).map((w) => w[0]).join('') || 'U').toUpperCase();
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--canvas-grad)', backgroundAttachment: 'fixed' }}>
       <a href="#candidate-main" className="skip-link">
         {t('nav.skipToContent')}
       </a>
@@ -31,12 +40,14 @@ export function CandidateLayout() {
       {/* Top Header */}
       <header
         style={{
-          borderBottom: '1px solid var(--hair2)',
-          backgroundColor: 'var(--card)',
+          backgroundColor: 'var(--glass-strong)',
+          backdropFilter: 'var(--glass-blur)',
+          WebkitBackdropFilter: 'var(--glass-blur)',
+          borderBottom: '1px solid var(--glass-border)',
           position: 'sticky',
           top: 0,
           zIndex: 100,
-          boxShadow: 'var(--sh-s)',
+          boxShadow: '0 10px 30px rgba(47, 84, 180, 0.08)',
         }}
       >
         <div
@@ -45,11 +56,11 @@ export function CandidateLayout() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            height: '68px',
+            height: '72px',
             gap: '16px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <Link to="/" className="logo" aria-label="Về trang chủ Talento">
               <span className="dots">
                 <i />
@@ -59,22 +70,10 @@ export function CandidateLayout() {
               </span>
               <span>Talento</span>
             </Link>
-            <span
-              style={{
-                fontSize: '11px',
-                padding: '2px 8px',
-                borderRadius: '999px',
-                background: 'var(--tint-bg)',
-                color: 'var(--tint-fg)',
-                fontWeight: 600,
-                letterSpacing: '0.04em',
-              }}
-            >
-              CANDIDATE
-            </span>
+            <span className="shell-badge">CANDIDATE</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {/* Lang toggle */}
             <button
               type="button"
@@ -106,13 +105,13 @@ export function CandidateLayout() {
             </button>
 
             <div className="me">
-              <span className="av p0" style={{ width: '32px', height: '32px' }}>
+              <span className="av p0">
                 {initials}
               </span>
               <span
                 style={{
                   fontSize: '13.5px',
-                  fontWeight: 500,
+                  fontWeight: 600,
                   color: 'var(--ink)',
                   maxWidth: '160px',
                   overflow: 'hidden',
@@ -133,72 +132,42 @@ export function CandidateLayout() {
             </button>
           </div>
         </div>
+      </header>
 
-        {/* Sub-nav for candidate */}
-        <div
-          style={{
-            backgroundColor: 'var(--soft2)',
-            borderTop: '1px solid var(--hair2)',
-          }}
-        >
+      {/* Sub-nav for candidate */}
+      <div style={{ padding: '14px 0 0' }}>
+        <div className="container">
           <div
-            className="container"
             style={{
               display: 'flex',
               gap: '6px',
               overflowX: 'auto',
               whiteSpace: 'nowrap',
-              padding: '6px 16px',
+              padding: '6px',
+              background: 'var(--glass-strong)',
+              backdropFilter: 'var(--glass-blur)',
+              WebkitBackdropFilter: 'var(--glass-blur)',
+              border: '1px solid var(--glass-border)',
+              borderRadius: '999px',
+              boxShadow: 'var(--glass-sh)',
             }}
           >
-            <NavLink
-              to="/jobs"
-              className={({ isActive }) => `nv ${isActive ? 'on' : ''}`}
-              style={{ width: 'auto', padding: '6px 14px', borderRadius: '8px', fontSize: '13.5px' }}
-            >
-              {t('candidateNav.jobs')}
-            </NavLink>
-            <NavLink
-              to="/candidate/applications"
-              className={({ isActive }) => `nv ${isActive ? 'on' : ''}`}
-              style={{ width: 'auto', padding: '6px 14px', borderRadius: '8px', fontSize: '13.5px' }}
-            >
-              {t('candidateNav.applications')}
-            </NavLink>
-            <NavLink
-              to="/candidate/profile"
-              className={({ isActive }) => `nv ${isActive ? 'on' : ''}`}
-              style={{ width: 'auto', padding: '6px 14px', borderRadius: '8px', fontSize: '13.5px' }}
-            >
-              {t('candidateNav.profile')}
-            </NavLink>
-            <NavLink
-              to="/candidate/cvs"
-              className={({ isActive }) => `nv ${isActive ? 'on' : ''}`}
-              style={{ width: 'auto', padding: '6px 14px', borderRadius: '8px', fontSize: '13.5px' }}
-            >
-              {t('candidateNav.cvs')}
-            </NavLink>
-            <NavLink
-              to="/candidate/saved-jobs"
-              className={({ isActive }) => `nv ${isActive ? 'on' : ''}`}
-              style={{ width: 'auto', padding: '6px 14px', borderRadius: '8px', fontSize: '13.5px' }}
-            >
-              {t('candidateNav.savedJobs')}
-            </NavLink>
-            <NavLink
-              to="/notifications"
-              className={({ isActive }) => `nv ${isActive ? 'on' : ''}`}
-              style={{ width: 'auto', padding: '6px 14px', borderRadius: '8px', fontSize: '13.5px' }}
-            >
-              {t('candidateNav.notifications')}
-            </NavLink>
+            {CANDIDATE_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) => `nv ${isActive ? 'on' : ''}`}
+                style={{ width: 'auto', padding: '8px 16px', borderRadius: '999px', fontSize: '13.5px', boxShadow: 'none' }}
+              >
+                {t(item.key)}
+              </NavLink>
+            ))}
           </div>
         </div>
-      </header>
+      </div>
 
       {/* Main Content */}
-      <main id="candidate-main" style={{ flex: 1, padding: '24px 0' }}>
+      <main id="candidate-main" style={{ flex: 1, padding: '20px 0 28px' }}>
         <div className="container">
           <Outlet />
         </div>
@@ -207,12 +176,12 @@ export function CandidateLayout() {
       {/* Footer */}
       <footer
         style={{
-          borderTop: '1px solid var(--hair2)',
           backgroundColor: 'var(--card)',
-          padding: '24px 0',
+          padding: '20px 0',
           color: 'var(--muted)',
           fontSize: '13px',
           textAlign: 'center',
+          borderTop: '1px solid var(--hair)',
         }}
       >
         <div className="container">{t('candidateNav.footer')}</div>
@@ -220,4 +189,3 @@ export function CandidateLayout() {
     </div>
   );
 }
-

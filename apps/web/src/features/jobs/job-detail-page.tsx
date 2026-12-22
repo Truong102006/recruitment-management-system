@@ -193,6 +193,7 @@ export function JobDetailPage() {
                 letterSpacing: '-0.02em',
                 color: 'var(--ink)',
                 marginBottom: '0.35rem',
+                viewTransitionName: `job-title-${activeJobId}` as string,
               }}
             >
               {job.title}

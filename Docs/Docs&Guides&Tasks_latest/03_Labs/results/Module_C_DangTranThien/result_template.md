@@ -1,6 +1,7 @@
 # Kết quả kiểm thử Phân hệ C — Đặng Trần Thiện (24521657)
 
 - Ngày kiểm thử **16/12/2026 (Asia/Saigon)**. Nhánh **`feat/module-c`**, kiểm chứng local, chờ review.
+- **Cập nhật 22/12/2026 (Asia/Saigon):** tích hợp thật UI22 (`InterviewAttendance`, `EvaluationScorecard`) vào UI14/UI22 của Phân hệ C, chạy lại toàn bộ lab Phân hệ C và kiểm chứng live UI22 — xem mục 6. Trạng thái: thay đổi local chưa commit/push.
 - Phạm vi **UC08 / FR09 / BR10–BR11** và **UC03 / FR10 / BR12**, trên UI13–UI15/UI21. API `127.0.0.1:3000/api`, web `127.0.0.1:5173`, PostgreSQL `recruitment_demo` cổng `15432` và `VITE_ENABLE_DEMO_MOCKS=false`.
 - Lịch cũ giữ chỗ trong khi lịch thay thế còn `PROPOSED`. Phản hồi `ACCEPTED` cuối cùng xác nhận lịch mới, chuyển lịch cũ sang `CANCELLED` với lý do `RESCHEDULED`, đổi reservation và cập nhật hồ sơ trong cùng transaction. Lịch mới trỏ `replaces_interview_id` về lịch cũ.
 - Đã áp dụng sáu migration. PostgreSQL trả về extension `btree_gist` và constraint `ex_user_time` loại trừ khoảng `tstzrange(start_at, end_at, '[)')` trên các reservation chưa giải phóng.
@@ -24,8 +25,9 @@ Thao tác trực tiếp trên trình duyệt với các tài khoản demo. Đố
 
 ## 2. Lab 2 và Lab 3A — Java JUnit 5
 
-- `mvn -f tests/junit/pom.xml test` — **30 unit pass**, gồm 20 ca C và 10 ca mẫu Function4. Bộ live API dừng theo `Assumptions` khi chưa bật cờ.
-- `mvn -f tests/junit/pom.xml test -Drms.api.enabled=true -Drms.api.baseUrl=http://127.0.0.1:3000/api` — **31 pass, 0 fail**, gồm 1 ca live. Ca live dùng `SEED_DEMO_PASSWORD` và `RMS_MODULE_C_APPLICATION_ID` với một fixture `SHORTLISTED` riêng, có recruiter, candidate và interviewer từ seed demo. Ca kiểm tra biên HTTP, đề xuất, phản hồi, xác nhận, overlap rollback, hai xác nhận cạnh tranh, join hợp lệ, outsider và hủy lịch cuối.
+- `mvn -f tests/junit/pom.xml test` — **30 unit pass** (16/12/2026). Chạy lại **22/12/2026** trên cây mã hiện tại: **80 pass, 0 fail**, trong đó 20 ca Phân hệ C (`InterviewScheduleRulesTest` 10/10, `JoinAccessRulesTest` 10/10) và 60 ca của các phân hệ/mẫu khác. Bộ live API không chạy khi chưa bật cờ `-Drms.api.enabled=true`.
+- `mvn -f tests/junit/pom.xml test -Drms.api.enabled=true -Drms.api.baseUrl=http://127.0.0.1:3000/api` — **31 pass, 0 fail** (16/12/2026). Chạy lại **22/12/2026** với `-Dtest='InterviewScheduleRulesTest,JoinAccessRulesTest,ModuleCApiTest'`: **21 pass, 0 fail** (20 unit + 1 live API). Ca live dùng `SEED_DEMO_PASSWORD` với tài khoản `*.demo@example.test` trên database `recruitment_demo` và fixture `SHORTLISTED` sẵn có của candidate. Ca kiểm tra biên HTTP, đề xuất, phản hồi, xác nhận, overlap rollback, hai xác nhận cạnh tranh, join hợp lệ, outsider và hủy lịch cuối.
+- Lưu ý 22/12/2026: chạy live toàn bộ Maven suite (không lọc `-Dtest`) cho 92 ca, 6 fail đều thuộc `ModuleBApiTest`/`ModuleDApiTest` do thiếu fixture riêng của phân hệ B/D, không liên quan Phân hệ C.
 - `RmsApiClient` thực hiện đăng nhập và GET. Test dùng Java HTTP client gửi POST từ cùng phiên với CSRF lấy từ API session và `Idempotency-Key` khi đề xuất.
 
 | ID | Function5 — Schedule | Function6 — Join |
@@ -45,7 +47,7 @@ Surefire XML của [Function5](../../../../../tests/junit/target/surefire-report
 
 ## 3. Lab 3B — Playwright UI E2E
 
-`npx playwright test tests/e2e/module-c.spec.ts --project=desktop` — **4/4 pass** trên Chromium với API và PostgreSQL thật. Mỗi ca có ảnh đính kèm trong [báo cáo HTML](../../../../../reports/e2e/html/index.html). [JUnit XML](../../../../../reports/e2e/junit.xml).
+`npx playwright test tests/e2e/module-c.spec.ts --project=desktop` — **4/4 pass** trên Chromium với API và PostgreSQL thật (16/12/2026; chạy lại **22/12/2026**: **4/4 pass**, 52.5 giây, với `SEED_DEMO_PASSWORD` và `RMS_MODULE_C_DATABASE_URL` trỏ `recruitment_demo`). Mỗi ca có ảnh đính kèm trong [báo cáo HTML](../../../../../reports/e2e/html/index.html). [JUnit XML](../../../../../reports/e2e/junit.xml).
 
 | ID | Luồng | Kết quả | Ảnh đính kèm |
 | --- | --- | --- | --- |
@@ -73,4 +75,24 @@ Surefire XML của [Function5](../../../../../tests/junit/target/surefire-report
 | CR-C-NEW-04 | `interview-list-page.tsx`, `loadData` | Kết quả từ lần tải cũ có thể xóa tùy chọn hồ sơ khi ngữ cảnh công ty vừa đổi. Chỉ áp dụng kết quả từ lần tải mới nhất. | Closed local — retest E2E-C04 và tải form trên trình duyệt. |
 | CR-C-NEW-05 | `interview-list-page.tsx`, điều hướng lịch | Mục lịch chưa mở được chi tiết từ calendar/agenda. Nối callback điều hướng đến lịch tương ứng. | Closed local — thao tác qua agenda trong Lab 1. |
 
-`npm run lint`, `npm run typecheck` và `npm run build` đều pass. Build Vite có cảnh báo bundle trên 500 kB. Jest chạy ba suite Phân hệ C, **29/29** pass. Vitest chạy bốn suite Phân hệ C và suite luồng FE2, **23/23** pass. Chưa đo coverage trong đợt này. Các báo cáo generated nằm trong workspace local.
+`npm run lint`, `npm run typecheck` và `npm run build` đều pass. Build Vite có cảnh báo bundle trên 500 kB. Jest chạy ba suite Phân hệ C, **29/29** pass. Vitest chạy bốn suite Phân hệ C và suite luồng FE2, **23/23** pass. Lượt 16/12 chưa đo coverage; số đo 22/12 ở mục 6. Các báo cáo generated nằm trong workspace local.
+
+## 6. Cập nhật 22/12/2026 — Tích hợp UI22 và chạy lại lab
+
+- **Tích hợp UI22 vào Phân hệ C:**
+  - `apps/web/src/features/interviews/pages/interview-detail-page.tsx`: bỏ nút điểm danh cũ gọi API không tồn tại; khi `interview.canManage` (recruiter/owner) hiển thị `InterviewAttendance` (UI22) thật; nút mở phiếu đánh giá chỉ hiển thị với vai trò `INTERVIEWER`.
+  - `apps/web/src/features/interviews/pages/interview-evaluation-page.tsx`: thay form cũ (`POST /interviews/:id/evaluation` sai contract) bằng `EvaluationScorecard` (UI22) gọi `GET/PUT /interviews/:id/evaluation` đúng version.
+  - `apps/web/src/features/interviews/api/interviews.api.ts`: xóa `submitEvaluation`, `recordAttendance`, `SubmitEvaluationPayload` (dead code sai endpoint).
+  - Cập nhật test: `interview-detail-page.test.tsx` (mount UI22 + PATCH điểm danh, ẩn khi không có quyền), `interview-evaluation-page.test.tsx` (GET/PUT scorecard, khóa khi không editable, lỗi tải), `interview-room-page.test.tsx`, `interview-list-page.test.tsx` (bỏ ngày cứng `2026-12-01`).
+- **Môi trường lab:** tạo `.env.local-demo` (bị Git bỏ qua) trỏ `recruitment_demo` cổng `55432`; chạy `prisma migrate deploy` và `scripts/database/seed-role-demo.mjs`; API chạy với `DATABASE_URL` trỏ `recruitment_demo`.
+- **Kết quả chạy lại:**
+  - JUnit offline: `mvn -f tests/junit/pom.xml test` → **80 pass, 0 fail** (20 ca C).
+  - JUnit live C: `SEED_DEMO_PASSWORD=... mvn -f tests/junit/pom.xml test -Drms.api.enabled=true -Drms.api.baseUrl=http://127.0.0.1:3000/api -Dtest='InterviewScheduleRulesTest,JoinAccessRulesTest,ModuleCApiTest'` → **21 pass, 0 fail**.
+  - Playwright: `npx playwright test tests/e2e/module-c.spec.ts --project=desktop` → **4/4 pass** (52.5 giây).
+  - Kiểm chứng live UI22 trên trình duyệt với API/DB thật: recruiter lưu điểm danh interviewer `ATTENDED` → `PATCH /api/interviews/:id/attendance` HTTP 200, DB `attendance=ATTENDED, version=1`; interviewer mở `/interviews/:id/evaluation`, lưu phiếu (5/4/4, `HIRE`) → `PUT /api/interviews/:id/evaluation` HTTP 200, DB `evaluation` ghi đúng điểm, `version=0`; giao diện hiển thị "Đã lưu phiếu đánh giá." (ảnh chụp local ngoài repo).
+  - `npm run lint` pass; `npm run typecheck` pass (backend + web); `npm run build --workspace @rms/web` pass (cảnh báo bundle >500 kB); `npx vitest run` trong `apps/web`: **53 file / 294 test pass**; bộ lọc Phân hệ C + evaluations + flows: **7 file / 30 test pass**.
+- **Đo coverage Phân hệ C (22/12/2026):**
+  - Backend Jest: `npx jest --config jest.config.cjs --coverage --runInBand --coverageDirectory=reports/backend/coverage/module-c --collectCoverageFrom='apps/api/src/modules/interview/**/*.ts' ... apps/api/src/modules/interview` → **4 suite / 80 test pass**. Phạm vi các file Phân hệ C theo `jest.config.cjs` (gồm `policies/`, `rules/`, `services/`; loại trừ `repository/controller/adapter/dto/module`): **100% dòng (299/299), 100% statement (324/324), 100% hàm (55/55), 100% nhánh (151/151)** — vượt ngưỡng 80% dòng / 70% nhánh. Đã bổ sung ca dùng `now` mặc định (bỏ trống `now`) cho `schedule.rules.spec.ts`, `join-access.rules.spec.ts` và ca `NODE_ENV=production` có đủ cấu hình Jitsi cho `interview.service.spec.ts` để phủ kín nhánh. Nếu tính cả các lớp bị cấu hình loại trừ (`controller/repository/adapter/dto`), module đạt 63,14% dòng và 64,19% nhánh; các lớp này được kiểm qua `ModuleCApiTest` live và Playwright, không phải unit Jest.
+  - Frontend Vitest: `npx vitest run src/features/interviews --coverage --coverage.include='src/features/interviews/**/*.{ts,tsx}' ...` trong `apps/web` → **6 file / 24 test pass**; **81,17% dòng (1061/1307), 75,77% nhánh (147/194), 51,16% hàm (22/43)** — đạt ngưỡng 80% dòng / 70% nhánh nếu áp cùng ngưỡng. Đã bổ sung `interviews.api.test.ts` (4 ca cho toàn bộ wrapper API: phân trang, lọc, mapping, các route POST) và `interview.routes.test.tsx` (1 ca khai báo route). Chi tiết: `interview.routes.tsx` 100% dòng, `interviews.api.ts` 100% dòng (nhánh 92%, còn dòng 64-65), `interview-room-page.tsx` 100%, `interview-evaluation-page.tsx` 97,56%, `interview-list-page.tsx` 96,16%, `interview-detail-page.tsx` 60,13%. Bộ lọc Phân hệ C + evaluations + flows sau khi thêm test: **9 file / 35 test pass**; `npm run lint` và `npm run typecheck` đạt.
+  - Báo cáo local (bị Git bỏ qua): `reports/backend/coverage/module-c/coverage-summary.json`, `reports/frontend/coverage/module-c/coverage-summary.json`.
+- **Giới hạn còn lại:** chưa kiểm chứng truyền âm thanh/hình ảnh hai chiều và thu hồi phiên đang kết nối trên Jitsi riêng (cần `JITSI_DOMAIN/APP_ID/APP_SECRET` và hai thiết bị). Các thay đổi đang để uncommitted, chưa commit/push.
