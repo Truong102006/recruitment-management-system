@@ -54,6 +54,10 @@ class ModuleAApiTest {
         var valid = client.postJson("/auth/register", Map.of(
                 "email", prefix + "-valid@example.test", "fullName", "QA User", "role", "CANDIDATE", "password", "Abc12345"));
         assertEquals(201, valid.statusCode(), valid.body());
+        var duplicate = client.postJson("/auth/register", Map.of(
+                "email", prefix + "-valid@example.test", "fullName", "QA User", "role", "CANDIDATE", "password", "Abc12345"));
+        assertEquals(202, duplicate.statusCode(), duplicate.body());
+        assertFalse(client.parseJson(duplicate.body()).path("data").has("id"));
     }
 
     @Test

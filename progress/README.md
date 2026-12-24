@@ -34,11 +34,29 @@
 
 ## Tổng quan hiện tại
 
+**A-PR-PUBLISH IN_REVIEW** — Tô Quang Trường / Codex, nhánh feat/module-a-spring-boot-labs-final. Đang kiểm tra và xuất bản toàn bộ thay đổi A theo yêu cầu, tạo PR rồi merge khi CI đạt.
+
+**PR21-MERGE-MAIN DONE** — PR #21 đã merge lên main GitHub tại 5eda14c, CI trước merge đạt.
+
+**LOCAL-PR21-PULL DONE** — Đã lấy PR #21 tại 4a0978b vào nhánh hiện tại, giữ thay đổi A local.
 **24/12/2026 21:48 (Asia/Saigon) — MODULE-C-SPRING-LIFECYCLE: IN_REVIEW** — Đã triển khai R69–R71 và R47–R52 trên Spring Boot. Black-Box 9 đạt, 1 một phần (BB-C09), API live 1/1, Playwright 4/4. Kiểm riêng UI22 đã đạt. Xem báo cáo C mục 8 và PR #21.
 
 **24/12/2026 21:30 (Asia/Saigon) — MODULE-C-SPRING-LABS: IN_PROGRESS** — Đã chạy C trên Spring Boot API/worker. Black-Box 4 Pass, 4 Fail, 2 chặn/một phần. JUnit API live 0/1, Playwright 0/4. Kiểm riêng Jitsi với lịch CONFIRMED mở được màn hình tham gia ở cả hai vai trò. Kết quả đã ghi vào bộ Lab chung và báo cáo C.
 
 **24/12/2026 16:32 (Asia/Saigon) — MODULE-C-LABS-SHARED: IN_REVIEW** — Đã điền kết quả Phân hệ C vào bộ Lab 1–4 chung theo yêu cầu Đặng Trần Thiện. Lab 1: 10/10; Lab 2/3: 20 unit + 1 API live, Playwright 4/4; Lab 4: cập nhật RTM và sổ lỗi C. Đưa vào PR #21 để review.
+**24/12/2026 21:02 Asia/Saigon — A-JAVA-QA DONE**. QA cá nhân A đạt BB 14/14 theo Lab cá nhân, Playwright A 18/18 và auth-roles 9/9. Đóng DEF-A-12, ST-A-J03. Chưa tích hợp main.
+
+**24/12/2026 20:56 Asia/Saigon — A-JAVA-QA IN_PROGRESS**. Đã sửa afterAll trong tests/e2e/auth-roles.spec.ts. Chờ Playwright, JUnit live và tài liệu cá nhân.
+
+**24/12/2026 20:55 Asia/Saigon — A-JAVA-QA IN_PROGRESS**. Trường đã duyệt sửa D10 cá nhân và cleanup auth-roles.spec.ts. Đang kiểm thử lại.
+
+**24/12/2026 18:17 Asia/Saigon — A-JAVA-QA IN_PROGRESS**. Trường / Codex đã xác minh Java A 29/29, Lab A live 25/25, Playwright 18/18 và Lab 1 đạt 13/14 theo mẫu. Chờ nhóm chốt DEF-A-12 và chủ suite chung xử lý ST-A-J03. Chưa merge. [Báo cáo cá nhân](../Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_A_ToQuangTruong/result_template.md).
+
+**24/12/2026 17:47 Asia/Saigon — A-JAVA-QA IN_PROGRESS** Tô Quang Trường / BE1, FE1, QA / Codex — UC01/04/05/10/11, EXT-01..03, BB-A01..14, Fn1–2, CR-DEF-07/08/10. Nhánh feat/module-a-spring-qa từ 52ebadd. Đang chuẩn bị PostgreSQL QA và Java 21, chờ Docker khởi động để chạy verify.
+
+**24/12/2026 17:20 (Asia/Saigon) — MODULE-A-SPRING-BOOT-SYNC: IN_PROGRESS** — Antigravity hỗ trợ Tô Quang Trường (`24521900`, Phân hệ A) đồng bộ Phân hệ A sang backend Java Spring Boot (`R01–R10`, `R27–R35`, `R57–R64`, `R73–R81`), bổ sung `R10` (`security-cancel`), gắn route `AdminStatisticsPage`, đồng bộ FE/worker email link và chạy lại toàn bộ kiểm chứng (Maven Spring Boot, JUnit 5 live, Playwright `module-a.spec.ts`, Black-Box `BB-A01..A14`, Jest/Vitest/lint/typecheck/build) trên nhánh cục bộ `main` (`52ebadd`).
+
+**24/12/2026 16:00 (Asia/Saigon) — LOCAL-PR21-MERGE: DONE (cục bộ)** — Antigravity theo yêu cầu người dùng đã pull `origin/main` (`efc051d`) và merge PR #21 (`origin/feat/module-c`, `f822cf0`) vào nhánh local `main` (`52ebadd`), đồng thời giữ nguyên xác nhận PR #20 và toàn bộ lịch sử tiến độ; `npm run typecheck` và `npm run lint` đạt (chưa push GitHub).
 
 **22/12/2026 17:46 (Asia/Saigon) — MODULE-C-HANDOFF: IN_REVIEW** — Qoder (AI hỗ trợ) hoàn tất bàn giao Phân hệ C cho Đặng Trần Thiện: nhánh `feat/module-c` commit `3dc380a` đã push lên `origin` (`dff86dc..3dc380a`), PR #21 vào `main` đã tạo tại https://github.com/Truong102006/recruitment-management-system/pull/21; chờ review/merge.
 
@@ -287,11 +305,13 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 | Mã            | Hạng mục / người phụ trách                                                        | Trạng thái  | Bằng chứng và phạm vi hoàn thành                                                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PUBLISH-ALL | Công bố toàn bộ source/config/docs qua PR #20 / Codex | IN_PROGRESS | Nhánh feat/spring-boot-cloud-demo, CI đạt cho head trước báo cáo, chờ merge. |
+| LOCAL-PR21-MERGE | Pull `origin/main` và merge PR #21 (`origin/feat/module-c`) cục bộ / Antigravity | DONE (tích hợp cục bộ) | Nhánh local `main` tại `52ebadd` (tích hợp `origin/main` `efc051d` + PR #21 `f822cf0`), giữ bản ghi xác nhận PR #20; `npm run typecheck` và `npm run lint` đạt; chưa push GitHub. |
+| PUBLISH-ALL | Công bố toàn bộ source/config/docs qua PR #20 / Codex | DONE | PR #20 MERGED, main efc051d, CI 50850590104 success. |
 | MERGE-PR16-19 | Gộp bốn PR phân hệ A/B/D/C vào main / Codex | DONE | Bốn PR đã MERGED, main 291b806, CI 50848384042 success. Workspace local được giữ nguyên trên integration/pr-16-19-local. |
 | CLOUD-DEMO-DATA | Seed dữ liệu demo cloud UC01–UC16 và lưu PDF cloud / Codex | DONE (phạm vi dữ liệu) | Neon có đủ trạng thái hồ sơ/lịch, data/role/tenant liên kết, PDF bytea và URL ký. Kiểm tra API 22/22, browser smoke 27/27, Jest 518/518, lint/typecheck và seed lặp đạt. Thay đổi local chưa commit, chưa gộp main. Worker/SMTP/Jitsi thực tế nằm ngoài bằng chứng dữ liệu. [Hướng dẫn](../Docs/cloud-demo-data.md). |
 | JAVA-MIGRATION | Chuyển backend API + Worker sang Spring Boot, UC01–16 / Codex hỗ trợ | IN_PROGRESS | Các module Java đã có code ở nhiều mức hoàn thiện, gồm đọc, đề xuất và join lịch. Verify sau R72 đạt 55 test và skip 1 test MinIO. Test riêng thêm ca lịch hủy đạt. S3 đạt 1/1 với image MinIO cộng đồng thay thế. Còn thiếu lifecycle phỏng vấn, đánh giá, hủy bảo mật và kiểm thử parity, vận hành, cutover. Coverage toàn migration chưa đo. [Kế hoạch](../Docs/spring-boot-migration.md), [87 route](../Docs/spring-boot-routes.md). |
 | JAVA-MIGRATION-P3-A-20261221 | Port company/membership, jobs và admin Java theo P3 / Codex | IN_PROGRESS | Đã ghi phạm vi R01–R10, R27–R35, R73–R80 trước khi code. Maven verify nền auth/skills đạt 8/8. Đang đọc/đối chiếu Nest runtime, DTO, SQL constraints và ca BB-A; chưa có route P3 Java, chưa gộp main. |
+| A-JAVA-QA | Tô Quang Trường / BE1, FE1, QA / Codex — UC01/04/05/10/11, EXT-01..03, BB-A01..14, Fn1–2, CR-DEF-07/08/10 | DONE | QA cá nhân A đạt BB 14/14 theo Lab cá nhân, Playwright A 18/18 và auth-roles 9/9. Đóng DEF-A-12, ST-A-J03. Chưa tích hợp main. |
 | MODULE-A-DELIVERY-20261221 | Hoàn thiện kế hoạch Phân hệ A / Codex | IN_PROGRESS | `pr/module-a` tại `2a1ba6e` cùng thay đổi local, E2E A 13/13, 12 ca Lab đạt theo phạm vi ghi nhận, A01 lệch 201/202 và A04 chờ link email. [Kế hoạch](../progress.md). |
 | LOCAL-PR-INTEGRATION-20261221 | Tích hợp cục bộ PR #16–#19 / Codex | DONE (local integration) | `integration/pr-16-19-local` từ `origin/main` `a4be985`, HEAD `8f45259`; PRs vẫn mở, chưa push/merge GitHub. Các log Phân hệ A–D được giữ trong sổ. |
 | SHIP-INTEGRATION-20261026 | Tích hợp working tree BE/FE/QA/tài liệu / Codex | DONE (phạm vi tích hợp Git) | PR [#13](https://github.com/Truong102006/recruitment-management-system/pull/13) qua backend và quality-gate push/PR; squash merge `main` `2c4f72d`. 413 unit, 135 integration, 25 contract, 241 FE test local đạt; không đồng nghĩa nghiệm thu các UC. |
@@ -365,6 +385,27 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ## Nhật ký báo cáo
 
+### 2026-12-24 22:37 (Asia/Saigon) — Tô Quang Trường / Codex — A-PR-PUBLISH IN_REVIEW
+
+- UC01/04/05/10/11, UI25, BB-A01..14, DEF-A-12, ST-A-J03. Nhánh feat/module-a-final-pr, PR https://github.com/Truong102006/recruitment-management-system/pull/23 vào main.
+- Đã commit toàn bộ thay đổi A và cả bộ outputs cũ/mới để giữ lịch sử. Đã merge origin/main sau PR #21, giữ báo cáo A/C. Tệp Lab chung đang mở được giữ tại workspace gốc, dùng worktree reports/module-a-publish để tích hợp.
+- Kiểm tra diff nguồn không có lỗi khoảng trắng, không thêm tệp .env; quét mã và tài liệu xuất bản không thấy khóa riêng, token GitHub/AWS hoặc bí mật cấu hình mới. Bản ghi mật khẩu DB demo đã có từ lịch sử không thuộc thay đổi này. GitHub CI đang chạy. Kết quả local xem A-JAVA-QA DONE và outputs/Module_A_24521900_SpringBoot_Final/Evidence. Chưa đo lại coverage sau khi gộp main.
+- Blocker không có. Bước tiếp theo chờ CI đạt rồi merge PR theo yêu cầu người dùng.
+
+
+### 2026-12-24 22:09 (Asia/Saigon) — Tô Quang Trường / Codex — PR21-MERGE-MAIN DONE
+
+- Hạ tầng Git. Theo yêu cầu người dùng, gh pr merge 21 --merge --match-head-commit 0cf533d758f7c48d163b0de25c8694f386bffae6 đã merge PR #21 lên main GitHub. Merge commit 5eda14cd3d1944b92ff868870ff38bd1764896f5, mergedAt 2026-12-24T15:09:14Z.
+- Kiểm tra trước merge: MERGEABLE, CLEAN, 6 check CI SUCCESS. Sau merge gh pr view xác nhận MERGED, git fetch origin main cập nhật origin/main thành 5eda14c.
+- Giữ nhánh làm việc feat/module-a-spring-qa và thay đổi local A. Chưa chạy lại test ứng dụng, chưa đo lại coverage trong thao tác Git này. Không có blocker. Bước tiếp theo theo yêu cầu công việc mới.
+
+
+### 2026-12-24 21:11 (Asia/Saigon) — Tô Quang Trường / Codex — LOCAL-PR21-PULL DONE
+
+- Hạ tầng Git, PR #21. Đã merge origin/pr-21 (4a0978b) vào feat/module-a-spring-qa bằng merge commit cục bộ. Giữ kết quả Lab C từ PR và toàn bộ lịch sử, thay đổi local A khi khôi phục stash.
+- Kiểm tra git merge-base --is-ancestor, không còn conflict và đối chiếu blob 7 tệp Office với PR. Chưa chạy lại test ứng dụng hoặc đo coverage vì commit mới chỉ cập nhật Office và tiến độ.
+- Blocker không có. Bước tiếp theo là tiếp tục công việc trên nhánh hiện tại. Chưa push.
+
 ### 2026-12-24 21:48 (Asia/Saigon) — Phân hệ C / Codex — Bổ sung API và chạy lại Lab Spring Boot
 
 - Mã báo cáo: 20261224-2148-C-spring-api-labs
@@ -409,6 +450,72 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh.
 - Phần còn thiếu / blocker: Media Jitsi hai chiều và thu hồi phiên đang kết nối vẫn chưa nghiệm thu.
 - Bước tiếp theo: Review bảng Lab chung trong PR #21.
+### 2026-12-24 21:02 (Asia/Saigon) — Tô Quang Trường / BE1, FE1, QA / Codex — A-JAVA-QA DONE
+
+- UC01, BB-A01, DEF-A-12, ST-A-J03 trên feat/module-a-spring-qa, chưa merge. QA cá nhân A đạt BB 14/14 theo Lab cá nhân, Playwright A 18/18 và auth-roles 9/9. Đóng DEF-A-12, ST-A-J03. Chưa tích hợp main.
+- Đã sửa tests/e2e/auth-roles.spec.ts và cập nhật result_template.md của Module_A_ToQuangTruong, Lab 1 D10 cá nhân theo đặc tả dòng 3074, Lab 3–4 và bằng chứng tại outputs/Module_A_24521900_SpringBoot_Final.zip (67 tệp, CRC đạt). Giữ nguyên mẫu chung. PostgreSQL không còn tài khoản browser mới sau suite. BB-A01 xác minh 1 token đã dùng.
+- backend/mvnw.cmd -B -f backend/pom.xml clean verify đạt 63, bỏ qua 1 S3 CV ngoài A, A đạt 29/29. mvn -B -f tests/junit/pom.xml test đạt 80/80 offline, bật rms.api.enabled cho AuthRulesTest, JobPublicationRulesTest, ModuleAApiTest đạt 25/25. npx playwright test từng suite desktop --workers=1 --timeout=60000. npm run lint, typecheck, build đạt. JaCoCo A Maven và API 2.008/2.266 dòng (88,61%), 920/1.282 nhánh (71,76%). Xem Evidence/re*.txt, database.txt và coverage-A.csv trong bộ Final.
+- Không còn blocker cho hai mục. Chưa kiểm tay độc lập. Bước tiếp theo khi tổng hợp nhóm là đối chiếu mẫu chung, xử lý fixture B/C/D riêng. Lượt live toàn nhóm trước đó 85/92, chưa chạy lại toàn nhóm live trong lần đóng lỗi này.
+
+### 2026-12-24 20:56 (Asia/Saigon) — Tô Quang Trường / BE1, FE1, QA / Codex — A-JAVA-QA IN_PROGRESS
+
+- UC01, BB-A01, DEF-A-12, ST-A-J03 trên feat/module-a-spring-qa, chưa merge. Đã sửa afterAll trong tests/e2e/auth-roles.spec.ts. Chờ Playwright, JUnit live và tài liệu cá nhân.
+- Khóa các sự kiện của tài khoản theo UUID lượt chạy, xóa email_delivery và notification trước outbox trong transaction. mvn -B -f tests/junit/pom.xml test 80/80, npm run lint và npm run typecheck đạt. Xem reports/a-java/reoffline.log, relint.log, retypes.log. Chưa đo lại coverage.
+
+### 2026-12-24 20:55 (Asia/Saigon) — Tô Quang Trường / BE1, FE1, QA / Codex — A-JAVA-QA IN_PROGRESS
+
+- UC01, BB-A01, DEF-A-12, ST-A-J03 trên feat/module-a-spring-qa, chưa merge. Trường đã duyệt sửa D10 cá nhân và cleanup auth-roles.spec.ts. Đang kiểm thử lại.
+- Đã kiểm tra đặc tả dòng 3074, Prisma và khởi động PostgreSQL, Mailpit, API, worker, web local. Chờ kết quả hồi quy và đo lại coverage trước khi xuất Lab.
+
+### 2026-12-24 18:17 (Asia/Saigon) — BE1, FE1, QA — Kiểm thử lại A trên Java
+
+- Mã báo cáo 20261224-1817-A-JAVA-QA. Tô Quang Trường (24521900) / Codex. FR01–04, FR15, UC01/04/05/10/11, BR03/04/15/16/18, R10, UI25–28, EXT-01..03, BB-A01..14, Fn1/2, CR-DEF-07/08/10.
+- IN_PROGRESS trên feat/module-a-spring-qa từ 52ebadd, chưa commit/push/merge. PR #16 đã có trong lịch sử main. Giữ sửa đổi local sẵn có. Không thay hợp đồng HTTP, không sửa mẫu chung, schema hay dữ liệu cloud.
+- Đã hoàn thành kiểm tra Auth, Company, Job, Admin, VI/EN, Blog và Tools. Java xử lý trạng thái thu hồi R10, giới hạn JobRules và email có link. UI25 có route và menu. Playwright bổ sung Mailpit, OWNER, dữ liệu biên, test API và ảnh. Đã lập hồ sơ Lab cá nhân.
+- File liên quan gồm backend/{core,api,worker}/src (JobRules, IdentityInputRulesTest, AdminManagementService, AdminApiIntegrationTest, EmailDeliverySender và test), apps/web/src/{app/layouts/admin-layout.tsx,features/admin/admin.routes.tsx}, tests/junit (AuthRules, AuthRulesTest, ModuleAApiTest), tests/e2e/module-a.spec.ts, progress/README.md và [result_template.md](../Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_A_ToQuangTruong/result_template.md). Đầu ra local outputs/Module_A_24521900_SpringBoot.zip đã kiểm CRC 57 file. Đối chiếu cả 5 Excel không đổi công thức và không thấy ô lỗi. Kiểm tra bản xuất Word 7 trang.
+- Lệnh đã chạy trên Java 21, PostgreSQL 17.6 QA 55435, API 3000, Worker, Mailpit, Vite 5173 tắt mock. npm run db:generate và node scripts/database/seed-role-demo.mjs đạt. backend/mvnw.cmd -B -f backend/pom.xml clean verify đạt 63, bỏ qua 1 S3 CV chưa bật RMS_MINIO_TESTS, gồm 29/29 test A. mvn -f tests/junit/pom.xml clean test đạt 80/80, thêm -Drms.api.enabled=true -Drms.api.baseUrl=http://127.0.0.1:3000/api -Dtest=AuthRulesTest,JobPublicationRulesTest,ModuleAApiTest đạt 25/25. Live toàn nhóm 85/92 do B 401, C thiếu hồ sơ SHORTLISTED và D thiếu biến fixture.
+- npx playwright test tests/e2e/module-a.spec.ts --project=desktop --workers=1 --timeout=60000 đạt 18/18. auth-roles.spec.ts 8/9, lỗi cleanup. Lab 1 dùng trình duyệt tự động hỗ trợ, chưa có kiểm tay độc lập. npm run lint, npm run typecheck, npm run build đạt. Jest legacy --runInBand đạt 521/521 toàn bộ, lọc A bằng --testPathPattern đạt 265/265. Vitest run --coverage cho A và router đạt 136/136.
+- Coverage A gộp JaCoCo của Maven và API Java chạy thật ở identity, company, jobs, admin cùng hai lớp email worker đạt 88,44% dòng và 72,23% nhánh. FE A Vitest 91,26% dòng và 76,65% nhánh. Chưa đo C3 và toàn repo trong đợt này. Bằng chứng reports/a-java/{coverage-A.csv,final-verify.log,finallive.log,regress.log,fe-coverage}, reports/e2e/html/index.html và Evidence trong ZIP. Đã dừng các tiến trình và ba container QA khởi tạo riêng cho lượt này.
+- Còn mở DEF-A-12 do BB-A01 yêu cầu 202 cho đăng ký mới, API đúng đặc tả 201 mới và 202 trùng. ST-A-J03 do auth-roles.spec.ts xóa outbox_event trước email_delivery. Bước tiếp theo là nhóm chốt expected và chủ suite chung sửa thứ tự cleanup rồi chạy lại. Không sửa test ngoài danh sách được giao.
+
+
+### 2026-12-24 18:05 Asia/Saigon — A-JAVA-QA — IN_PROGRESS
+
+- Tô Quang Trường / Codex, feat/module-a-spring-qa, UC01/04/10/11, Fn1/2. AdminApiIntegrationTest 6/6 gồm 2 ca R10. Playwright 15/16, từng kiểm reload trang công khai sau reset. Chuyển sang hồ sơ cần đăng nhập và retest đạt 1/1 gồm link Mailpit, 401, chuyển hướng, đăng nhập mới. Thêm kiểm OWNER, tiêu đề ngắn, ESTJ trong module-a.spec.ts.
+- JobRules và JobRulesTest kiểm giới hạn công bố, sửa thông báo lý do đóng quá dài. IdentityInputRulesTest kiểm Unicode, AuthRules và AuthRulesTest đồng bộ trim và giới hạn email. mvn clean test offline đạt 80/80. Đang clean verify và chuẩn bị đo coverage, log reports/a-java. Chưa tích hợp, không đổi schema.
+
+
+### 2026-12-24 18:00 Asia/Saigon — A-JAVA-QA — IN_PROGRESS
+
+- Tô Quang Trường / Codex, feat/module-a-spring-qa, R10, UC04/11/10. Worker verify đạt sau sửa constructor. PostgreSQL 55435 dùng scripts/database/seed-role-demo.mjs. ModuleAApiTest đã kiểm thêm đăng ký trùng. Live A đạt 5/5, toàn nhóm 85/92 (B, C, D thiếu dữ liệu theo suite). Vitest 136/136, lint, typecheck và build đạt trước sửa test.
+- Playwright module-a.spec.ts 13/14 do 429 khi chạy đồng thời JUnit, đổi sang đăng nhập tài khoản vừa xác minh. Bổ sung chuyển OWNER, BB-A03, ảnh và kiểm menu UI25. auth-roles 8/9 do cleanup FK. AdminApiIntegrationTest bổ sung hai trạng thái R10, sửa fixture thiếu candidate_profile và snapshot. Tiếp theo chạy lại, coverage cuối chưa đo. Bằng chứng reports/a-java. Không đổi schema.
+
+
+### 2026-12-24 17:53 Asia/Saigon — A-JAVA-QA — IN_PROGRESS
+
+- Tô Quang Trường / Codex, feat/module-a-spring-qa, UC04/10, UI25, R10. Đã gắn trang thống kê vào admin.routes.tsx và admin-layout.tsx, sửa trạng thái thu hồi lịch đề xuất trong AdminManagementService, thay đọc Outbox bằng Mailpit trong module-a.spec.ts.
+- npm run db:generate đạt, mvn -f tests/junit/pom.xml test đạt 80/80. Maven verify lỗi khởi tạo EmailDeliverySender do hai constructor, đã giữ một constructor và kiểm link trong EmailDeliverySenderTest. Build install song song gặp tranh chấp class ở target. JUnit live lỗi 401 do db:seed tạo bộ tài khoản khác. Tiếp theo dùng fixture local-role, chạy lại tuần tự. Log reports/a-java, chưa đo coverage cuối. Không đổi schema.
+
+
+### 2026-12-24 17:47 Asia/Saigon — A-JAVA-QA — IN_PROGRESS
+
+- Tô Quang Trường / BE1, FE1, QA / Codex — UC01/04/05/10/11, EXT-01..03, BB-A01..14, Fn1–2, CR-DEF-07/08/10. Nhánh feat/module-a-spring-qa, chưa tích hợp. git fetch origin main thành công, main local hơn 3 commit. Giữ 6 sửa đổi sẵn có.
+- File progress/README.md. java -version 21, mvn -v 3.9.11. Docker ban đầu chưa chạy, đã yêu cầu khởi động. Test chưa chạy do đang chuẩn bị QA, coverage chưa đo. Tiếp theo chạy verify và kiểm thử API, UI. Chưa đổi hợp đồng.
+
+### 2026-12-24 16:00 (Asia/Saigon) — Antigravity — Pull origin/main và merge PR #21 cục bộ
+
+- Mã báo cáo: 20261224-1600-ANTIGRAVITY-local-pr21-merge
+- Người thực hiện / AI hỗ trợ: Antigravity theo yêu cầu người dùng.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: LOCAL-PR21-MERGE — đồng bộ `origin/main` (`efc051d`) và merge PR #21 (`origin/feat/module-c`, `f822cf0`) vào workspace `recruitment-management-system`.
+- Trạng thái: DONE (tích hợp cục bộ).
+- Nhánh / commit / PR / tích hợp main: nhánh local `main`, commit merge cục bộ `52ebadd` (tích hợp `efc051d` và `f822cf0`); thay đổi `progress/README.md` đang giữ ở working tree, chưa commit/push lên `origin/main`; PR #21 vẫn đang `OPEN` trên GitHub.
+- Đã hoàn thành: tạm stash thay đổi cục bộ của `progress/README.md` từ `feat/spring-boot-cloud-demo`, chuyển sang `main`, fast-forward `origin/main` (`a4be985..efc051d`), merge `--no-ff` `origin/feat/module-c` (`f822cf0`) vào `main` (`52ebadd`), sau đó khôi phục bản ghi xác nhận PR #20 và giữ đầy đủ báo cáo của PR #21.
+- File / bằng chứng: `progress/README.md`, 38 file hợp nhất từ PR #21 (`origin/feat/module-c`) và 191+ file từ `origin/main` (`efc051d`).
+- Kiểm tra đã chạy: `git diff --check` đạt; `npm run typecheck` (`tsc -p tsconfig.backend.json --noEmit && npm run typecheck --workspace @rms/web`) đạt; `npm run lint` (`eslint apps libs tests --max-warnings=0`) đạt (0 lỗi, 0 cảnh báo).
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại bộ unit/integration/E2E/Java Maven hoặc đo coverage sau merge cục bộ; các số liệu test/coverage trước đó xem ở báo cáo PR #20 và PR #21 bên dưới.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Chỉ tích hợp cục bộ mã nguồn đã có trên `origin/main` và PR #21; không tự commit/push lên GitHub, không chạy migration hoặc thay đổi DB từ lượt tích hợp Git này.
+- Phần còn thiếu / blocker: Không có xung đột code; PR #21 vẫn chờ review/merge chính thức trên GitHub.
+- Bước tiếp theo: Người dùng kiểm tra mã nguồn sau merge hoặc chạy kiểm thử/ứng dụng cục bộ theo nhu cầu.
 
 ### 2026-12-22 17:46 (Asia/Saigon) — Qoder (AI hỗ trợ) — Push nhánh và tạo PR Phân hệ C cho Đặng Trần Thiện
 
@@ -515,6 +622,22 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema, API, DTO, quyền hay contract. Chỉ thay đổi file giao diện web và thêm route index `/recruiter` trỏ tới dashboard mới (giữ nguyên các route cũ). Không thay đổi test khác. Mock mạng chỉ tồn tại trong script Playwright ngoài repo, không nằm trong mã nguồn.
 - Phần còn thiếu / blocker: Không có blocker trong phạm vi UI. Ghi nhận khi thử seed luồng thật trên môi trường local: `POST /api/candidate/cvs` trả 500 nên không thể tạo CV/hồ sơ/lịch thật để chụp; đây là vấn đề backend/môi trường local ngoài phạm vi UI-only, chưa điều tra. Một số màn chưa chụp ảnh riêng với dữ liệu mẫu dày (ví dụ chi tiết phỏng vấn, đánh giá, phòng phỏng vấn).
 - Bước tiếp theo: Người dùng xem preview và duyệt; nếu cần sẽ tinh chỉnh tiếp từng màn, bổ sung dữ liệu demo thật khi API CV local hoạt động, rồi mới cân nhắc tạo nhánh/commit/PR theo yêu cầu.
+
+### 2026-12-21 23:52 (Asia/Saigon) — Codex — Xác nhận merge PR #20
+
+- Mã báo cáo: 20261221-2352-CODEX-publish-all-complete
+- Người thực hiện / AI hỗ trợ: Codex theo yêu cầu người dùng.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: PUBLISH-ALL.
+- Trạng thái: DONE.
+- Nhánh / commit / PR / tích hợp main: feat/spring-boot-cloud-demo, PR #20 MERGED, main efc051dbf9bf5494a47044768e4bdd5826db1d55.
+- Đã hoàn thành: Toàn bộ source/config/docs đã được commit, push, merge sau CI xanh. Lượt xác nhận tiến độ sau merge này giữ ở local để tránh thêm commit ngoài PR đã hoàn tất.
+- File / bằng chứng: https://github.com/Truong102006/recruitment-management-system/pull/20 và https://github.com/Truong102006/recruitment-management-system/actions/runs/50850590104.
+- Kiểm tra đã chạy: CI main success, cả backend, java-backend và quality-gate đạt. git diff origin/main HEAD không khác nội dung. git merge-base --is-ancestor HEAD origin/main exit 0. Workspace sạch trước ghi báo cáo xác nhận này.
+- Kiểm tra chưa chạy / coverage: Không chạy lại browser demo. JaCoCo đã tạo báo cáo, không tổng hợp tỷ lệ trong lượt xuất bản. Maven local có 56 test, 0 failure/error, 1 skipped.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Nội dung đã công bố như PR #20, không đổi runtime sang Spring Boot. Env, mật khẩu cloud và build outputs không đưa lên GitHub.
+- Phần còn thiếu / blocker: Không còn blocker xuất bản. Spring Boot migration vẫn chưa hoàn tất theo kế hoạch riêng. Chỉ bản ghi tiến độ xác nhận sau merge này là thay đổi local chưa commit.
+- Bước tiếp theo: Tiếp tục migration khi có yêu cầu, dùng main đã tích hợp làm nền.
+
 
 ### 2026-12-21 23:47 (Asia/Saigon) — Codex — Xuất bản toàn bộ mã nguồn qua PR #20
 
@@ -2243,6 +2366,28 @@ Kiểm bàn giao bổ sung14:27:42 link local mới hợp lệ, diff check đạ
 - Bước kế tiếp của BE1: nhận và bind runtime ports BE2/BE3; chạy actual cross-owner/provider/HTTPS acceptance, CI GitHub/negative controls/load/restore/runtime DB permissions và xử lý dependency audit theo owner. Source và gate local đã có bằng chứng; chưa gộp main.
 
 ## Nhật ký báo cáo
+
+### 2026-12-24 22:37 (Asia/Saigon) — Tô Quang Trường / Codex — A-PR-PUBLISH IN_REVIEW
+
+- UC01/04/05/10/11, UI25, BB-A01..14, DEF-A-12, ST-A-J03. Nhánh feat/module-a-final-pr, PR https://github.com/Truong102006/recruitment-management-system/pull/23 vào main.
+- Đã commit toàn bộ thay đổi A và cả bộ outputs cũ/mới để giữ lịch sử. Đã merge origin/main sau PR #21, giữ báo cáo A/C. Tệp Lab chung đang mở được giữ tại workspace gốc, dùng worktree reports/module-a-publish để tích hợp.
+- Kiểm tra diff nguồn không có lỗi khoảng trắng, không thêm tệp .env; quét mã và tài liệu xuất bản không thấy khóa riêng, token GitHub/AWS hoặc bí mật cấu hình mới. Bản ghi mật khẩu DB demo đã có từ lịch sử không thuộc thay đổi này. GitHub CI đang chạy. Kết quả local xem A-JAVA-QA DONE và outputs/Module_A_24521900_SpringBoot_Final/Evidence. Chưa đo lại coverage sau khi gộp main.
+- Blocker không có. Bước tiếp theo chờ CI đạt rồi merge PR theo yêu cầu người dùng.
+
+
+### 2026-12-24 22:09 (Asia/Saigon) — Tô Quang Trường / Codex — PR21-MERGE-MAIN DONE
+
+- Hạ tầng Git. Theo yêu cầu người dùng, gh pr merge 21 --merge --match-head-commit 0cf533d758f7c48d163b0de25c8694f386bffae6 đã merge PR #21 lên main GitHub. Merge commit 5eda14cd3d1944b92ff868870ff38bd1764896f5, mergedAt 2026-12-24T15:09:14Z.
+- Kiểm tra trước merge: MERGEABLE, CLEAN, 6 check CI SUCCESS. Sau merge gh pr view xác nhận MERGED, git fetch origin main cập nhật origin/main thành 5eda14c.
+- Giữ nhánh làm việc feat/module-a-spring-qa và thay đổi local A. Chưa chạy lại test ứng dụng, chưa đo lại coverage trong thao tác Git này. Không có blocker. Bước tiếp theo theo yêu cầu công việc mới.
+
+
+### 2026-12-24 21:11 (Asia/Saigon) — Tô Quang Trường / Codex — LOCAL-PR21-PULL DONE
+
+- Hạ tầng Git, PR #21. Đã merge origin/pr-21 (4a0978b) vào feat/module-a-spring-qa bằng merge commit cục bộ. Giữ kết quả Lab C từ PR và toàn bộ lịch sử, thay đổi local A khi khôi phục stash.
+- Kiểm tra git merge-base --is-ancestor, không còn conflict và đối chiếu blob 7 tệp Office với PR. Chưa chạy lại test ứng dụng hoặc đo coverage vì commit mới chỉ cập nhật Office và tiến độ.
+- Blocker không có. Bước tiếp theo là tiếp tục công việc trên nhánh hiện tại. Chưa push.
+
 
 ### 2026-12-21 20:30 (Asia/Saigon) — Codex — Port API CV và nền lưu trữ Spring Boot
 

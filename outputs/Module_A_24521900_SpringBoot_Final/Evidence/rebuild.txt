@@ -1,0 +1,5 @@
+> tsc -p tsconfig.build.json
+> tsc --noEmit && vite build
+✓ built in 7.63s
+> tsc -p tsconfig.build.json
+Exit code 0

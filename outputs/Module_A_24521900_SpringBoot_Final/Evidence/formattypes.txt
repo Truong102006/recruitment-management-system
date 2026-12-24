@@ -1,0 +1,3 @@
+> tsc -p tsconfig.backend.json --noEmit && npm run typecheck --workspace @rms/web
+> tsc --noEmit
+Exit code 0

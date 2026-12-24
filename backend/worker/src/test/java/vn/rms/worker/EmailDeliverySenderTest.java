@@ -50,7 +50,7 @@ class EmailDeliverySenderTest {
         when(mailSender.createMimeMessage()).thenReturn(message);
         AuthTokenEnvelopeDecryptor decryptor = new AuthTokenEnvelopeDecryptor("", "test", objectMapper);
         EmailDeliverySender sender = new EmailDeliverySender(jdbcTemplate, objectMapper, decryptor, mailSender,
-                "noreply@example.test", "mail.example.test");
+                "noreply@example.test", "mail.example.test", "https://web.example.test/");
 
         String messageId = sender.send(new EmailDeliveryRecord(deliveryId, eventId, userId,
                 "AUTH_VERIFY_EMAIL", email, 1));
@@ -60,7 +60,7 @@ class EmailDeliverySenderTest {
 
         assertEquals("<" + deliveryId + "@mail.example.test>", messageId);
         assertEquals(messageId, sentMessage.getValue().getHeader("Message-ID", null));
-        assertTrue(String.valueOf(sentMessage.getValue().getContent()).contains("safe-test-token"));
+        assertTrue(String.valueOf(sentMessage.getValue().getContent()).contains("https://web.example.test/verify-email?token=safe-test-token"));
     }
 
     private static String encrypt(String token, String eventId, String tokenId, String userId, String purpose,

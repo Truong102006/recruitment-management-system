@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="vn.rms.api.jobs.JobsApiIntegrationTest" time="11.175" tests="7" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="internalCompanyJobDetailAllowsMembershipAndHidesJobsFromOtherCompanies" classname="vn.rms.api.jobs.JobsApiIntegrationTest" time="0.257">
+    </testcase>
+  <testcase name="publicSearchRejectsEmptySkillIdsInsteadOfSilentlyRemovingThem" classname="vn.rms.api.jobs.JobsApiIntegrationTest" time="0.132">
+    </testcase>
+  <testcase name="jobMutationRejectsUnknownPublishAndNestedSalaryProperties" classname="vn.rms.api.jobs.JobsApiIntegrationTest" time="0.157">
+    </testcase>
+  <testcase name="publicSearchHidesDraftExpiredAndCompanyWithoutApprovedStatusAndDetailAllowsClosedPublished" classname="vn.rms.api.jobs.JobsApiIntegrationTest" time="0.198">
+    </testcase>
+  <testcase name="internalCompanyReadsDenyOtherTenantAndNonRecruitingMembership" classname="vn.rms.api.jobs.JobsApiIntegrationTest" time="0.124">
+    </testcase>
+  <testcase name="companyCanCreateUpdatePublishAndCloseJobWithVersionAndTransactionalOutbox" classname="vn.rms.api.jobs.JobsApiIntegrationTest" time="0.431">
+    </testcase>
+  <testcase name="publicSearchAppliesLocationSalaryCurrencyAndAnyAllSkillFilters" classname="vn.rms.api.jobs.JobsApiIntegrationTest" time="0.2">
+    </testcase>
+</testsuite>

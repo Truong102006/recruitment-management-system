@@ -59,7 +59,7 @@ async function readAdminPage<T>(
 
 type AdminUserRecord = Pick<AdminUserDto, 'email' | 'fullName' | 'status' | 'version'> & {
   id: string;
-  roles: { role: string }[];
+  roles: Array<string | { role: string }>;
 };
 
 export const adminApi = {
@@ -171,7 +171,7 @@ export const adminApi = {
           version: user.version,
           role:
             ['ADMIN', 'RECRUITER', 'INTERVIEWER', 'CANDIDATE'].find((role) =>
-              user.roles.some((r) => r.role === role),
+              user.roles.some((r) => (typeof r === 'string' ? r : r.role) === role),
             ) ?? '',
         })),
       };
@@ -248,13 +248,18 @@ export const adminApi = {
         jobs: 'JOB',
         interviews: 'INTERVIEW',
       };
-      const normalized = logs.map((log) => ({
-        ...log,
-        entityType:
-          log.entityType === 'RESOURCE'
+      const normalized = logs.map((log) => {
+        const lowerType = log.entityType.toLowerCase();
+        const mappedType =
+          resourceTypes[lowerType] ??
+          (log.entityType === 'RESOURCE'
             ? (resourceTypes[log.action.split('.')[0] ?? ''] ?? log.entityType)
-            : log.entityType,
-      }));
+            : log.entityType);
+        return {
+          ...log,
+          entityType: mappedType,
+        };
+      });
       const matching = normalized.filter(
         (log) =>
           (!params?.entityType || log.entityType === params.entityType) &&

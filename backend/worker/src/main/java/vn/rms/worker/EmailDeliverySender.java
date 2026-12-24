@@ -21,17 +21,22 @@ public class EmailDeliverySender {
     private final JavaMailSender mailSender;
     private final String from;
     private final String smtpHost;
+    private final String webOrigin;
 
     public EmailDeliverySender(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper,
             AuthTokenEnvelopeDecryptor tokenDecryptor, JavaMailSender mailSender,
             @Value("${rms.mail.from:noreply@example.test}") String from,
-            @Value("${spring.mail.host:127.0.0.1}") String smtpHost) {
+            @Value("${spring.mail.host:127.0.0.1}") String smtpHost,
+            @Value("${rms.web-origin:${WEB_ORIGIN:http://127.0.0.1:5173}}") String webOrigin) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
         this.tokenDecryptor = tokenDecryptor;
         this.mailSender = mailSender;
         this.from = from;
         this.smtpHost = smtpHost;
+        this.webOrigin = webOrigin == null || webOrigin.isBlank()
+                ? "http://127.0.0.1:5173"
+                : webOrigin.replaceAll("/+$", "");
     }
 
     public String send(EmailDeliveryRecord delivery) {
@@ -74,7 +79,12 @@ public class EmailDeliverySender {
             String token = tokenDecryptor.decrypt(envelope, delivery.eventId().toString(), tokenId, userId, purpose);
             String subject = "AUTH_VERIFY_EMAIL".equals(delivery.templateCode())
                     ? "Xác minh tài khoản của bạn" : "Đặt lại mật khẩu của bạn";
-            return new MailContent(subject, "Mã xác thực của bạn là: " + token);
+            String path = "AUTH_VERIFY_EMAIL".equals(delivery.templateCode())
+                    ? "/verify-email" : "/reset-password";
+            String encodedToken = java.net.URLEncoder.encode(token, java.nio.charset.StandardCharsets.UTF_8);
+            String link = webOrigin + path + "?token=" + encodedToken;
+            return new MailContent(subject,
+                    "Mã xác thực của bạn là: " + token + "\nLiên kết thực hiện: " + link);
         }
 
         Map<String, String> variables = new LinkedHashMap<>();

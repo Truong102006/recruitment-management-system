@@ -1,0 +1,11 @@
+  ok 1 [desktop] › tests\e2e\auth-roles.spec.ts:58:5 › guest cannot open candidate, recruiter, admin or interview routes (11.1s)
+  ok 2 [desktop] › tests\e2e\auth-roles.spec.ts:73:7 › admin: browser login, allowed screen, denied route and logout (10.1s)
+  ok 3 [desktop] › tests\e2e\auth-roles.spec.ts:73:7 › owner: browser login, allowed screen, denied route and logout (8.5s)
+  ok 4 [desktop] › tests\e2e\auth-roles.spec.ts:73:7 › recruiter: browser login, allowed screen, denied route and logout (8.3s)
+  ok 5 [desktop] › tests\e2e\auth-roles.spec.ts:73:7 › interviewer: browser login, allowed screen, denied route and logout (5.2s)
+  ok 6 [desktop] › tests\e2e\auth-roles.spec.ts:73:7 › candidate: browser login, allowed screen, denied route and logout (7.1s)
+  ok 7 [desktop] › tests\e2e\auth-roles.spec.ts:136:5 › wrong password and locked account are rejected without a session (2.7s)
+  ok 8 [desktop] › tests\e2e\auth-roles.spec.ts:155:7 › browser registration CANDIDATE creates only allowed roles (1.8s)
+  ok 9 [desktop] › tests\e2e\auth-roles.spec.ts:155:7 › browser registration RECRUITER creates only allowed roles (1.8s)
+  9 passed (1.0m)
+Exit code 0

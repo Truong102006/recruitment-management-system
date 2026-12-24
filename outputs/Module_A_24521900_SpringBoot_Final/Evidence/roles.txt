@@ -1,0 +1,13 @@
+  ok 1 [desktop] › tests\e2e\auth-roles.spec.ts:46:5 › guest cannot open candidate, recruiter, admin or interview routes (2.0s)
+  ok 2 [desktop] › tests\e2e\auth-roles.spec.ts:61:7 › admin: browser login, allowed screen, denied route and logout (11.3s)
+  ok 3 [desktop] › tests\e2e\auth-roles.spec.ts:61:7 › owner: browser login, allowed screen, denied route and logout (9.7s)
+  ok 4 [desktop] › tests\e2e\auth-roles.spec.ts:61:7 › recruiter: browser login, allowed screen, denied route and logout (8.7s)
+  ok 5 [desktop] › tests\e2e\auth-roles.spec.ts:61:7 › interviewer: browser login, allowed screen, denied route and logout (6.1s)
+  ok 6 [desktop] › tests\e2e\auth-roles.spec.ts:61:7 › candidate: browser login, allowed screen, denied route and logout (7.9s)
+  ok 7 [desktop] › tests\e2e\auth-roles.spec.ts:124:5 › wrong password and locked account are rejected without a session (4.0s)
+  ok 8 [desktop] › tests\e2e\auth-roles.spec.ts:143:7 › browser registration CANDIDATE creates only allowed roles (2.0s)
+  x  9 [desktop] › tests\e2e\auth-roles.spec.ts:143:7 › browser registration RECRUITER creates only allowed roles (2.1s)
+    Foreign key constraint violated on the constraint: `email_delivery_event_id_fkey`
+  1 failed
+  8 passed (57.3s)
+Exit code 1

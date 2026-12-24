@@ -1,12 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import {
-  TokenEncryption,
-  type AadContext,
-  type EncryptedEnvelope,
-} from '../../libs/platform/crypto/token-encryption';
-
 const dbUrl = new URL(process.env.DATABASE_URL ?? '');
 if (
   !['127.0.0.1', 'localhost'].includes(dbUrl.hostname) ||
@@ -17,10 +11,39 @@ if (
 const password = process.env.SEED_DEMO_PASSWORD;
 if (!password) throw new Error('SEED_DEMO_PASSWORD is required for module A E2E.');
 
-async function login(page: Page, role: string, target: string) {
+async function mailLink(page: Page, email: string, path: string) {
+  const inbox = 'http://127.0.0.1:8025/api/v1';
+  let link: URL | undefined;
+  await expect
+    .poll(
+      async () => {
+        const res = await page.request.get(inbox + '/search', { params: { query: 'to:' + email } });
+        expect(res.ok()).toBeTruthy();
+        for (const msg of (await res.json()).messages) {
+          if (!msg.To.some((to: { Address: string }) => to.Address === email)) continue;
+          const body = await (await page.request.get(inbox + '/message/' + msg.ID)).json();
+          const raw = body.Text.match(/https?:\/\/\S+/)?.[0];
+          if (raw && new URL(raw).pathname === path) {
+            link = new URL(raw);
+            return true;
+          }
+        }
+        return false;
+      },
+      { timeout: 20000, message: 'Expected a delivered Mailpit link for ' + path },
+    )
+    .toBe(true);
+  expect(link!.origin).toBe(new URL(page.url()).origin);
+  expect(link!.searchParams.get('token')).toBeTruthy();
+  return link!.href;
+}
+
+async function login(page: Page, role: string, target: string, secret = password!) {
   await page.goto(`/login?returnTo=${encodeURIComponent(target)}`);
-  await page.getByLabel('Địa chỉ email').fill(`${role}.demo@example.test`);
-  await page.locator('#login-password').fill(password!);
+  await page
+    .getByLabel('Địa chỉ email')
+    .fill(role.includes('@') ? role : role + '.demo@example.test');
+  await page.locator('#login-password').fill(secret);
   const response = page.waitForResponse(
     (r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST',
   );
@@ -34,16 +57,18 @@ test('E2E-A01: register, login and guard', async ({ page }, info) => {
   await expect(page).toHaveURL(/\/login\?returnTo=/);
   await page.goto('/register');
   await page.getByLabel('Họ và tên').fill('Module A Registration');
-  await page.getByLabel('Địa chỉ email').fill(`module-a-${randomUUID()}@example.test`);
+  const email = 'module-a-' + randomUUID() + '@example.test';
+  await page.getByLabel('Địa chỉ email').fill(email);
   await page.locator('#register-password').fill('Abc1234');
   await page.getByLabel('Xác nhận mật khẩu').fill('Abc1234');
   await page.getByRole('button', { name: 'Đăng ký tài khoản', exact: true }).click();
   await expect(page.getByText('Mật khẩu phải chứa ít nhất 8 ký tự')).toBeVisible();
-  const tooLong = 'a'.repeat(73);
+  const tooLong = 'ấ'.repeat(24) + 'x';
   await page.locator('#register-password').fill(tooLong);
   await page.getByLabel('Xác nhận mật khẩu').fill(tooLong);
   await page.getByRole('button', { name: 'Đăng ký tài khoản', exact: true }).click();
   await expect(page.getByText(/Độ dài tối đa cho phép là 72 byte/)).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('BB-A02.png') });
   await page.locator('#register-password').fill('Abc12345');
   await page.getByLabel('Xác nhận mật khẩu').fill('Abc12345');
   await page.locator('input[name="role"][value="CANDIDATE"]').check();
@@ -52,21 +77,49 @@ test('E2E-A01: register, login and guard', async ({ page }, info) => {
   );
   await page.getByRole('button', { name: 'Đăng ký tài khoản', exact: true }).click();
   expect((await registration).status()).toBe(201);
-  await login(page, 'candidate', '/candidate/profile');
+  await expect(page.getByRole('heading', { name: 'Đăng ký tài khoản thành công!' })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('BB-A01.png') });
+  const url = await mailLink(page, email, '/verify-email');
+  const verified = page.waitForResponse(
+    (r) => r.url().endsWith('/api/auth/verify-email') && r.request().method() === 'POST',
+  );
+  await page.goto(url);
+  expect((await verified).status()).toBe(200);
+  await login(page, email, '/candidate/profile', 'Abc12345');
   await page.goto('/admin/users');
   await expect(page).toHaveURL(/\/403$/);
   await page.screenshot({ path: info.outputPath('auth-guard.png'), fullPage: true });
 });
 
+test('BB-A03: wrong password and locked account are rejected without a session', async ({
+  page,
+}) => {
+  for (const [key, attempt] of [
+    ['candidate', 'Wrong-Password-123!'],
+    ['locked', password!],
+  ] as const) {
+    await page.goto('/login');
+    await page.getByLabel('Địa chỉ email').fill(`${key}.demo@example.test`);
+    await page.locator('#login-password').fill(attempt);
+    const response = page.waitForResponse(
+      (r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    expect((await response).status()).toBe(401);
+    await expect(page.getByRole('alert')).toContainText('Email hoặc mật khẩu không chính xác');
+    await page.screenshot({ path: test.info().outputPath('BB-A03-' + key + '.png') });
+    expect((await page.request.get('/api/auth/session')).status()).toBe(401);
+  }
+});
+
 test('UC04: reset a password and revoke an existing session', async ({ page }) => {
   const db = new PrismaClient();
   const email = `module-a-reset-${randomUUID()}@example.test`;
-  let userId: string;
   try {
     const fixture = await db.userAccount.findUniqueOrThrow({
       where: { email: 'candidate.demo@example.test' },
     });
-    const user = await db.userAccount.create({
+    await db.userAccount.create({
       data: {
         email,
         fullName: 'Module A Reset Fixture',
@@ -75,7 +128,6 @@ test('UC04: reset a password and revoke an existing session', async ({ page }) =
         roles: { create: { role: 'CANDIDATE' } },
       },
     });
-    userId = user.id;
     await page.goto('/login');
     await page.getByLabel('Địa chỉ email').fill(email);
     await page.locator('#login-password').fill(password!);
@@ -84,6 +136,8 @@ test('UC04: reset a password and revoke an existing session', async ({ page }) =
     );
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     expect((await loggedIn).status()).toBe(200);
+    await page.goto('/candidate/profile');
+    await expect(page.getByTestId('profile-page')).toBeVisible();
     const resetPage = await page.context().browser()!.newPage({ baseURL: 'http://127.0.0.1:5173' });
     await resetPage.goto('/forgot-password');
     await resetPage.getByLabel('Địa chỉ email tài khoản').fill(email);
@@ -92,15 +146,7 @@ test('UC04: reset a password and revoke an existing session', async ({ page }) =
     );
     await resetPage.getByRole('button', { name: 'Gửi yêu cầu' }).click();
     expect((await requested).status()).toBe(202);
-    const event = await db.outboxEvent.findFirstOrThrow({
-      where: { aggregateId: userId, eventType: 'auth.password_reset_requested' },
-      orderBy: { createdAt: 'desc' },
-    });
-    const payload = event.payload as { encryptedEnvelope: string };
-    const envelope = JSON.parse(payload.encryptedEnvelope) as EncryptedEnvelope;
-    const context = JSON.parse(Buffer.from(envelope.aad, 'hex').toString('utf8')) as AadContext;
-    const token = new TokenEncryption().decrypt(envelope, context);
-    await resetPage.goto(`/reset-password?token=${encodeURIComponent(token)}`);
+    await resetPage.goto(await mailLink(resetPage, email, '/reset-password'));
     await resetPage.locator('#reset-newPassword').fill('Abc12345');
     await resetPage.locator('#reset-confirmPassword').fill('Abc12345');
     const reset = resetPage.waitForResponse(
@@ -109,6 +155,10 @@ test('UC04: reset a password and revoke an existing session', async ({ page }) =
     await resetPage.getByRole('button', { name: 'Lưu mật khẩu mới' }).click();
     expect((await reset).status()).toBe(200);
     expect((await page.request.get('/api/auth/session')).status()).toBe(401);
+    await page.reload();
+    await expect(page).toHaveURL(/\/login/);
+    await login(resetPage, email, '/candidate/profile', 'Abc12345');
+    await resetPage.screenshot({ path: test.info().outputPath('BB-A04.png') });
     await resetPage.close();
   } finally {
     await db.$disconnect();
@@ -122,6 +172,9 @@ test('E2E-A02: create, publish and close a job', async ({ page }, info) => {
     await login(page, 'recruiter', '/recruiter/jobs');
     await page.getByTestId('create-job-btn').click();
     const title = `Module A QA ${randomUUID()}`;
+    await page.getByTestId('job-title-input').fill('123456789');
+    await page.getByTestId('publish-btn').click();
+    await expect(page.getByTestId('error-title')).toBeVisible();
     await page.getByTestId('job-title-input').fill(title);
     await page.getByTestId('job-location-input').fill('Ho Chi Minh City');
     await page
@@ -144,7 +197,18 @@ test('E2E-A02: create, publish and close a job', async ({ page }, info) => {
     const requestOptions = { headers: { 'X-CSRF-Token': csrfToken } };
     const draftUpdate = await page.request.patch(`/api/jobs/${id}`, {
       ...requestOptions,
-      data: { version: 0, description: 'Updated draft responsibilities. '.repeat(5) },
+      data: {
+        version: 0,
+        title,
+        description: 'Updated draft responsibilities. '.repeat(5),
+        location: 'HCMC',
+        headcount: 5,
+        jobType: 'FULL_TIME',
+        workplaceMode: 'HYBRID',
+        deadline: new Date(Date.now() + 86400000 * 8).toISOString(),
+        salary: { min: 0, max: 1000, currency: 'USD' },
+        skillIds: [],
+      },
     });
     expect(draftUpdate.status(), await draftUpdate.text()).toBe(200);
     const staleUpdate = await page.request.patch(`/api/jobs/${id}`, {
@@ -162,6 +226,7 @@ test('E2E-A02: create, publish and close a job', async ({ page }, info) => {
     await page.getByTestId('confirm-publish-job-btn').click();
     expect((await published).status()).toBe(200);
 
+    await page.screenshot({ path: info.outputPath('BB-A07.png') });
     const publishedJob = await db.jobPost.findUnique({ where: { id }, select: { version: true } });
     expect(publishedJob).toBeTruthy();
     const forbiddenTitleUpdate = await page.request.patch(`/api/jobs/${id}`, {
@@ -172,11 +237,31 @@ test('E2E-A02: create, publish and close a job', async ({ page }, info) => {
       },
     });
     expect(forbiddenTitleUpdate.status()).toBe(409);
+    for (const fields of [
+      { headcount: 6 },
+      { jobType: 'PART_TIME' },
+      { workplaceMode: 'REMOTE' },
+    ]) {
+      const response = await page.request.patch('/api/jobs/' + id, {
+        ...requestOptions,
+        data: { version: publishedJob!.version, ...fields },
+      });
+      expect(response.status(), JSON.stringify(fields)).toBe(409);
+    }
     const allowedPublishedUpdate = await page.request.patch(`/api/jobs/${id}`, {
       ...requestOptions,
       data: {
         version: publishedJob!.version,
         description: 'Updated published responsibilities. '.repeat(5),
+        title,
+        headcount: 5,
+        jobType: 'FULL_TIME',
+        workplaceMode: 'HYBRID',
+        location: 'Ho Chi Minh City',
+        salaryMin: 0,
+        salaryMax: 1200,
+        currency: 'USD',
+        deadline: new Date(Date.now() + 86400000 * 9).toISOString(),
       },
     });
     expect(allowedPublishedUpdate.status(), await allowedPublishedUpdate.text()).toBe(200);
@@ -197,6 +282,11 @@ test('E2E-A02: create, publish and close a job', async ({ page }, info) => {
       data: { version: closedJob!.version },
     });
     expect(reopen.status()).toBe(409);
+    const editClosed = await page.request.patch('/api/jobs/' + id, {
+      ...requestOptions,
+      data: { version: closedJob!.version, location: 'Hanoi' },
+    });
+    expect(editClosed.status()).toBe(409);
     await page.screenshot({ path: info.outputPath('job-closed.png'), fullPage: true });
   } finally {
     if (id) await db.jobPost.deleteMany({ where: { id } });
@@ -365,6 +455,7 @@ test('E2E-A05: public salary filters, page size and visibility boundaries', asyn
     expect(secondPayload.data).toHaveLength(5);
     expect(secondPayload.data.every((job) => expectedIds.has(job.id))).toBe(true);
     await expect(page.locator('article')).toHaveCount(5);
+    await page.screenshot({ path: test.info().outputPath('BB-A09.png') });
   } finally {
     if (companyId) {
       await db.jobPost.deleteMany({ where: { companyId, title: { startsWith: prefix } } });
@@ -389,7 +480,18 @@ test('UC11: recruiter creates a pending company with normalized tax code', async
   const data = (await created.json()).data;
   expect(data.taxCode).toBe(`QA-${suffix.toUpperCase()}`);
   expect(data.approvalStatus).toBe('PENDING');
+  const db = new PrismaClient();
+  try {
+    const company = await db.company.findUniqueOrThrow({ where: { taxCode: data.taxCode } });
+    const owners = await db.companyMembership.findMany({
+      where: { companyId: company.id, role: 'OWNER', active: true },
+    });
+    expect(owners.map((owner) => owner.userId)).toEqual([company.createdBy]);
+  } finally {
+    await db.$disconnect();
+  }
   await expect(page.getByTestId('success-alert')).toContainText('chờ duyệt');
+  await page.screenshot({ path: test.info().outputPath('BB-A05.png') });
 });
 
 test('CR-DEF-07: a failed company API request is not replaced by mock data', async ({ page }) => {
@@ -454,6 +556,7 @@ test('UC11: member updates use the current company version and protect the last 
   }
   await login(page, 'owner', '/recruiter/members');
   await expect(page.getByTestId(`toggle-status-btn-${ownerId}`)).toBeDisabled();
+  await page.screenshot({ path: test.info().outputPath('BB-A06.png') });
   await page.getByTestId('add-member-open-btn').click();
   await page.getByTestId('add-member-email-input').fill(email);
   const add = page.waitForResponse(
@@ -467,6 +570,47 @@ test('UC11: member updates use the current company version and protect the last 
   await expect(toggle).toHaveText('Kích hoạt');
   await toggle.click();
   await expect(toggle).toHaveText('Vô hiệu hóa');
+});
+
+test('BB-A06: transfer ownership and restore the original owner', async ({ browser }) => {
+  const db = new PrismaClient();
+  const original = await browser.newPage({
+    baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173',
+  });
+  const successor = await browser.newPage({
+    baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173',
+  });
+  try {
+    const account = (role: string) =>
+      db.userAccount.findUniqueOrThrow({
+        where: { email: role + '.demo@example.test' },
+      });
+    const owner = await account('owner');
+    const recruiter = await account('recruiter');
+    async function transfer(page: Page, from: string, to: string) {
+      await login(page, from, '/recruiter/members');
+      await page.getByTestId('transfer-owner-btn-' + to).click();
+      const response = page.waitForResponse((r) => r.url().endsWith('/transfer-owner'));
+      await page.getByTestId('confirm-transfer-owner-btn').click();
+      expect((await response).ok()).toBeTruthy();
+      await expect(page.getByTestId('add-member-open-btn')).toBeHidden();
+    }
+    try {
+      await transfer(original, 'owner', recruiter.id);
+    } finally {
+      const promoted = await db.companyMembership.findFirst({
+        where: {
+          userId: recruiter.id,
+          role: 'OWNER',
+          active: true,
+          company: { memberships: { some: { userId: owner.id } } },
+        },
+      });
+      if (promoted) await transfer(successor, 'recruiter', owner.id);
+    }
+  } finally {
+    await Promise.all([original.close(), successor.close(), db.$disconnect()]);
+  }
 });
 
 test('E2E-A03: admin approves and suspends company and locks user', async ({ page }, info) => {
@@ -547,6 +691,7 @@ test('E2E-A03: admin approves and suspends company and locks user', async ({ pag
   await page.getByTestId('suspend-reason-input').fill('QA suspension test');
   await page.getByTestId('confirm-suspend-btn').click();
   await expect(page.getByTestId(`unsuspend-company-btn-${companyId}`)).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('BB-A10.png') });
   const searchAfter = await page.request.get(`/api/jobs?q=${encodeURIComponent(suffix)}`);
   expect(searchAfter.status()).toBe(200);
   expect((await searchAfter.json()).data.some((job: { id: string }) => job.id === jobId)).toBe(
@@ -570,6 +715,7 @@ test('E2E-A03: admin approves and suspends company and locks user', async ({ pag
   );
   await page.getByTestId('confirm-lock-btn').click();
   expect((await lastAdmin).status()).toBe(409);
+  await page.screenshot({ path: test.info().outputPath('BB-A11.png') });
   const auditDb = new PrismaClient();
   try {
     const entries = await auditDb.auditLog.findMany({
@@ -599,14 +745,24 @@ test('E2E-A03: admin approves and suspends company and locks user', async ({ pag
   await page.screenshot({ path: info.outputPath('admin-lock.png'), fullPage: true });
 });
 
+test('UI25: admin navigation loads real statistics', async ({ page }) => {
+  await login(page, 'admin', '/admin/companies');
+  const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/statistics');
+  await page.locator('a[href="/admin/statistics"]').click();
+  expect((await response).status()).toBe(200);
+  await expect(page.getByTestId('admin-statistics-html-table')).toBeVisible();
+});
+
 test('E2E-A04: language, blog and tools', async ({ page }, info) => {
   await page.goto('/');
   await page.locator('button.lang').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.goto('/jobs');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.locator('button.lang').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+  await page.screenshot({ path: test.info().outputPath('BB-A12.png') });
   await page.goto('/blog');
   await page.getByRole('button', { name: 'Bí kíp tìm việc' }).click();
   await expect(page.locator('h1')).toHaveText('Bí kíp tìm việc');
@@ -616,6 +772,7 @@ test('E2E-A04: language, blog and tools', async ({ page }, info) => {
     .first()
     .click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('BB-A13.png') });
   await page.getByLabel('Đóng bài viết').click();
   await page.goto('/tools/interview-questions');
   await page.getByRole('button', { name: 'Frontend' }).click();
@@ -625,6 +782,8 @@ test('E2E-A04: language, blog and tools', async ({ page }, info) => {
   for (let index = 0; index < (await choices.count()); index++) await choices.nth(index).click();
   await page.getByRole('button', { name: 'Xem kết quả phân tích tính cách' }).click();
   await expect(page.getByText('Công việc và vị trí gợi ý phù hợp nhất:')).toBeVisible();
+  await expect(page.getByText(/ESTJ/).first()).toBeVisible();
+  await page.screenshot({ path: info.outputPath('BB-A14.png') });
   await page.goto('/tools/skills');
   await page.getByRole('button', { name: 'Frontend Engineer' }).click();
   await expect(page.getByText('React Ecosystem')).toBeVisible();
@@ -675,7 +834,9 @@ test('admin company search reads all pages with 500 QA companies', async ({ page
   const ids = Array.from({ length: 500 }, () => randomUUID());
   let requests = 0;
   try {
-    const admin = await db.userAccount.findUniqueOrThrow({ where: { email: 'admin.demo@example.test' } });
+    const admin = await db.userAccount.findUniqueOrThrow({
+      where: { email: 'admin.demo@example.test' },
+    });
     await db.company.createMany({
       data: ids.map((id, index) => ({
         id,
@@ -688,15 +849,141 @@ test('admin company search reads all pages with 500 QA companies', async ({ page
     await login(page, 'admin', '/admin/companies');
     await expect(page.getByTestId('search-input')).toBeVisible();
     page.on('request', (request) => {
-      if (request.method() === 'GET' && new URL(request.url()).pathname === '/api/admin/companies') requests++;
+      if (request.method() === 'GET' && new URL(request.url()).pathname === '/api/admin/companies')
+        requests++;
     });
     const target = `QA ${suffix} 499`;
     const started = Date.now();
     await page.getByTestId('search-input').fill(target);
     await expect(page.getByRole('row').filter({ hasText: target })).toBeVisible();
-    console.log(`Admin company search: ${requests} requests, ${Date.now() - started} ms, 500 QA companies`);
+    console.log(
+      `Admin company search: ${requests} requests, ${Date.now() - started} ms, 500 QA companies`,
+    );
   } finally {
     await db.company.deleteMany({ where: { id: { in: ids } } });
+    await db.$disconnect();
+  }
+});
+
+test('UC05: validate public query boundaries and skill combinations', async ({ request }) => {
+  const skill = randomUUID();
+  const invalid = [
+    'unknown=1',
+    'page=0',
+    'pageSize=0',
+    'pageSize=51',
+    'jobType=INVALID',
+    'workplaceMode=INVALID',
+    'skillMatchMode=NONE',
+    'skillIds=invalid',
+    'skillIds=' + skill + ',' + skill,
+    'skillIds=' + Array(51).fill(skill).join(','),
+    'salaryMin=-1',
+    'salaryMax=0.001',
+    'sortBy=bad',
+    'sortOrder=bad',
+    'q=' + 'x'.repeat(201),
+  ];
+  for (const query of invalid) {
+    const response = await request.get('/api/jobs?' + query);
+    expect.soft(response.status(), query).toBe(400);
+  }
+  for (const query of [
+    'sortBy=deadline',
+    'sortBy=salaryMax&sortOrder=desc',
+    'jobType=FULL_TIME&skillMatchMode=ALL&skillIds=' + skill,
+    'skillMatchMode=ANY&skillIds=' + skill + '&location=HCMC',
+  ]) {
+    const response = await request.get('/api/jobs?' + query);
+    expect.soft(response.status(), query).toBe(200);
+  }
+});
+
+test('UC01/11: validate draft, salary and company inputs on the Java API', async ({ page }) => {
+  await login(page, 'owner', '/recruiter/company');
+  const session = await (await page.request.get('/api/auth/session')).json();
+  const headers = { 'X-CSRF-Token': session.data.csrfToken };
+  const db = new PrismaClient();
+  try {
+    const company = await db.company.findUniqueOrThrow({ where: { taxCode: 'DEMO-LOCAL-001' } });
+    const companyId = company.id;
+    const invalid = [
+      ...[
+        'title',
+        'description',
+        'location',
+        'headcount',
+        'jobType',
+        'workplaceMode',
+        'deadline',
+      ].map((field) => ({ [field]: null })),
+      { extra: true },
+      { title: 'x'.repeat(151) },
+      { description: 'x'.repeat(10001) },
+      { location: 'x'.repeat(256) },
+      { headcount: 0 },
+      { headcount: 101 },
+      { jobType: 'UNKNOWN' },
+      { workplaceMode: 'UNKNOWN' },
+      { deadline: 'invalid' },
+      { deadline: '2020-01-01T00:00:00Z' },
+      { salaryMin: -1 },
+      { salaryMax: 1.234 },
+      { salaryMin: 10000000000000 },
+      { currency: 'A'.repeat(11) },
+      { salary: { min: 1, max: 2, currency: 'EUR' } },
+      { salary: { unknown: true } },
+      { salary: { min: 1, currency: 'VND' } },
+      { salary: { min: 2, max: 1, currency: 'USD' } },
+      { skillIds: ['bad'] },
+      { skillIds: [companyId, companyId] },
+      { skillIds: [randomUUID()] },
+    ];
+    for (const fields of invalid) {
+      const r = await page.request.post('/api/jobs', { headers, data: { companyId, ...fields } });
+      expect.soft(r.status(), JSON.stringify(fields).slice(0, 60)).toBe(400);
+    }
+    for (const fields of [
+      { name: 'X' },
+      { name: 'x'.repeat(256) },
+      { address: 'x' },
+      { address: 'x'.repeat(501) },
+      { website: 'x'.repeat(256) },
+      { taxCode: '12@3' },
+    ]) {
+      const data = {
+        name: 'Boundary Labs',
+        address: 'Local HQ',
+        taxCode: 'BR-' + randomUUID(),
+        ...fields,
+      };
+      const r = await page.request.post('/api/companies', { headers, data });
+      expect.soft(r.status(), Object.keys(fields)[0]).toBe(400);
+    }
+    const base = '/api/companies/' + companyId;
+    const resubmit = await page.request.post(base + '/resubmit', {
+      headers,
+      data: { version: company.version },
+    });
+    expect(resubmit.status()).toBe(409);
+    for (const fields of [
+      { role: 'ADMIN' },
+      { role: 'INTERVIEWER', permissions: ['INVALID'] },
+      { role: 'RECRUITER', email: 'bad' },
+    ]) {
+      const result = await page.request.post(base + '/members', {
+        headers,
+        data: { companyVersion: company.version, email: 'invalid@example.test', ...fields },
+      });
+      expect.soft(result.status(), JSON.stringify(fields)).toBe(400);
+    }
+    const jobs = '/api/companies/' + companyId + '/jobs';
+    for (const query of ['page=0', 'pageSize=0', 'pageSize=51']) {
+      expect.soft((await page.request.get(jobs + '?' + query)).status(), query).toBe(400);
+    }
+    expect((await page.request.get(jobs + '/' + randomUUID())).status()).toBe(404);
+    expect((await page.request.get('/api/admin/users')).status()).toBe(403);
+  } finally {
     await db.$disconnect();
   }
 });

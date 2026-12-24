@@ -1,0 +1,14 @@
+PostgreSQL QA recruitment_demo · 24/12/2026 Asia/Saigon
+ST-A-J03 | browser-% before suite: 2. After suite, new = created since 20:53.
+ browser_users | new_users_remaining 
+---------------+---------------------
+             2 |                   0
+(1 row)
+
+
+BB-A01 | module-a-%@example.test since 20:57:50, auth_token.purpose = VERIFY_EMAIL
+ accounts | verification_tokens | consumed 
+----------+---------------------+----------
+        1 |                   1 |        1
+(1 row)
+
