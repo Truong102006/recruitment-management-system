@@ -132,7 +132,9 @@ export class CvController {
   constructor(
     private readonly service: CvWarehouseService,
     @Inject(PORTS.companyAccess) private readonly companyAccess: CompanyAccessPort,
-    @Optional() @Inject(LOCAL_CV_STORE) private readonly localStore?: LocalQuarantineStore,
+    @Optional()
+    @Inject(LOCAL_CV_STORE)
+    private readonly localStore?: Pick<LocalQuarantineStore, 'verifyToken' | 'readVersion'>,
   ) {}
 
   @Post('cv/uploads')

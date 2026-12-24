@@ -64,22 +64,35 @@ describe('FE1 Saved Jobs and Notifications (UI12, UI24, FE22, FE37)', () => {
       {
         id: 'notif-1',
         title: 'Thông báo bình thường',
-        message: 'Nội dung thông báo công việc',
-        targetUrl: '/jobs/job-1',
-        read: false,
+        content: 'Nội dung thông báo công việc',
+        targetType: 'JOB' as const,
+        targetId: 'job-1',
+        readAt: null,
         createdAt: new Date().toISOString(),
       },
       {
         id: 'notif-revoked',
         title: 'Thông báo quyền bị thu hồi',
-        message: 'Tài nguyên đã bị xóa hoặc thu hồi',
-        targetUrl: '/recruiter/company/revoked-resource',
-        read: false,
+        content: 'Tài nguyên đã bị xóa hoặc thu hồi',
+        targetType: 'COMPANY' as const,
+        targetId: 'revoked-resource',
+        readAt: null,
         createdAt: new Date().toISOString(),
       },
     ];
 
-    vi.spyOn(apiClient, 'get').mockResolvedValue(mockNotifs);
+    const getSpy = vi
+      .spyOn(apiClient, 'get')
+      .mockResolvedValueOnce({
+        data: mockNotifs,
+        meta: { page: 1, pageSize: 20, total: 2, unreadCount: 2 },
+      })
+      .mockRejectedValueOnce(new Error('revoked resource'))
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValue({
+        data: mockNotifs,
+        meta: { page: 1, pageSize: 20, total: 2, unreadCount: 2 },
+      });
     const patchSpy = vi.spyOn(apiClient, 'patch').mockResolvedValue(undefined);
 
     render(
@@ -100,17 +113,16 @@ describe('FE1 Saved Jobs and Notifications (UI12, UI24, FE22, FE37)', () => {
     fireEvent.click(screen.getByText('Thông báo quyền bị thu hồi'));
 
     await waitFor(() => {
-      expect(patchSpy).toHaveBeenCalledWith('/api/notifications/notif-revoked/read');
-      expect(
-        screen.getByText(/Tài nguyên đích liên kết với thông báo này không còn khả dụng/),
-      ).toBeInTheDocument();
+      expect(getSpy).toHaveBeenLastCalledWith('/companies/revoked-resource');
+      expect(screen.getByRole('alert')).toHaveTextContent('Tài nguyên đích không còn khả dụng');
     });
+    expect(patchSpy).not.toHaveBeenCalled();
 
     // 2. Click vào thông báo hợp lệ -> chuyển hướng thành công
     fireEvent.click(screen.getByText('Thông báo bình thường'));
 
     await waitFor(() => {
-      expect(patchSpy).toHaveBeenCalledWith('/api/notifications/notif-1/read');
+      expect(patchSpy).toHaveBeenCalledWith('/notifications/notif-1/read');
       expect(screen.getByText('Trang Chi Tiết Việc Làm')).toBeInTheDocument();
     });
   });

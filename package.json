@@ -14,6 +14,7 @@
     "dev:api": "npm run dev --workspace @rms/api",
     "dev:worker": "npm run dev --workspace @rms/worker",
     "dev:web": "npm run dev --workspace @rms/web",
+    "backend:verify": "mvn -B -f backend/pom.xml verify",
     "typecheck": "tsc -p tsconfig.backend.json --noEmit && npm run typecheck --workspace @rms/web",
     "lint": "eslint apps libs tests --max-warnings=0",
     "format": "prettier --write .",

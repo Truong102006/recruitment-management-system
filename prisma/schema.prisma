@@ -202,6 +202,17 @@ model CandidateSkill {
   @@map("candidate_skill")
 }
 
+// Optional cloud demo storage selected with CV_STORAGE_DRIVER=postgres.
+model CvObject {
+  objectKey String @map("object_key") @db.VarChar(500)
+  versionId String @map("version_id") @db.Uuid
+  content Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([objectKey, versionId])
+  @@map("cv_object")
+}
+
 model CvVersion {
   id                String    @id @db.Uuid
   candidateId       String    @map("candidate_id") @db.Uuid

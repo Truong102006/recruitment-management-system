@@ -5,6 +5,26 @@ on:
 permissions:
   contents: read
 jobs:
+  java-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: ./backend/mvnw -B -f backend/pom.xml verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: java-backend-${{ github.sha }}
+          path: |
+            backend/api/target/surefire-reports/**
+            backend/api/target/site/jacoco/**
+          if-no-files-found: warn
+          retention-days: 14
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -118,10 +138,10 @@ jobs:
           retention-days: 14
   quality-gate:
     if: always()
-    needs: [backend, benchmark]
+    needs: [backend, java-backend, benchmark]
     runs-on: ubuntu-latest
     steps:
-      - name: Require successful backend and benchmark
+      - name: Require successful backend, java-backend and benchmark
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
