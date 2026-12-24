@@ -34,6 +34,8 @@
 
 ## Tổng quan hiện tại
 
+**24/12/2026 21:48 (Asia/Saigon) — MODULE-C-SPRING-LIFECYCLE: IN_REVIEW** — Đã triển khai R69–R71 và R47–R52 trên Spring Boot. Black-Box 9 đạt, 1 một phần (BB-C09), API live 1/1, Playwright 4/4. Kiểm riêng UI22 đã đạt. Xem báo cáo C mục 8 và PR #21.
+
 **24/12/2026 21:30 (Asia/Saigon) — MODULE-C-SPRING-LABS: IN_PROGRESS** — Đã chạy C trên Spring Boot API/worker. Black-Box 4 Pass, 4 Fail, 2 chặn/một phần. JUnit API live 0/1, Playwright 0/4. Kiểm riêng Jitsi với lịch CONFIRMED mở được màn hình tham gia ở cả hai vai trò. Kết quả đã ghi vào bộ Lab chung và báo cáo C.
 
 **24/12/2026 16:32 (Asia/Saigon) — MODULE-C-LABS-SHARED: IN_REVIEW** — Đã điền kết quả Phân hệ C vào bộ Lab 1–4 chung theo yêu cầu Đặng Trần Thiện. Lab 1: 10/10; Lab 2/3: 20 unit + 1 API live, Playwright 4/4; Lab 4: cập nhật RTM và sổ lỗi C. Đưa vào PR #21 để review.
@@ -362,6 +364,21 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-24 21:48 (Asia/Saigon) — Phân hệ C / Codex — Bổ sung API và chạy lại Lab Spring Boot
+
+- Mã báo cáo: 20261224-2148-C-spring-api-labs
+- Người thực hiện / AI hỗ trợ: Codex theo yêu cầu người dùng, Phân hệ C.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC03/UC08, UI22, R47–R52 và R69–R71, BB-C01–C10, ModuleCApiTest và E2E-C01–C04.
+- Trạng thái: IN_REVIEW trên Spring Boot. Chưa nghiệm thu provider riêng.
+- Nhánh / commit / PR / tích hợp main: feat/module-c / commit chứa báo cáo này / PR #21 / đang review.
+- Đã hoàn thành: Bổ sung phản hồi, đổi/hủy lịch, điểm danh, phiếu đánh giá và complete/no-show. Ghi lịch sử, outbox, audit và cập nhật hồ sơ trong transaction. Sửa Playwright C04 để nhận response qua Vite proxy.
+- File / bằng chứng: backend/api interview, InterviewRulesTest, module-c.spec.ts, Spring Boot routes/đặc tả, Lab 1/3/4 và báo cáo Phân hệ C mục 8.
+- Kiểm tra đã chạy: Maven package, lint, typecheck đạt. Spring Boot API/worker và PostgreSQL QA, Black-Box 9 Pass / 1 một phần, JUnit API live 1/1, Java core 2/2, Playwright 4/4. Kiểm riêng UI22 và mở Jitsi bằng hai vai trò. Kiểm tổng Lab 1 trong Excel và bố cục Word.
+- Kiểm tra chưa chạy / coverage: BB-C09 đúng mốc bằng clock cố định của Java core, chưa thử đúng khoảnh khắc qua HTTP live. Chưa chạy media/thu hồi phiên trên provider Jitsi riêng. Chưa đo coverage đợt này.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Bổ sung implementation Spring Boot cho các route đã thiết kế, dùng schema và ràng buộc có sẵn.
+- Phần còn thiếu / blocker: Thử media và thu hồi phiên trên Jitsi riêng. Các phần Java ngoài lịch và UI22 thuộc các hạng mục migration tương ứng.
+- Bước tiếp theo: Review CI và các bằng chứng Lab trong PR #21.
 
 ### 2026-12-24 21:30 (Asia/Saigon) — Phân hệ C / Codex — Kiểm lại Lab bằng Spring Boot
 

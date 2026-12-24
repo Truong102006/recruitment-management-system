@@ -389,6 +389,8 @@ Mỗi mutation bao gồm kiểm tra quyền hiện tại, validation và transac
 
 ### 3.1.8 UC08 Đặt và quản lý lịch phỏng vấn
 
+**Spring Boot, Phân hệ C.** R69–R71 dùng cùng trạng thái, version và khóa lịch PostgreSQL theo đặc tả. Tạo lịch thay thế giữ nguyên lịch gốc đến khi mọi người chấp nhận. Giao dịch xác nhận đổi lịch hoặc hủy giải phóng reservation, ghi lịch sử và outbox, sau đó trả DTO hiện hành. Các route R47–R52 phục vụ điểm danh, phiếu đánh giá và hoàn tất trên UI22. Danh mục route và trạng thái kiểm chứng nằm tại [Spring Boot routes](spring-boot-routes.md).
+
 **Tiến độ migration Java:** R72 đã có endpoint join, kiểm tra participant, trạng thái phòng và thời gian, cùng token Jitsi. Test Java đã chạy cho participant hợp lệ, người ngoài và phòng bị thu hồi, kèm chữ ký token local. Chưa kiểm thử parity với NestJS, ranh giới đầy đủ, cấu hình production và đua với thu hồi. Những trạng thái lịch và lifecycle còn lại vẫn đang triển khai. Không có thay đổi chủ đích đối với contract hiện hành.
 
 **Mục tiêu và kích hoạt:** Tạo lịch được mọi người đồng ý và không trùng slot. Recruiter đề xuất/đổi/hủy hoặc participant phản hồi.

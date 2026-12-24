@@ -139,3 +139,36 @@ Các ca nghiệp vụ chạy qua API công khai. BB-C08 còn có kiểm chứng 
 - UI22 trên Spring Boot: `GET evaluation-context`, `PATCH attendance` và `GET evaluation` trả 404 với phiên hợp lệ. Luồng lưu điểm danh/phiếu đánh giá chưa chạy được. Các mục đóng lỗi trong Lab 4 trước đây áp dụng cho NestJS.
 - Jitsi: thấy màn hình tham gia ở cả hai vai trò. Chưa kiểm âm thanh/hình ảnh hai chiều và thu hồi phiên trên Jitsi riêng.
 - Bằng chứng local: `tests/junit/target/surefire-reports/TEST-com.rms.api.ModuleCApiTest.xml`, `backend/core/target/surefire-reports/`, `.spring-lab-qa/blackbox.json`, `.spring-lab-qa/room-browser.json` và báo cáo/trace Playwright trong `.spring-lab-qa/`. Bảng trên ghi kết quả đã trích từ các báo cáo.
+
+## 8. Kiểm thử lại sau khi bổ sung API Phân hệ C trên Spring Boot — 24/12/2026
+
+Lượt này dùng Java 21, Spring Boot API/worker, PostgreSQL 18.4 QA qua loopback và Vite tắt mock. R69–R71 triển khai phản hồi, đổi và hủy lịch theo contract hiện hành. R47–R52 cung cấp ngữ cảnh đánh giá, điểm danh, đọc/lưu phiếu, hoàn tất và no-show cho UI22. Phần ghi lịch dùng khóa giao dịch, version và ràng buộc PostgreSQL để chống trùng giữa các request đồng thời.
+
+### Lab 1 — Black-Box
+
+**9 Pass, 0 Fail, 1 một phần (BB-C09).** Các ca nghiệp vụ dùng HTTP thực và kiểm dữ liệu trong PostgreSQL QA. BB-C08 có kiểm chứng Chromium riêng và cả trong Playwright.
+
+| Ca | Kết quả | Quan sát |
+| --- | --- | --- |
+| BB-C01 | Pass | 201 PROPOSED, chưa giữ reservation. Spring worker ghi 2/2 thông báo. |
+| BB-C02 | Pass | 14/15/120/121 phút và giờ quá khứ lần lượt trả 400/201/201/400/400. |
+| BB-C03 | Pass | DECLINED trả 200, chưa giữ slot, recruiter nhận 1 thông báo. |
+| BB-C04 | Pass | Hai lần chấp nhận xác nhận lịch, tạo 2 reservation, hồ sơ lên INTERVIEW_SCHEDULED. |
+| BB-C05 | Pass | Slot trùng trả 409 TIME_CONFLICT, phản hồi cuối rollback; slot liền kề xác nhận được. |
+| BB-C06 | Pass | Lịch cũ giữ slot đến khi lịch thay thế CONFIRMED. Sau đó lịch cũ CANCELLED/RESCHEDULED, nhả reservation trong cùng giao dịch. |
+| BB-C07 | Pass | Hủy lịch xác nhận cuối trả 200, nhả reservation và đưa hồ sơ về SHORTLISTED. Join lịch đã hủy trả 409. |
+| BB-C08 | Pass | Candidate và interviewer nhận join 200, TTL 300 giây, mở màn hình tham gia Jitsi. |
+| BB-C09 | Một phần | HTTP quá sớm và sau mốc đóng khoảng hai giây đều trả 409 TIME_CONFLICT. Test Java core với clock cố định xác nhận đúng mốc end+30p. Chưa bắn HTTP đúng khoảnh khắc ranh giới bằng đồng hồ live. |
+| BB-C10 | Pass | Outsider 403, đăng nhập tài khoản LOCKED 401, công ty SUSPENDED 403. |
+
+### Lab 3 — API live và Playwright
+
+- `mvn -B -f tests/junit/pom.xml test -Drms.api.enabled=true -Drms.api.baseUrl=http://127.0.0.1:3000/api -Dtest=ModuleCApiTest` → **1/1 đạt**. Ca kiểm cả 409 khi cạnh tranh xác nhận, join, outsider, rollback và cleanup. Lượt đầu một lịch QA giữ chỗ sau timeout trình duyệt làm API live gặp 409 sớm. Đã hủy lịch QA qua API rồi chạy lại bằng hồ sơ mới.
+- `mvn -B -f backend/pom.xml -pl core -Dtest=InterviewRulesTest test` → **2/2 đạt**, gồm kiểm tra ranh giới join ở clock cố định.
+- `npx playwright test tests/e2e/module-c.spec.ts --project=desktop --workers=1 --retries=0` → **4/4 đạt**. C01 phản hồi/decline, C02 rollback chống trùng, C03 đổi và hủy lịch, C04 mở iframe Jitsi. Đã sửa bộ chờ response C04 để so đường dẫn request và nhận đúng response khi dùng Vite proxy.
+
+### Lab 4 — Kiểm lại UI22 và giới hạn
+
+- API live UI22: context 200, điểm danh 200, phiên bản cũ 409, người ngoài phiếu 403, lưu/đọc lại phiếu 200, gỡ điểm danh sau khi có phiếu 409, hoàn tất 200 và trạng thái hồ sơ INTERVIEWED, no-show 200.
+- Provider Jitsi công khai chỉ dùng để kiểm màn hình tham gia. Chưa kiểm âm thanh/hình ảnh hai chiều hoặc ngắt một phiên đang kết nối trên Jitsi riêng. Kiểm HTTP chỉ xác nhận quyền join bị chặn sau khi hủy.
+- Bằng chứng local: Surefire tại `tests/junit/target/surefire-reports/` và `backend/core/target/surefire-reports/`, kết quả HTTP/Chromium và Playwright JSON tại `.spring-lab-qa/`. Báo cáo 24/12 trước khi triển khai ở mục 7 được giữ làm mốc đối chiếu.
