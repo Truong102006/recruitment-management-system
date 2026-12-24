@@ -34,6 +34,8 @@
 
 ## Tổng quan hiện tại
 
+**24/12/2026 16:32 (Asia/Saigon) — MODULE-C-LABS-SHARED: IN_REVIEW** — Đã điền kết quả Phân hệ C vào bộ Lab 1–4 chung theo yêu cầu Đặng Trần Thiện. Lab 1: 10/10; Lab 2/3: 20 unit + 1 API live, Playwright 4/4; Lab 4: cập nhật RTM và sổ lỗi C. Đưa vào PR #21 để review.
+
 **22/12/2026 17:46 (Asia/Saigon) — MODULE-C-HANDOFF: IN_REVIEW** — Qoder (AI hỗ trợ) hoàn tất bàn giao Phân hệ C cho Đặng Trần Thiện: nhánh `feat/module-c` commit `3dc380a` đã push lên `origin` (`dff86dc..3dc380a`), PR #21 vào `main` đã tạo tại https://github.com/Truong102006/recruitment-management-system/pull/21; chờ review/merge.
 
 **22/12/2026 17:38 (Asia/Saigon) — MODULE-C-COVERAGE-TESTS: IN_REVIEW** — Qoder (AI hỗ trợ, theo yêu cầu người dùng local) bổ sung test nâng coverage Phân hệ C: backend thêm ca `now` mặc định (`schedule.rules.spec.ts`, `join-access.rules.spec.ts`) và ca production đủ cấu hình Jitsi (`interview.service.spec.ts`) → Jest interview **4 suite / 80 test pass**, coverage **100% dòng / 100% nhánh** (phạm vi `jest.config.cjs`); frontend thêm `interviews.api.test.ts` và `interview.routes.test.tsx` → Vitest interviews **6 file / 24 test pass**, coverage **81,17% dòng / 75,77% nhánh**; bộ interviews+evaluations+flows **9 file / 35 test pass**, `npm run lint` và `npm run typecheck` đạt. Đã cập nhật `result_template.md` mục 6. Nhánh local `main` (HEAD `efc051d`), chưa commit/push.
@@ -358,6 +360,21 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-24 16:32 (Asia/Saigon) — Phân hệ C / Codex — Điền kết quả vào bộ Lab chung
+
+- Mã báo cáo: 20261224-1632-C-shared-labs
+- Người thực hiện / AI hỗ trợ: Codex theo yêu cầu của Đặng Trần Thiện (Phân hệ C).
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC03/UC08, UI13–UI15/UI21–UI22, BB-C01–C10, Function5/6, ModuleCApiTest, E2E-C01–C04 và các lỗi C trong Lab 4.
+- Trạng thái: IN_REVIEW.
+- Nhánh / commit / PR / tích hợp main: feat/module-c / commit chứa báo cáo này / PR #21 / đang review.
+- Đã hoàn thành: Điền Lab 1 (10/10 ngày 16/12), Lab 2 (20/20 Function5/6 ngày 22/12), Lab 3 (1/1 API live và 4/4 Playwright ngày 22/12) và Lab 4 (tổng hợp, RTM, trạng thái UT/ST-DEF-02, CR-DEF-04/05 và CR-C-NEW-01–05). Ghi phạm vi và giới hạn coverage.
+- File / bằng chứng: Docs/Docs&Guides&Tasks_latest/03_Labs (5 XLSX, 2 DOCX) và results/Module_C_DangTranThien/result_template.md (nguồn kết quả thực chạy).
+- Kiểm tra đã chạy: Excel tính lại bảng tổng hợp, Lab 1 = 10 Pass, Lab 2 = 10 Pass mỗi Function, Lab 4 = 7 lỗi code review C đã đóng. Đối chiếu nội dung gói OOXML và kiểm bố cục Word.
+- Kiểm tra chưa chạy / coverage: Chuyển kết quả có bằng chứng từ ngày 16 và 22/12, chưa chạy lại suite ứng dụng. Coverage Lab 4 theo phạm vi báo cáo C ngày 22/12.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh.
+- Phần còn thiếu / blocker: Media Jitsi hai chiều và thu hồi phiên đang kết nối vẫn chưa nghiệm thu.
+- Bước tiếp theo: Review bảng Lab chung trong PR #21.
 
 ### 2026-12-22 17:46 (Asia/Saigon) — Qoder (AI hỗ trợ) — Push nhánh và tạo PR Phân hệ C cho Đặng Trần Thiện
 
