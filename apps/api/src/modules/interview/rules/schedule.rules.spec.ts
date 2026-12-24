@@ -149,4 +149,17 @@ describe('ScheduleRules', () => {
       }),
     ).toThrow(BadRequestException);
   });
+
+  it('defaults now to the current time when now is omitted', () => {
+    const futureStart = new Date(Date.now() + 60 * 60 * 1000);
+    const futureEnd = new Date(futureStart.getTime() + 30 * 60 * 1000);
+    expect(() =>
+      ScheduleRules.validateSchedule({
+        startAt: futureStart,
+        endAt: futureEnd,
+        candidateId,
+        interviewerIds: [interviewer1],
+      }),
+    ).not.toThrow();
+  });
 });

@@ -4,7 +4,6 @@ import { parseEnv } from 'node:util';
 import { PrismaClient } from '@prisma/client';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
-const api = 'http://127.0.0.1:3000/api';
 const minute = 60_000;
 let db: PrismaClient;
 let password: string;
@@ -360,7 +359,7 @@ test('E2E-C04 — obtain a real join grant and open the Jitsi iframe', async ({
       await page.goto(`/interviews/${item.id}`);
       const grant = page.waitForResponse(
         (response) =>
-          response.url() === `${api}/interviews/${item.id}/join` &&
+          new URL(response.url()).pathname === `/api/interviews/${item.id}/join` &&
           response.request().method() === 'POST',
       );
       await page.getByTestId('join-room-btn').click();

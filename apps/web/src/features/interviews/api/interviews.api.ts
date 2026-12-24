@@ -51,15 +51,6 @@ interface ScheduleInterviewPayload {
   interviewerIds: string[];
 }
 
-export interface SubmitEvaluationPayload {
-  interviewerId: string;
-  technicalScore: number;
-  problemSolvingScore: number;
-  cultureFitScore: number;
-  recommendation: 'HIRE' | 'HOLD' | 'REJECT';
-  note: string;
-}
-
 export interface InterviewRoomGrant {
   token: string;
   roomName: string;
@@ -131,7 +122,7 @@ export const interviewsApi = {
       applications: applications.filter(
         ({ status }) => status === 'SHORTLISTED' || status === 'INTERVIEW_SCHEDULED',
       ),
-      members: members.filter((member) => member.active),
+      members: members.filter((member) => member.active && member.role === 'INTERVIEWER'),
     };
   },
 
@@ -189,26 +180,6 @@ export const interviewsApi = {
       await apiClient.post<InterviewApiDetail>(`/interviews/${id}/cancel`, {
         interviewVersion,
         reason,
-      }),
-    );
-  },
-
-  submitEvaluation(
-    interviewId: string,
-    payload: SubmitEvaluationPayload,
-  ): Promise<{ success: true }> {
-    return apiClient.post(`/interviews/${interviewId}/evaluation`, payload);
-  },
-
-  async recordAttendance(
-    interviewId: string,
-    participantId: string,
-    status: 'ATTENDED' | 'ABSENT' | 'NO_SHOW',
-  ): Promise<InterviewItem> {
-    return toInterviewItem(
-      await apiClient.post<InterviewApiDetail>(`/interviews/${interviewId}/attendance`, {
-        participantId,
-        status,
       }),
     );
   },

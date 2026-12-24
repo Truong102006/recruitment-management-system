@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { InterviewEvaluationPage } from './interview-evaluation-page';
 import { interviewsApi } from '../api/interviews.api';
+import { apiClient, ApiException } from '../../../lib/http/api-client';
 import type { DevInterviewItem } from '../../../lib/mocks/dev-mock-store';
-import { ApiException } from '../../../lib/http/api-client';
 
 vi.mock('../api/interviews.api');
 
@@ -34,9 +34,10 @@ describe('InterviewEvaluationPage (UI22, UC13, BR13)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(interviewsApi.getInterviewDetail).mockResolvedValue(mockInterview);
-    vi.mocked(interviewsApi.submitEvaluation).mockResolvedValue({
-      success: true,
-    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   const renderComponent = (id = 'iv-001') =>
@@ -49,7 +50,12 @@ describe('InterviewEvaluationPage (UI22, UC13, BR13)', () => {
       </MemoryRouter>,
     );
 
-  it('renders interview details and evaluation form controls', async () => {
+  it('renders interview header and mounts the UI22 scorecard from the evaluation API', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      editable: true,
+      scorecard: null,
+    });
+
     renderComponent();
 
     await waitFor(() => {
@@ -57,86 +63,79 @@ describe('InterviewEvaluationPage (UI22, UC13, BR13)', () => {
       expect(screen.getByText('Trần Thị Bình')).toBeInTheDocument();
       expect(screen.getByText('Backend Node.js Developer')).toBeInTheDocument();
       expect(screen.getByText('Võ Minh Trí (Tech Lead)')).toBeInTheDocument();
-      expect(screen.getByTestId('score-technical-input')).toBeInTheDocument();
-      expect(screen.getByTestId('score-problem-solving-input')).toBeInTheDocument();
-      expect(screen.getByTestId('score-culture-fit-input')).toBeInTheDocument();
-      expect(screen.getByTestId('recommendation-hire')).toBeInTheDocument();
-      expect(screen.getByTestId('evaluation-note-input')).toBeInTheDocument();
+      expect(screen.getByText(/Bảo mật nghiệp vụ \(BR13\)/)).toBeInTheDocument();
     });
+
+    expect(await screen.findByText('Phiếu đánh giá phỏng vấn')).toBeInTheDocument();
+    expect(getSpy).toHaveBeenCalledWith(
+      '/interviews/iv-001/evaluation',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(screen.getByLabelText(/Kỹ thuật/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Giao tiếp/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Phù hợp/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Khuyến nghị/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nhận xét nội bộ/)).toBeInTheDocument();
   });
 
-  it('validates note length according to BR13 (required, 10-5000 chars)', async () => {
+  it('submits a new scorecard with PUT and shows the saved status', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ editable: true, scorecard: null });
+    const putSpy = vi.spyOn(apiClient, 'put').mockResolvedValue({
+      technicalScore: 5,
+      communicationScore: 4,
+      fitScore: 4,
+      recommendation: 'HIRE',
+      note: 'Ứng viên nắm rất vững TypeScript và NestJS. Trả lời xuất sắc case study.',
+      version: 1,
+    });
+
     renderComponent();
 
-    await waitFor(() => {
-      expect(screen.getByText('Phiếu Đánh giá Phỏng vấn (UI22)')).toBeInTheDocument();
-    });
+    await screen.findByLabelText(/Kỹ thuật/);
 
-    const submitBtn = screen.getByTestId('submit-evaluation-btn');
-
-    // Submit with empty note
-    fireEvent.click(submitBtn);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText('Vui lòng nhập nhận xét / ghi chú đánh giá nội bộ (BR13).'),
-      ).toBeInTheDocument();
-    });
-
-    // Enter note < 10 chars
-    const noteTextarea = screen.getByTestId('evaluation-note-input');
-    fireEvent.change(noteTextarea, { target: { value: 'Tốt' } });
-    fireEvent.click(submitBtn);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText('Nhận xét đánh giá phải có độ dài tối thiểu 10 ký tự.'),
-      ).toBeInTheDocument();
-    });
-
-    expect(interviewsApi.submitEvaluation).not.toHaveBeenCalled();
-  });
-
-  it('submits evaluation successfully with valid scores and note', async () => {
-    renderComponent();
-
-    await waitFor(() => {
-      expect(screen.getByText('Phiếu Đánh giá Phỏng vấn (UI22)')).toBeInTheDocument();
-    });
-
-    // Adjust score
-    const techInput = screen.getByTestId('score-technical-input');
-    fireEvent.change(techInput, { target: { value: '5' } });
-
-    // Select recommendation
-    const recInput = screen.getByTestId('recommendation-hire');
-    fireEvent.click(recInput);
-
-    // Enter valid note
-    const noteTextarea = screen.getByTestId('evaluation-note-input');
-    fireEvent.change(noteTextarea, {
+    fireEvent.change(screen.getByLabelText(/Kỹ thuật/), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText(/Giao tiếp/), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText(/Phù hợp/), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText(/Khuyến nghị/), { target: { value: 'HIRE' } });
+    fireEvent.change(screen.getByLabelText(/Nhận xét nội bộ/), {
       target: {
         value: 'Ứng viên nắm rất vững TypeScript và NestJS. Trả lời xuất sắc case study.',
       },
     });
-
-    const submitBtn = screen.getByTestId('submit-evaluation-btn');
-    fireEvent.click(submitBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu phiếu đánh giá' }));
 
     await waitFor(() => {
-      expect(interviewsApi.submitEvaluation).toHaveBeenCalledWith('iv-001', {
-        interviewerId: 'u-tech-lead',
+      expect(putSpy).toHaveBeenCalledWith('/interviews/iv-001/evaluation', {
         technicalScore: 5,
-        problemSolvingScore: 4,
-        cultureFitScore: 4,
+        communicationScore: 4,
+        fitScore: 4,
         recommendation: 'HIRE',
         note: 'Ứng viên nắm rất vững TypeScript và NestJS. Trả lời xuất sắc case study.',
       });
-      expect(screen.getByText('Gửi phiếu đánh giá phỏng vấn thành công!')).toBeInTheDocument();
     });
+    expect(await screen.findByText('Đã lưu phiếu đánh giá.')).toBeInTheDocument();
   });
 
-  it('handles error state when API fails', async () => {
+  it('shows a read-only message when the scorecard is locked', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      editable: false,
+      scorecard: {
+        technicalScore: 3,
+        communicationScore: 3,
+        fitScore: 3,
+        recommendation: 'HOLD',
+        note: 'Đã chốt đánh giá trước đó.',
+        version: 2,
+      },
+    });
+
+    renderComponent();
+
+    expect(await screen.findByText('Phiếu hiện không thể chỉnh sửa.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lưu phiếu đánh giá' })).toBeDisabled();
+  });
+
+  it('shows the API error when the interview cannot be loaded', async () => {
     vi.mocked(interviewsApi.getInterviewDetail).mockRejectedValueOnce(
       new ApiException(404, { message: 'Buổi phỏng vấn không tồn tại' }),
     );

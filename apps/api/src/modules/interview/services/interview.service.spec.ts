@@ -703,5 +703,23 @@ describe('InterviewService', () => {
         environment.restore();
       }
     });
+
+    it('issues a grant in production when Jitsi configuration is complete', async () => {
+      const environment = jest.replaceProperty(process, 'env', {
+        NODE_ENV: 'production',
+        JITSI_DOMAIN: 'meet.example.test',
+        JITSI_APP_ID: 'rms',
+        JITSI_APP_SECRET: 'test-secret',
+      });
+      try {
+        const { service, video } = harness(confirmed);
+        await expect(service.join(candidate, confirmed.id)).resolves.toMatchObject({
+          token: 'test-token',
+        });
+        expect(video.issueJoinGrant).toHaveBeenCalled();
+      } finally {
+        environment.restore();
+      }
+    });
   });
 });

@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { InterviewDetailPage } from './interview-detail-page';
 import { interviewsApi } from '../api/interviews.api';
+import { apiClient } from '../../../lib/http/api-client';
 import type { DevInterviewItem } from '../../../lib/mocks/dev-mock-store';
 
 vi.mock('../api/interviews.api');
@@ -75,6 +76,10 @@ const mockInterviewOutsideWindow: DevInterviewItem = {
 describe('InterviewDetailPage (UI14, FE23, FE24)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('renders interview details and participant list correctly', async () => {
@@ -163,20 +168,64 @@ describe('InterviewDetailPage (UI14, FE23, FE24)', () => {
     expect(screen.getByText(/Phòng họp mở trước giờ bắt đầu 10 phút/i)).toBeInTheDocument();
   });
 
-  it('updates participant attendance status successfully', async () => {
+  it('mounts UI22 attendance for managers and saves attendance via PATCH', async () => {
+    const managedInterview = {
+      ...mockInterviewWithPendingParticipant,
+      canManage: true,
+    } as DevInterviewItem;
+    vi.mocked(interviewsApi.getInterviewDetail).mockResolvedValue(managedInterview);
+    const contextResponse = {
+      id: 'iv-001',
+      version: 2,
+      status: 'CONFIRMED',
+      endAt: '2026-12-16T08:00:00Z',
+      serverTime: '2026-12-16T09:00:00Z',
+      participants: [
+        {
+          userId: 'u-1',
+          participantRole: 'INTERVIEWER',
+          attendance: 'UNKNOWN',
+          attendanceReason: null,
+          version: 1,
+          hasScorecard: false,
+        },
+      ],
+    };
+    const getSpy = vi.spyOn(apiClient, 'get').mockResolvedValue(contextResponse);
+    const patchSpy = vi.spyOn(apiClient, 'patch').mockResolvedValue({});
+
+    render(
+      <MemoryRouter initialEntries={['/interviews/iv-001']}>
+        <Routes>
+          <Route path="/interviews/:id" element={<InterviewDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('interview-attendance-card');
+    expect(await screen.findByText('Võ Minh Trí (INTERVIEWER)')).toBeInTheDocument();
+    expect(getSpy).toHaveBeenCalledWith(
+      '/interviews/iv-001/evaluation-context',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+
+    fireEvent.change(screen.getByLabelText('Điểm danh'), { target: { value: 'ATTENDED' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu điểm danh' }));
+
+    await waitFor(() => {
+      expect(patchSpy).toHaveBeenCalledWith('/interviews/iv-001/attendance', {
+        participantId: 'u-1',
+        version: 1,
+        attendance: 'ATTENDED',
+        reason: '',
+      });
+    });
+  });
+
+  it('hides UI22 attendance when the viewer cannot manage the interview', async () => {
     vi.mocked(interviewsApi.getInterviewDetail).mockResolvedValue(
       mockInterviewWithPendingParticipant,
     );
-    vi.mocked(interviewsApi.recordAttendance).mockResolvedValue({
-      ...mockInterviewWithPendingParticipant,
-      participants: [
-        {
-          ...mockInterviewWithPendingParticipant.participants![0]!,
-          attendanceStatus: 'ATTENDED',
-        },
-        mockInterviewWithPendingParticipant.participants![1]!,
-      ],
-    });
 
     render(
       <MemoryRouter initialEntries={['/interviews/iv-001']}>
@@ -187,13 +236,6 @@ describe('InterviewDetailPage (UI14, FE23, FE24)', () => {
     );
 
     await screen.findByTestId('ui14-interview-detail');
-
-    // Click 'Có mặt' button for first participant
-    const attendedBtns = screen.getAllByRole('button', { name: /Có mặt/i });
-    fireEvent.click(attendedBtns[0]!);
-
-    await waitFor(() => {
-      expect(interviewsApi.recordAttendance).toHaveBeenCalledWith('iv-001', 'u-1', 'ATTENDED');
-    });
+    expect(screen.queryByTestId('interview-attendance-card')).not.toBeInTheDocument();
   });
 });

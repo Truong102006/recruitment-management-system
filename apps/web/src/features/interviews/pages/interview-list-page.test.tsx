@@ -196,13 +196,15 @@ describe('InterviewListPage (UI13 & UI21, BR10, BR11)', () => {
   });
 
   it('schedules interview successfully when fields are valid', async () => {
+    const scheduledStart = new Date(Date.now() + 2 * 86400000).toISOString();
+    const scheduledEnd = new Date(Date.parse(scheduledStart) + 60 * 60000).toISOString();
     vi.mocked(interviewsApi.scheduleInterview).mockResolvedValue({
       id: 'iv-002',
       applicationId: 'app-001',
       candidateName: 'Nguyễn Văn An',
       jobTitle: 'Senior Frontend Engineer',
-      startAt: '2026-12-01T14:00:00.000Z',
-      endAt: '2026-12-01T15:00:00.000Z',
+      startAt: scheduledStart,
+      endAt: scheduledEnd,
       durationMinutes: 60,
       status: 'CONFIRMED',
       format: 'ONLINE',

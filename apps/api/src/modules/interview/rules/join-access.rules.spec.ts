@@ -88,4 +88,14 @@ describe('JoinAccessRules', () => {
       JoinAccessRules.assertCanJoin({ ...input, now: new Date('2026-10-28T10:59:59.001Z') }),
     ).toThrow(expect.objectContaining({ code: 'TIME_CONFLICT' }));
   });
+
+  it('defaults now to the current time when now is omitted', () => {
+    const current = Date.now();
+    const result = JoinAccessRules.assertCanJoin({
+      startAt: new Date(current + 5 * 60 * 1000),
+      endAt: new Date(current + 65 * 60 * 1000),
+      status: 'CONFIRMED',
+    });
+    expect(result.ttlSeconds).toBe(300);
+  });
 });
