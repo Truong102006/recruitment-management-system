@@ -7,6 +7,8 @@
 - **Retest CI ngày 15/12/2026** Bổ sung 25 ca Jest Evaluation/Reporting, đạt 25/25. Coverage backend đạt 83,87% dòng và 72,77% nhánh, qua ngưỡng 80%/70%. Bộ kiểm kê test đạt. Jest toàn repo đạt 438/439. Ca còn lỗi nằm ở fixture công bố tin Phân hệ A với hạn nộp cố định 20/11/2026. Chi tiết tại `reports/backend/module-d-ci-retest.log` và `reports/backend/coverage/coverage-summary.json`.
 - **Cập nhật hoàn thiện 16/12/2026** Sửa fixture deadline Phân hệ A (`apps/api/src/modules/job/tests/services.spec.ts`) theo PR #17 để mở khóa CI nhánh `feat/module-d`. Bổ sung tạo `email_delivery` trong worker cho `application.result_published` (`APPLICATION_RESULT_HIRED`/`APPLICATION_RESULT_REJECTED`, kiểm unit 3 ca qua `event-consumer.registry.spec.ts`; chưa chạy lại Mailpit live), test biên 1000/1001/3000 code point cho `PrismaNotificationRepository` (`prisma-notification.repository.spec.ts`), Vitest component test cho UI22/UI23 (`evaluations.test.tsx`, `result-publication.test.tsx`) và trang/API thống kê toàn hệ thống cho Admin (`AdminStatisticsPage` + `admin-statistics-page.test.tsx`, chưa gắn vào `admin.routes.tsx` để tránh xung đột trước khi merge). Kết quả thực chạy: `npm run typecheck`, `npm run lint` (0 warning), `npm run build` PASS; Jest toàn repo **57/57 suites, 445/445 tests PASS**, coverage **84,69% dòng / 73,30% nhánh**; Vitest nhóm D (`results`, `evaluations`, `statistics`, `notifications`) **5/5 files, 16/16 tests PASS**. Các ca `BB-D01..BB-D07` và `E2E-D01`, `E2E-D02 (Recruiter)` vẫn giữ `Blocked` / `Chờ tích hợp` do chờ PR #17 (Phân hệ B) và Phân hệ C merge `main`.
 
+- **Cập nhật benchmark 24/12/2026** Bổ sung `scripts/performance/benchmark.mjs`, script `npm run test:performance` và job `benchmark` trong `.github/workflows/ci.yml` (PostgreSQL service → migrate → seed → chạy API thật → đo p50/p95/p99, throughput, error rate cho public job search, skills catalog và recruiter statistics; ngưỡng mặc định p95 ≤ 1500 ms, error rate ≤ 1%, CI dùng p95 ≤ 2000 ms). Đã chạy benchmark local với PostgreSQL Docker 17.6 cổng 5433 và API `:3000`: `public_job_search` p95 50,58 ms (277,34 req/s), `skills_catalog` p95 6,61 ms (963,56 req/s), `recruiter_statistics` p95 19,90 ms (302,06 req/s), 0 lỗi/60 request mỗi scenario; report `reports/performance/benchmark.json`. Đã chạy thêm `npm run verify:migrations` và 2 suite integration/API (21 test) trên PostgreSQL local — PASS.
+
 ## 1. Lab 1 — Black-Box Manual trên Webapp chính
 
 | TC ID | Result | Ngày test | Diễn biến và bằng chứng |
@@ -74,3 +76,47 @@ Lệnh `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` đư�
 - UC09 dùng `POST /api/applications/:id/result/preview` và `POST /api/applications/:id/result` với `result, publicMessage, internalReason?, version`. Lệnh công bố yêu cầu `Idempotency-Key`. REJECTED chặn khi còn CONFIRMED và chỉ hủy PROPOSED trong cùng transaction theo UC09. Mọi phiếu nội bộ do `GET /api/applications/:id/evaluations` giới hạn Recruiter đúng công ty.
 - UC16 dùng `GET /api/statistics?from=…&to=…&companyId=…&jobId=…`. Recruiter phải chọn company trong membership còn hiệu lực. Admin có thể bỏ company để lấy tổng hợp. Response gồm `from, to, companyId, jobId, asOf, publishedJobs, denominator, stages`, mỗi stage có `status, count, rate`.
 - Chờ B/C gắn component D vào các route chính. Chờ duyệt route Admin, cập nhật đặc tả dùng chung và nối email kết quả vào Worker. Các lệnh mới sử dụng schema đã migrate. Đối soát SQL lưu tại `reports/module-d-runtime/db-verification.txt`.
+
+## 6. Đối chiếu chức năng — hàm test — file — lệnh chạy (yêu cầu nhóm trưởng)
+
+### 6.1 Môi trường cần thiết để tự chạy test
+
+- Tạo `.env` ở thư mục gốc từ `.env.example` (không commit); `DATABASE_URL` và `TEST_DATABASE_URL` phải trỏ PostgreSQL localhost. `scripts/database/test-environment.cjs` từ chối database không phải localhost.
+- Cần PostgreSQL đã chạy và migrate (`npm run db:migrate:deploy`), seed dữ liệu demo (`SEED_DEMO_PASSWORD=... npm run db:seed`) khi chạy JUnit live API/Playwright/benchmark.
+- Frontend dùng `apps/web/.env.local` với `VITE_API_BASE_URL=http://127.0.0.1:3000` và `VITE_ENABLE_DEMO_MOCKS=false`.
+- JUnit unit offline không cần `.env`; JUnit live API và Playwright cần API `:3000`, web `:5173` và các biến fixture `RMS_D_*`.
+
+### 6.2 Lab 1 — Black-box
+
+| Chức năng | Test case / kiểm chứng | Hàm / file test | Lệnh chạy |
+| --- | --- | --- | --- |
+| UC13 điểm danh, đánh giá, COMPLETED/NO_SHOW | BB-D01–BB-D05 | `tests/junit/src/test/java/com/rms/api/ModuleDApiTest.java` (`noShowChecksAttendanceAndTime`, `completesAndPublishesHired`); UI22 dùng `InterviewAttendance`, `EvaluationScorecard` | `mvn -f tests/junit/pom.xml test -Drms.api.enabled=true -Drms.api.baseUrl=http://127.0.0.1:3000/api` |
+| UC09 công bố kết quả HIRED/REJECTED | BB-D06–BB-D08 | `ModuleDApiTest.java` (`rejectsWithInternalReason`); `apps/web/src/features/results/result-publication.test.tsx` | Lệnh JUnit live như trên; `npm exec --workspace @rms/web -- vitest run src/features/results/result-publication.test.tsx` |
+| UC15 thông báo của chính mình | BB-D09–BB-D10 | `ModuleDApiTest.java` (`readsOnlyOwnedNotification`); `apps/web/src/features/notifications/notifications-contract.test.tsx` | JUnit live; `npm exec --workspace @rms/web -- vitest run src/features/notifications/notifications-contract.test.tsx` |
+| UC16 thống kê cohort | BB-D11–BB-D12 | `apps/web/src/features/statistics/pages/recruiter-statistics-page.test.tsx`, `admin-statistics-page.test.tsx` | `npm exec --workspace @rms/web -- vitest run src/features/statistics` |
+
+### 6.3 Lab 2 và Lab 3A — JUnit 5 / Jest
+
+| Chức năng | Hàm test / file | Lệnh chạy |
+| --- | --- | --- |
+| Function7 — quy tắc phiếu đánh giá và hoàn tất | `EvaluationRules.validateScorecard`, `EvaluationRules.finish`; test `tests/junit/src/test/java/com/rms/rules/EvaluationRulesTest.java`; backend `apps/api/src/modules/evaluation/rules/evaluation.rules.ts` | `mvn -f tests/junit/pom.xml test -Dtest=EvaluationRulesTest` |
+| Function8 — quy tắc cohort thống kê | `CohortStatisticsRules.compute`; test `tests/junit/src/test/java/com/rms/rules/CohortStatisticsRulesTest.java`; backend `apps/api/src/modules/reporting/services/reporting.service.ts` | `mvn -f tests/junit/pom.xml test -Dtest=CohortStatisticsRulesTest` |
+| API live Module D | `tests/junit/src/test/java/com/rms/api/ModuleDApiTest.java` | `mvn -f tests/junit/pom.xml test -Drms.api.enabled=true -Drms.api.baseUrl=http://127.0.0.1:3000/api` |
+| Jest Evaluation/Reporting/Notification/Worker | `EvaluationPolicy` (`evaluation.policy.spec.ts`), `Evaluation completion rules` (`evaluation.rules.spec.ts`), `EvaluationService` (`evaluation.service.spec.ts`), `ReportingService` (`reporting.service.spec.ts`), `PrismaNotificationRepository` (`prisma-notification.repository.spec.ts`), `EventConsumerRegistry` (`event-consumer.registry.spec.ts`) | `npx jest --config jest.config.cjs <đường-dẫn-file.spec.ts>` |
+
+### 6.4 Lab 3B — Playwright / Vitest
+
+| Chức năng | Hàm / file test | Lệnh chạy |
+| --- | --- | --- |
+| UI22 — điểm danh, phiếu đánh giá | `apps/web/src/features/evaluations/evaluations.test.tsx` (`UI22 InterviewAttendance and EvaluationScorecard`) | `npm exec --workspace @rms/web -- vitest run src/features/evaluations/evaluations.test.tsx` |
+| UI23 — công bố kết quả | `apps/web/src/features/results/result-publication.test.tsx` (`UI23 ResultPublication`) | `npm exec --workspace @rms/web -- vitest run src/features/results/result-publication.test.tsx` |
+| UI24 — thông báo | `apps/web/src/features/notifications/notifications-contract.test.tsx` | `npm exec --workspace @rms/web -- vitest run src/features/notifications/notifications-contract.test.tsx` |
+| UI25 — thống kê Recruiter/Admin | `apps/web/src/features/statistics/pages/recruiter-statistics-page.test.tsx`, `admin-statistics-page.test.tsx` | `npm exec --workspace @rms/web -- vitest run src/features/statistics` |
+| E2E-D02 phần ứng viên, E2E-D03, E2E-D04 | `tests/e2e/module-d.spec.ts` | `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` (cần API/web/DB/seed; E2E-D01 và E2E-D02 phần Recruiter vẫn chờ tích hợp UI22/UI23) |
+
+### 6.5 Lab 4 / Benchmark CI
+
+| Hạng mục | File / lệnh | Kết quả |
+| --- | --- | --- |
+| Defect log và static/code review | Mục 4–5 của file này | Ghi theo bảng ở trên |
+| Benchmark API (latency, throughput, error rate) | `scripts/performance/benchmark.mjs`; `npm run test:performance`; job `benchmark` trong `.github/workflows/ci.yml` | Đã chạy local 24/12/2026: 3 scenario PASS, p95 6,61–50,58 ms, 0 lỗi/60 request; report `reports/performance/benchmark.json`; job CI chờ chạy sau khi push |
