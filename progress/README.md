@@ -34,7 +34,7 @@
 
 ## Tổng quan hiện tại
 
-**A-PR-PUBLISH IN_PROGRESS** — Tô Quang Trường / Codex, nhánh feat/module-a-spring-boot-labs-final. Đang kiểm tra và xuất bản toàn bộ thay đổi A theo yêu cầu, tạo PR rồi merge khi CI đạt.
+**A-PR-PUBLISH IN_REVIEW** — Tô Quang Trường / Codex, nhánh feat/module-a-spring-boot-labs-final. Đang kiểm tra và xuất bản toàn bộ thay đổi A theo yêu cầu, tạo PR rồi merge khi CI đạt.
 
 **PR21-MERGE-MAIN DONE** — PR #21 đã merge lên main GitHub tại 5eda14c, CI trước merge đạt.
 
@@ -384,6 +384,14 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-24 22:37 (Asia/Saigon) — Tô Quang Trường / Codex — A-PR-PUBLISH IN_REVIEW
+
+- UC01/04/05/10/11, UI25, BB-A01..14, DEF-A-12, ST-A-J03. Nhánh feat/module-a-final-pr, PR https://github.com/Truong102006/recruitment-management-system/pull/23 vào main.
+- Đã commit toàn bộ thay đổi A và cả bộ outputs cũ/mới để giữ lịch sử. Đã merge origin/main sau PR #21, giữ báo cáo A/C. Tệp Lab chung đang mở được giữ tại workspace gốc, dùng worktree reports/module-a-publish để tích hợp.
+- Kiểm tra diff nguồn không có lỗi khoảng trắng, không thêm tệp .env; quét mã và tài liệu xuất bản không thấy khóa riêng, token GitHub/AWS hoặc bí mật cấu hình mới. Bản ghi mật khẩu DB demo đã có từ lịch sử không thuộc thay đổi này. GitHub CI đang chạy. Kết quả local xem A-JAVA-QA DONE và outputs/Module_A_24521900_SpringBoot_Final/Evidence. Chưa đo lại coverage sau khi gộp main.
+- Blocker không có. Bước tiếp theo chờ CI đạt rồi merge PR theo yêu cầu người dùng.
+
 
 ### 2026-12-24 22:09 (Asia/Saigon) — Tô Quang Trường / Codex — PR21-MERGE-MAIN DONE
 
@@ -2358,6 +2366,14 @@ Kiểm bàn giao bổ sung14:27:42 link local mới hợp lệ, diff check đạ
 - Bước kế tiếp của BE1: nhận và bind runtime ports BE2/BE3; chạy actual cross-owner/provider/HTTPS acceptance, CI GitHub/negative controls/load/restore/runtime DB permissions và xử lý dependency audit theo owner. Source và gate local đã có bằng chứng; chưa gộp main.
 
 ## Nhật ký báo cáo
+
+### 2026-12-24 22:37 (Asia/Saigon) — Tô Quang Trường / Codex — A-PR-PUBLISH IN_REVIEW
+
+- UC01/04/05/10/11, UI25, BB-A01..14, DEF-A-12, ST-A-J03. Nhánh feat/module-a-final-pr, PR https://github.com/Truong102006/recruitment-management-system/pull/23 vào main.
+- Đã commit toàn bộ thay đổi A và cả bộ outputs cũ/mới để giữ lịch sử. Đã merge origin/main sau PR #21, giữ báo cáo A/C. Tệp Lab chung đang mở được giữ tại workspace gốc, dùng worktree reports/module-a-publish để tích hợp.
+- Kiểm tra diff nguồn không có lỗi khoảng trắng, không thêm tệp .env; quét mã và tài liệu xuất bản không thấy khóa riêng, token GitHub/AWS hoặc bí mật cấu hình mới. Bản ghi mật khẩu DB demo đã có từ lịch sử không thuộc thay đổi này. GitHub CI đang chạy. Kết quả local xem A-JAVA-QA DONE và outputs/Module_A_24521900_SpringBoot_Final/Evidence. Chưa đo lại coverage sau khi gộp main.
+- Blocker không có. Bước tiếp theo chờ CI đạt rồi merge PR theo yêu cầu người dùng.
+
 
 ### 2026-12-24 22:09 (Asia/Saigon) — Tô Quang Trường / Codex — PR21-MERGE-MAIN DONE
 
