@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 
 const dbUrl = new URL(process.env.DATABASE_URL ?? '');
@@ -32,12 +32,24 @@ test.afterAll(async () => {
     const ids = (await db.userAccount.findMany({ where: { email: { startsWith: prefix } } })).map(
       (u) => u.id,
     );
-    await db.outboxEvent.deleteMany({ where: { aggregateId: { in: ids } } });
-    await db.authSession.deleteMany({ where: { userId: { in: ids } } });
-    await db.authToken.deleteMany({ where: { userId: { in: ids } } });
-    await db.candidateProfile.deleteMany({ where: { userId: { in: ids } } });
-    await db.userRole.deleteMany({ where: { userId: { in: ids } } });
-    await db.userAccount.deleteMany({ where: { id: { in: ids } } });
+    if (!ids.length) return;
+    await db.$transaction(async (tx) => {
+      // Lock this run's events before removing dependents while the mail worker is active.
+      const events = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM outbox_event
+        WHERE aggregate_id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
+        FOR UPDATE
+      `;
+      const eventIds = events.map((event) => event.id);
+      await tx.emailDelivery.deleteMany({ where: { eventId: { in: eventIds } } });
+      await tx.notification.deleteMany({ where: { eventId: { in: eventIds } } });
+      await tx.outboxEvent.deleteMany({ where: { id: { in: eventIds } } });
+      await tx.authSession.deleteMany({ where: { userId: { in: ids } } });
+      await tx.authToken.deleteMany({ where: { userId: { in: ids } } });
+      await tx.candidateProfile.deleteMany({ where: { userId: { in: ids } } });
+      await tx.userRole.deleteMany({ where: { userId: { in: ids } } });
+      await tx.userAccount.deleteMany({ where: { id: { in: ids } } });
+    });
   } finally {
     await db.$disconnect();
   }

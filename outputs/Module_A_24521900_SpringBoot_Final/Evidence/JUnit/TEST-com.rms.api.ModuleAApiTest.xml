@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.rms.api.ModuleAApiTest" time="2.431" tests="5" errors="0" skipped="0" failures="0">
+  <testcase name="wrongPassword" classname="com.rms.api.ModuleAApiTest" time="1.155" />
+  <testcase name="registrationPasswordBoundaries" classname="com.rms.api.ModuleAApiTest" time="0.393" />
+  <testcase name="guestCannotReadMemberships" classname="com.rms.api.ModuleAApiTest" time="0.021" />
+  <testcase name="loginAndReadSession" classname="com.rms.api.ModuleAApiTest" time="0.199" />
+  <testcase name="publicSearch" classname="com.rms.api.ModuleAApiTest" time="0.059" />
+</testsuite>

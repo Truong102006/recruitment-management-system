@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites id="" name="" tests="18" failures="0" skipped="0" errors="0" time="106.179103">
+<testsuite name="module-a.spec.ts" timestamp="2026-12-24T13:57:58.099Z" hostname="desktop" tests="18" failures="0" skipped="0" time="103.263" errors="0">
+<testcase name="E2E-A01: register, login and guard" classname="module-a.spec.ts" time="11.627">
+</testcase>
+<testcase name="BB-A03: wrong password and locked account are rejected without a session" classname="module-a.spec.ts" time="3.606">
+</testcase>
+<testcase name="UC04: reset a password and revoke an existing session" classname="module-a.spec.ts" time="13.808">
+</testcase>
+<testcase name="E2E-A02: create, publish and close a job" classname="module-a.spec.ts" time="9.379">
+</testcase>
+<testcase name="E2E-A05: public salary filters, page size and visibility boundaries" classname="module-a.spec.ts" time="2.945">
+</testcase>
+<testcase name="UC11: recruiter creates a pending company with normalized tax code" classname="module-a.spec.ts" time="2.968">
+</testcase>
+<testcase name="CR-DEF-07: a failed company API request is not replaced by mock data" classname="module-a.spec.ts" time="2.896">
+</testcase>
+<testcase name="CR-DEF-07: failed job, login and admin requests show errors without mock data" classname="module-a.spec.ts" time="5.326">
+</testcase>
+<testcase name="UC11: member updates use the current company version and protect the last owner" classname="module-a.spec.ts" time="4.072">
+</testcase>
+<testcase name="BB-A06: transfer ownership and restore the original owner" classname="module-a.spec.ts" time="8.522">
+</testcase>
+<testcase name="E2E-A03: admin approves and suspends company and locks user" classname="module-a.spec.ts" time="14.237">
+</testcase>
+<testcase name="UI25: admin navigation loads real statistics" classname="module-a.spec.ts" time="2.706">
+</testcase>
+<testcase name="E2E-A04: language, blog and tools" classname="module-a.spec.ts" time="6.676">
+</testcase>
+<testcase name="Blog categories, article reader and MBTI at 1280px" classname="module-a.spec.ts" time="3.723">
+</testcase>
+<testcase name="Blog categories, article reader and MBTI at 390px" classname="module-a.spec.ts" time="4.022">
+</testcase>
+<testcase name="admin company search reads all pages with 500 QA companies" classname="module-a.spec.ts" time="3.599">
+</testcase>
+<testcase name="UC05: validate public query boundaries and skill combinations" classname="module-a.spec.ts" time="0.45">
+</testcase>
+<testcase name="UC01/11: validate draft, salary and company inputs on the Java API" classname="module-a.spec.ts" time="2.701">
+</testcase>
+</testsuite>
+</testsuites>

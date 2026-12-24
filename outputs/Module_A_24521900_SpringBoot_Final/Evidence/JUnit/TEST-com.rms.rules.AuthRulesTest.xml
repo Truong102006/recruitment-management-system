@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.rms.rules.AuthRulesTest" time="0.068" tests="10" errors="0" skipped="0" failures="0">
+  <testcase name="utc01" classname="com.rms.rules.AuthRulesTest" time="0.019" />
+  <testcase name="utc02" classname="com.rms.rules.AuthRulesTest" time="0.006" />
+  <testcase name="utc03" classname="com.rms.rules.AuthRulesTest" time="0.003" />
+  <testcase name="utc04" classname="com.rms.rules.AuthRulesTest" time="0.003" />
+  <testcase name="utc05" classname="com.rms.rules.AuthRulesTest" time="0.003" />
+  <testcase name="utc06" classname="com.rms.rules.AuthRulesTest" time="0.003" />
+  <testcase name="utc07" classname="com.rms.rules.AuthRulesTest" time="0.003" />
+  <testcase name="utc08" classname="com.rms.rules.AuthRulesTest" time="0.003" />
+  <testcase name="utc09" classname="com.rms.rules.AuthRulesTest" time="0.005" />
+  <testcase name="utc10" classname="com.rms.rules.AuthRulesTest" time="0.003" />
+</testsuite>

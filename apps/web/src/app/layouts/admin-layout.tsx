@@ -81,6 +81,9 @@ export const AdminLayout: React.FC = () => {
             </svg>
             <span className="t">{t('adminNav.jobs')}</span>
           </NavLink>
+          <NavLink to="/admin/statistics" className={({ isActive }) => `nv ${isActive ? 'on active' : ''}`}>
+            <span className="t">{t('recruiterNav.statistics')}</span>
+          </NavLink>
           <NavLink
             to="/admin/audit"
             className={({ isActive }) => `nv ${isActive ? 'on active' : ''}`}

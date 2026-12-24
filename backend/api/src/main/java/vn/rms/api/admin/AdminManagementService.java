@@ -149,19 +149,20 @@ public class AdminManagementService {
         if ("unsuspend".equals(action)) requireState(current, "SUSPENDED", "INVALID_COMPANY_STATUS");
         if ("reject".equals(action) && decision.reason().isBlank())
             throw badRequest("Rejection reason is required");
-        String reason = "unsuspend".equals(action) || "approve".equals(action) ? null : decision.reason().trim();
+        String rejectionReason = "unsuspend".equals(action) || "approve".equals(action) ? null : decision.reason().trim();
+        String auditReason = decision.reason().trim();
         int changed = jdbc.update("""
                 UPDATE company SET approval_status = ?, rejection_reason = ?, version = version + 1,
                        updated_at = clock_timestamp() WHERE id = ? AND version = ?
-                """, target, reason, id, decision.version());
+                """, target, rejectionReason, id, decision.version());
         requireChanged(changed, "STALE_VERSION", "Company version mismatch");
         String eventType = "suspend".equals(action) ? "company.suspended" : "company.reviewed";
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("companyId", id);
         payload.put("status", target);
-        if (reason != null) payload.put("reason", reason);
+        if (rejectionReason != null) payload.put("reason", rejectionReason);
         appendOutbox("company", id, eventType, version + 1, payload);
-        audit(adminId, "companies." + action, id, reason);
+        audit(adminId, "companies." + action, id, auditReason);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", id);
         result.put("version", version + 1);
@@ -223,6 +224,55 @@ public class AdminManagementService {
                 Map.of("jobId", jobId, "companyId", companyId, "reason", request.reason().trim()));
         audit(adminId, "jobs.close", jobId, request.reason().trim());
         return Map.of("id", jobId, "version", version + 1);
+    }
+
+    @Transactional
+    public Map<String, Object> securityCancelInterview(
+            SessionAuthContext actor, UUID interviewId, AdminRequests.Mutation request) {
+        UUID adminId = requireAdmin(actor);
+        lockAdminMutation();
+        lockUsers(List.of(adminId));
+        requireAdmin(actor);
+        Map<String, Object> interview = one("""
+                SELECT id, status, access_generation AS "accessGeneration", version
+                FROM interview WHERE id = ? FOR UPDATE
+                """, interviewId, "Interview not found");
+        int version = (Integer) interview.get("version");
+        requireVersion(version, request.version(), "Interview version mismatch");
+        String currentStatus = (String) interview.get("status");
+        if (!"PROPOSED".equals(currentStatus) && !"CONFIRMED".equals(currentStatus)) {
+            throw conflict("INVALID_STATE", "Only PROPOSED or CONFIRMED interviews can be security-cancelled");
+        }
+        String reason = request.reason().trim();
+        int changed = jdbc.update("""
+                UPDATE interview
+                SET status = 'CANCELLED',
+                    cancel_reason = ?,
+                    cancelled_at = clock_timestamp(),
+                    cancelled_by = ?,
+                    room_access_state = CASE WHEN status = 'CONFIRMED' THEN 'REVOKE_PENDING' ELSE 'REVOKED' END,
+                    access_generation = access_generation + 1,
+                    version = version + 1,
+                    updated_at = clock_timestamp()
+                WHERE id = ? AND version = ? AND status IN ('PROPOSED', 'CONFIRMED')
+                """, reason, adminId, interviewId, request.version());
+        requireChanged(changed, "STALE_VERSION", "Interview version mismatch");
+        jdbc.update("""
+                UPDATE interview_reservation
+                SET released_at = clock_timestamp(), release_reason = 'SECURITY_CANCELLED'
+                WHERE interview_id = ? AND released_at IS NULL
+                """, interviewId);
+        int nextVersion = version + 1;
+        appendOutbox("interview", interviewId, "interview.cancelled", nextVersion,
+                Map.of("interviewId", interviewId, "reason", reason));
+        if ("CONFIRMED".equals(currentStatus)) {
+            int nextGeneration = ((Integer) interview.get("accessGeneration")) + 1;
+            appendOutbox("interview", interviewId, "interview.room_revoke_requested", nextVersion,
+                    Map.of("interviewId", interviewId, "accessGeneration", nextGeneration));
+        }
+        audit(adminId, "interviews.security-cancel", interviewId, reason);
+        return Map.of("id", interviewId, "version", nextVersion, "revocationStatus",
+                "CONFIRMED".equals(currentStatus) ? "PENDING" : "REVOKED");
     }
 
     private Map<String, Object> page(
