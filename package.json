@@ -22,6 +22,7 @@
     "test:unit:ci": "jest --config jest.config.cjs --ci --coverage",
     "test:integration:ci": "jest --config jest.integration.config.cjs --runInBand --ci",
     "test:contract:ci": "jest --config jest.contract.config.cjs --runInBand --ci",
+    "test:performance": "node scripts/performance/benchmark.mjs",
     "typecheck:contracts:public": "tsc -p tsconfig.contract-public.json --noEmit",
     "test:web:ci": "npm run test:ci --workspace @rms/web",
     "test:e2e": "playwright test",

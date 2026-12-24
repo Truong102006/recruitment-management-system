@@ -241,6 +241,52 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ## Nhật ký báo cáo
 
+### 2026-12-24 21:09 (Asia/Saigon) — AI hỗ trợ — Setup PostgreSQL Docker local, chạy benchmark và test backend Module D
+
+- Mã báo cáo: 20261224-2109-AI-local-docker-benchmark-setup
+- Người thực hiện / AI hỗ trợ: thinhoh (GitHub), AI hỗ trợ / Claude Code
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Setup môi trường local cho test/benchmark Module D (không đổi mã nghiệp vụ, schema, API hay contract).
+- Trạng thái: DONE (phạm vi setup local, migrate/seed và chạy benchmark/test backend; job CI benchmark chưa push nên chưa xác nhận).
+- Nhánh / commit / PR / tích hợp main: `feat/module-d`, commit chứa báo cáo này, chưa gộp `main`.
+- Đã hoàn thành: (1) Dùng file env người dùng gửi, cấu hình `.env` local (gitignored) trỏ Docker PostgreSQL cổng 5433 để tránh xung đột PostgreSQL 17 service đang chiếm 5432; bổ sung `CSRF_SECRET`, `AUTH_TOKEN_ENCRYPTION_KEY`, `SEED_DEMO_PASSWORD`; giữ `CLOUD_DATABASE_URL`; (2) Bật Docker Desktop, chạy `docker compose up -d --wait postgres mailpit` (MinIO từ quay.io trả 401 nên chưa khởi động; không cần cho benchmark Module D); (3) `npm run db:generate`, `npx prisma migrate deploy` (6 migration), `npm run db:seed` trên DB local; (4) Build API, khởi động API `:3000` với `.env`, chạy benchmark thật rồi dừng API; (5) Chạy `verify:migrations` và 2 suite integration/API trên PostgreSQL local; (6) Cập nhật số liệu benchmark thật vào `result_template.md` Module D.
+- File / bằng chứng: `.env` (gitignored), `reports/performance/benchmark.json`, `reports/performance/api.log`, `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md`, `progress/README.md`.
+- Kiểm tra đã chạy: `npm run db:generate` — PASS; `npx prisma migrate deploy --schema prisma/schema.prisma` — 6 migration applied; `npm run db:seed` — PASS; `npm run build --workspace @rms/api` — PASS; `node --env-file=.env scripts/performance/benchmark.mjs` — PASS (public_job_search p95 31,72 ms / 302,29 req/s; skills_catalog p95 4,90 ms / 1306,11 req/s; recruiter_statistics p95 17,36 ms / 342,48 req/s; 0 lỗi/60 request mỗi scenario); `npm run verify:migrations` — PASS; `npx jest --config jest.integration.config.cjs --runInBand tests/integration/be1/identity-schema.spec.ts tests/api/be1/bootstrap-contract.spec.ts` — 2 suites / 21 tests PASS; đã dừng API, cổng 3000 trống.
+- Kiểm tra chưa chạy / coverage: Chưa chạy toàn bộ `test:unit:ci`, `test:integration:ci`, Playwright E2E hay kiểm Mailpit live trong lượt setup này; chưa chạy job `benchmark` trên GitHub Actions vì thay đổi chưa commit/push; chưa đo coverage (không đổi mã nghiệp vụ).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema, migration, API, DTO, quyền hay contract; DB local đã migrate + seed demo; `.env` local bị gitignore.
+- Phần còn thiếu / blocker: MinIO image `quay.io/minio/minio` trả 401 nên chưa có MinIO cho luồng CV/S3 (cần image thay thế hoặc đăng nhập quay.io); PostgreSQL 17 service local vẫn chiếm cổng 5432 nên Docker dùng cổng 5433; job CI benchmark chưa chạy.
+- Bước tiếp theo: Push nhánh để xác nhận job `benchmark`/`quality-gate`; xử lý MinIO nếu cần kiểm CV/storage; bật web và chạy thêm Playwright E2E khi cần.
+
+### 2026-12-24 20:47 (Asia/Saigon) — AI hỗ trợ — Thêm benchmark CI và bảng đối chiếu hàm test cho Module D
+
+- Mã báo cáo: 20261224-2047-AI-benchmark-ci-lab-mapping
+- Người thực hiện / AI hỗ trợ: thinhoh (GitHub), AI hỗ trợ / Claude Code
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Hạ tầng CI/benchmark và tài liệu Lab Module D theo yêu cầu nhóm trưởng (SRS/Test Plan đã có; bổ sung mapping chức năng → hàm test → file → lệnh chạy; chưa đổi UC/API/DB).
+- Trạng thái: IN_PROGRESS (script/CI/tài liệu đã thêm và kiểm tra tĩnh; chưa chạy benchmark thành công với PostgreSQL/API thật và chưa có kết quả job CI).
+- Nhánh / commit / PR / tích hợp main: `feat/module-d`, commit chứa báo cáo này, chưa gộp `main`.
+- Đã hoàn thành: (1) Tạo `.env` local từ `.env.example` (gitignore, không commit) vì repo chưa có `.env`; (2) Thêm `scripts/performance/benchmark.mjs` và script `npm run test:performance` đo p50/p95/p99, throughput, error rate cho public job search, skills catalog và recruiter statistics; ghi `reports/performance/benchmark.json`, fail khi p95/error rate vượt ngưỡng; (3) Thêm job `benchmark` trong `.github/workflows/ci.yml` (PostgreSQL service → migrate → seed → build/start API → benchmark → artifact) và đưa vào `quality-gate`; (4) Bổ sung mục 6 trong `result_template.md` Module D: môi trường `.env` cần thiết, bảng mapping Lab 1–4, lệnh chạy và ghi chú benchmark CI.
+- File / bằng chứng: `scripts/performance/benchmark.mjs`, `package.json`, `.github/workflows/ci.yml`, `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md`, `progress/README.md`.
+- Kiểm tra đã chạy: `node --check scripts/performance/benchmark.mjs` — PASS; `npm run lint` — PASS (0 warning); `npm run typecheck` — PASS; `npx jest --config jest.config.cjs --runInBand apps/api/src/modules/evaluation apps/api/src/modules/reporting apps/worker/src/consumers/event-consumer.registry.spec.ts` — 5 suites / 28 tests PASS; `npm exec --workspace @rms/web -- vitest run src/features/evaluations src/features/results src/features/statistics src/features/notifications` — 5 files / 16 tests PASS; `PERF_READY_TIMEOUT_MS=800 npm run test:performance` — chạy đúng đường lỗi khi API chưa sẵn sàng (report `passed: false`, exit code 1); `npx prettier --write scripts/performance/benchmark.mjs` — đã format.
+- Kiểm tra chưa chạy / coverage: Chưa chạy benchmark thành công với PostgreSQL/API thật do Docker daemon chưa hoạt động; chưa chạy job `benchmark` trên GitHub Actions vì thay đổi chưa commit/push; chưa đo coverage (không đổi mã nghiệp vụ). `npx prettier --check` còn cảnh báo định dạng ở `result_template.md` và `progress/README.md` (file markdown hiện có, chưa format toàn bộ để tránh diff lớn).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema, migration, API, DTO, quyền hay contract; chỉ thêm script benchmark, script npm và job CI benchmark (CI gate giờ yêu cầu cả `benchmark` thành công).
+- Phần còn thiếu / blocker: Cần bật Docker Desktop để chạy `docker compose up -d --wait`, migrate/seed, build/start API và `npm run test:performance` local; sau khi commit/push cần xác nhận job `benchmark` xanh trên GitHub Actions và cập nhật số liệu thật vào `result_template.md`.
+- Bước tiếp theo: Bật Docker và chạy benchmark local để chốt ngưỡng; push nhánh và theo dõi job `benchmark`/`quality-gate`; cập nhật kết quả benchmark thật cùng bằng chứng CI vào báo cáo.
+
+### 2026-12-24 19:53 (Asia/Saigon) — AI hỗ trợ — Tạo hướng dẫn Claude Code (CLAUDE.md) cho repository
+
+- Mã báo cáo: 20261224-1953-AI-claude-md-init
+- Người thực hiện / AI hỗ trợ: thinhoh (GitHub), AI hỗ trợ / Claude Code
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Tài liệu hướng dẫn agent (không thuộc UC/UI nghiệp vụ); tổng hợp lệnh build/test, kiến trúc API/worker/web, quy ước module, transaction, contract và quy tắc cập nhật tiến độ từ `AGENTS.md`.
+- Trạng thái: DONE (phạm vi tài liệu hướng dẫn).
+- Nhánh / commit / PR / tích hợp main: `feat/module-d`, commit chứa báo cáo này, chưa gộp `main`.
+- Đã hoàn thành: Tạo `CLAUDE.md` tại gốc repository với lệnh setup/dev/db/test/lint/build, cách chạy một test đơn lẻ, cấu trúc npm workspaces, phân lớp module backend, wiring BE1/BE2/BE3 và ports, UnitOfWork/lock order, guard/envelope/error, worker outbox, cấu trúc frontend, contracts và các quy tắc bắt buộc từ `AGENTS.md` (cập nhật `progress/README.md`, cập nhật đặc tả khi đổi contract, đường dẫn kết quả Lab).
+- File / bằng chứng: `CLAUDE.md`, `progress/README.md`.
+- Kiểm tra đã chạy: Đối chiếu trực tiếp các file cấu hình/nguồn (`package.json`, các `jest.*.cjs`, `playwright.config.ts`, `apps/web/vitest.config.ts`, `.github/workflows/ci.yml`, `prisma/schema.prisma`, module API/worker/web, `Docs/project-specification.md`, `tests/junit/README.md`, `scripts/evidence/*`, `scripts/database/*`) trước khi ghi tài liệu; kiểm nội dung và diff `CLAUDE.md`.
+- Kiểm tra chưa chạy / coverage: Không chạy test ứng dụng — thay đổi chỉ là tài liệu hướng dẫn; coverage chưa đo (không áp dụng).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi DB, API, DTO, quyền, contract hoặc trạng thái UC; không ảnh hưởng mã nguồn.
+- Phần còn thiếu / blocker: Không có trong phạm vi báo cáo.
+- Bước tiếp theo: Dùng `CLAUDE.md` làm hướng dẫn khởi đầu cho các phiên Claude Code tiếp theo; cập nhật lại khi lệnh, cấu trúc module hoặc quy trình test thay đổi.
+
+
 ### 2026-12-21 23:36 (Asia/Saigon) — Codex — Đồng bộ PR #18
 - Mã báo cáo: 20261221-2336-CODEX-merge-pr18-sync
 - Người thực hiện / AI hỗ trợ: Codex theo yêu cầu người dùng.

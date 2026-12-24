@@ -56,12 +56,72 @@ jobs:
             reports/backend/evidence.json
           if-no-files-found: error
           retention-days: 14
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16.6
+        env:
+          POSTGRES_USER: rms_test
+          POSTGRES_PASSWORD: ci_fixture_only
+          POSTGRES_DB: rms_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rms_test -d rms_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://rms_test:ci_fixture_only@127.0.0.1:5432/rms_test?schema=public
+      API_PORT: 3000
+      WEB_ORIGIN: http://127.0.0.1:5173
+      SEED_DEMO_PASSWORD: benchmark_fixture_only
+      PERF_BASE_URL: http://127.0.0.1:3000/api
+      PERF_ORIGIN: http://127.0.0.1:5173
+      PERF_LOGIN_EMAIL: recruiter1@example.com
+      PERF_REQUESTS: '100'
+      PERF_WARMUP: '10'
+      PERF_CONCURRENCY: '5'
+      PERF_P95_MS: '2000'
+      PERF_MAX_ERROR_RATE: '0.01'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.15.0
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:migrate:deploy
+      - run: npm run db:seed
+      - run: npm run build --workspace @rms/api
+      - name: Start API
+        run: |
+          mkdir -p reports/performance
+          node dist/api/apps/api/src/main.js > reports/performance/api.log 2>&1 &
+          echo $! > /tmp/rms-api.pid
+      - name: Run latency and throughput benchmark
+        run: npm run test:performance
+      - name: Stop API
+        if: always()
+        run: |
+          if [ -f /tmp/rms-api.pid ]; then kill "$(cat /tmp/rms-api.pid)" || true; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: performance-${{ github.sha }}
+          path: |
+            reports/performance/benchmark.json
+            reports/performance/api.log
+          if-no-files-found: warn
+          retention-days: 14
   quality-gate:
     if: always()
-    needs: [backend]
+    needs: [backend, benchmark]
     runs-on: ubuntu-latest
     steps:
-      - name: Require successful backend including evidence verification
+      - name: Require successful backend and benchmark
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
