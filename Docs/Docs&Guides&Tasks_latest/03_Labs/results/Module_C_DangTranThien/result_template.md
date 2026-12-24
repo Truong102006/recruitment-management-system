@@ -96,3 +96,79 @@ Surefire XML của [Function5](../../../../../tests/junit/target/surefire-report
   - Frontend Vitest: `npx vitest run src/features/interviews --coverage --coverage.include='src/features/interviews/**/*.{ts,tsx}' ...` trong `apps/web` → **6 file / 24 test pass**; **81,17% dòng (1061/1307), 75,77% nhánh (147/194), 51,16% hàm (22/43)** — đạt ngưỡng 80% dòng / 70% nhánh nếu áp cùng ngưỡng. Đã bổ sung `interviews.api.test.ts` (4 ca cho toàn bộ wrapper API: phân trang, lọc, mapping, các route POST) và `interview.routes.test.tsx` (1 ca khai báo route). Chi tiết: `interview.routes.tsx` 100% dòng, `interviews.api.ts` 100% dòng (nhánh 92%, còn dòng 64-65), `interview-room-page.tsx` 100%, `interview-evaluation-page.tsx` 97,56%, `interview-list-page.tsx` 96,16%, `interview-detail-page.tsx` 60,13%. Bộ lọc Phân hệ C + evaluations + flows sau khi thêm test: **9 file / 35 test pass**; `npm run lint` và `npm run typecheck` đạt.
   - Báo cáo local (bị Git bỏ qua): `reports/backend/coverage/module-c/coverage-summary.json`, `reports/frontend/coverage/module-c/coverage-summary.json`.
 - **Giới hạn còn lại:** chưa kiểm chứng truyền âm thanh/hình ảnh hai chiều và thu hồi phiên đang kết nối trên Jitsi riêng (cần `JITSI_DOMAIN/APP_ID/APP_SECRET` và hai thiết bị). Các thay đổi đang để uncommitted, chưa commit/push.
+
+## 7. Kiểm thử lại trên Spring Boot — 24/12/2026 (Asia/Saigon)
+
+- Mã được kiểm: `4a0978b` của PR #21. Java 21, Spring Boot 4.2.0 API và worker, Vite tắt mock, PostgreSQL 18.4 QA riêng trên loopback (cổng 55476). Flyway áp dụng V1–V7 lên database trống. Vite cổng 5173 chuyển `/api` tới Spring Boot cổng 3000. Prisma chỉ chuẩn bị và đối soát fixture trong database QA.
+- Kết quả 16/12 và 22/12 ở các mục trước là bằng chứng NestJS hoặc unit độc lập. Bảng dưới là kết quả khi HTTP thực sự đi qua Spring Boot.
+
+### Lab 1 — Black-Box
+
+Các ca nghiệp vụ chạy qua API công khai. BB-C08 còn có kiểm chứng Chromium trên hai tài khoản. Kết quả **4 Pass, 4 Fail, 2 chặn/một phần**. Excel dùng trạng thái `Untested` cho hai ca chưa hoàn tất và ghi lý do tại cột Note.
+
+| Ca | Kết quả | Quan sát |
+| --- | --- | --- |
+| BB-C01 | Pass | Đề xuất từ SHORTLISTED trả 201 PROPOSED. Không có reservation, có 1 outbox event và worker ghi đủ 2 thông báo. |
+| BB-C02 | Pass | Với các mốc 14/15/120/121 phút và giờ quá khứ, API trả lần lượt 400/201/201/400/400. |
+| BB-C03 | Fail | `POST /interviews/:id/respond` với DECLINED trả 404. Chưa đến bước kiểm trạng thái và thông báo. |
+| BB-C04 | Fail | `POST /interviews/:id/respond` với ACCEPTED trả 404. Chưa tạo được lịch xác nhận, reservation hoặc cập nhật hồ sơ qua luồng này. |
+| BB-C05 | Blocked | `respond` trả 404 ở bước xác nhận. Chưa kiểm được xung đột 409, rollback và slot liền kề qua luồng thật. |
+| BB-C06 | Fail | `POST /interviews/:id/reschedule` trả 404 trên fixture CONFIRMED. Chưa kiểm đổi lịch nguyên tử. |
+| BB-C07 | Fail | `POST /interviews/:id/cancel` trả 404 trên fixture CONFIRMED. Chưa kiểm nhả reservation và lùi hồ sơ qua API. |
+| BB-C08 | Pass | Với lịch CONFIRMED chuẩn bị sẵn, candidate và interviewer đều nhận HTTP 200, TTL 300 giây và thấy màn hình tham gia của `meet.jit.si` trong iframe. |
+| BB-C09 | Một phần | Trước giờ mở và sau mốc đóng khoảng 2 giây đều trả 409 TIME_CONFLICT. Chưa kiểm HTTP đúng khoảnh khắc `end + 30 phút` vì runtime dùng đồng hồ thực, không cố định clock. |
+| BB-C10 | Pass | Outsider 403, tài khoản LOCKED không đăng nhập được (401), người được phân công trong công ty SUSPENDED nhận 403. |
+
+### Lab 3A — API live
+
+`mvn -B -f tests/junit/pom.xml test -Drms.api.enabled=true -Drms.api.baseUrl=http://127.0.0.1:3000/api -Dtest=ModuleCApiTest` → **1 chạy, 1 fail, 0 skip**. Surefire báo cleanup tại `cancel:167` nhận 404 thay vì 200. Kiểm riêng bằng Black-Box xác nhận `respond` cũng trả 404. Các bước xác nhận, xung đột lịch, join và hủy sau đó trong chính ca này chưa hoàn tất. Bổ sung `mvn -B -f backend/pom.xml -pl core -Dtest=InterviewRulesTest test` → **2/2 unit Pass** trên Java core.
+
+### Lab 3B — Playwright
+
+`npx playwright test tests/e2e/module-c.spec.ts --project=desktop --workers=1 --retries=0` → **0/4 Pass**, cả 4 ca đã được chạy. C03/C04 gặp giới hạn đăng nhập 429 ở lượt đầu. Chạy lại hai ca sau khi hết cửa sổ giới hạn đã qua đăng nhập và xác nhận cùng lỗi 404 như C01/C02.
+
+| Ca | Kết quả | Bước cuối quan sát được |
+| --- | --- | --- |
+| E2E-C01 | Fail | Tạo lịch 201. Trace ghi `respond` 404, bản in lỗi ghi `cancel` 404 ở cleanup. |
+| E2E-C02 | Fail | `respond` và `cancel` cleanup trả 404. Chưa đến kiểm rollback 409 hoặc slot liền kề. |
+| E2E-C03 | Fail | Lượt chạy lại tạo lịch 201, `respond` và cleanup 404. Chưa đến đổi lịch. |
+| E2E-C04 | Fail | Lượt chạy lại tạo lịch 201, `respond` và cleanup 404. Chưa đến bước mở phòng của suite gốc. Kiểm độc lập bằng lịch CONFIRMED đạt theo BB-C08. |
+
+### Lab 4 — Giới hạn nghiệm thu
+
+- UI22 trên Spring Boot: `GET evaluation-context`, `PATCH attendance` và `GET evaluation` trả 404 với phiên hợp lệ. Luồng lưu điểm danh/phiếu đánh giá chưa chạy được. Các mục đóng lỗi trong Lab 4 trước đây áp dụng cho NestJS.
+- Jitsi: thấy màn hình tham gia ở cả hai vai trò. Chưa kiểm âm thanh/hình ảnh hai chiều và thu hồi phiên trên Jitsi riêng.
+- Bằng chứng local: `tests/junit/target/surefire-reports/TEST-com.rms.api.ModuleCApiTest.xml`, `backend/core/target/surefire-reports/`, `.spring-lab-qa/blackbox.json`, `.spring-lab-qa/room-browser.json` và báo cáo/trace Playwright trong `.spring-lab-qa/`. Bảng trên ghi kết quả đã trích từ các báo cáo.
+
+## 8. Kiểm thử lại sau khi bổ sung API Phân hệ C trên Spring Boot — 24/12/2026
+
+Lượt này dùng Java 21, Spring Boot API/worker, PostgreSQL 18.4 QA qua loopback và Vite tắt mock. R69–R71 triển khai phản hồi, đổi và hủy lịch theo contract hiện hành. R47–R52 cung cấp ngữ cảnh đánh giá, điểm danh, đọc/lưu phiếu, hoàn tất và no-show cho UI22. Phần ghi lịch dùng khóa giao dịch, version và ràng buộc PostgreSQL để chống trùng giữa các request đồng thời.
+
+### Lab 1 — Black-Box
+
+**9 Pass, 0 Fail, 1 một phần (BB-C09).** Các ca nghiệp vụ dùng HTTP thực và kiểm dữ liệu trong PostgreSQL QA. BB-C08 có kiểm chứng Chromium riêng và cả trong Playwright.
+
+| Ca | Kết quả | Quan sát |
+| --- | --- | --- |
+| BB-C01 | Pass | 201 PROPOSED, chưa giữ reservation. Spring worker ghi 2/2 thông báo. |
+| BB-C02 | Pass | 14/15/120/121 phút và giờ quá khứ lần lượt trả 400/201/201/400/400. |
+| BB-C03 | Pass | DECLINED trả 200, chưa giữ slot, recruiter nhận 1 thông báo. |
+| BB-C04 | Pass | Hai lần chấp nhận xác nhận lịch, tạo 2 reservation, hồ sơ lên INTERVIEW_SCHEDULED. |
+| BB-C05 | Pass | Slot trùng trả 409 TIME_CONFLICT, phản hồi cuối rollback; slot liền kề xác nhận được. |
+| BB-C06 | Pass | Lịch cũ giữ slot đến khi lịch thay thế CONFIRMED. Sau đó lịch cũ CANCELLED/RESCHEDULED, nhả reservation trong cùng giao dịch. |
+| BB-C07 | Pass | Hủy lịch xác nhận cuối trả 200, nhả reservation và đưa hồ sơ về SHORTLISTED. Join lịch đã hủy trả 409. |
+| BB-C08 | Pass | Candidate và interviewer nhận join 200, TTL 300 giây, mở màn hình tham gia Jitsi. |
+| BB-C09 | Một phần | HTTP quá sớm và sau mốc đóng khoảng hai giây đều trả 409 TIME_CONFLICT. Test Java core với clock cố định xác nhận đúng mốc end+30p. Chưa bắn HTTP đúng khoảnh khắc ranh giới bằng đồng hồ live. |
+| BB-C10 | Pass | Outsider 403, đăng nhập tài khoản LOCKED 401, công ty SUSPENDED 403. |
+
+### Lab 3 — API live và Playwright
+
+- `mvn -B -f tests/junit/pom.xml test -Drms.api.enabled=true -Drms.api.baseUrl=http://127.0.0.1:3000/api -Dtest=ModuleCApiTest` → **1/1 đạt**. Ca kiểm cả 409 khi cạnh tranh xác nhận, join, outsider, rollback và cleanup. Lượt đầu một lịch QA giữ chỗ sau timeout trình duyệt làm API live gặp 409 sớm. Đã hủy lịch QA qua API rồi chạy lại bằng hồ sơ mới.
+- `mvn -B -f backend/pom.xml -pl core -Dtest=InterviewRulesTest test` → **2/2 đạt**, gồm kiểm tra ranh giới join ở clock cố định.
+- `npx playwright test tests/e2e/module-c.spec.ts --project=desktop --workers=1 --retries=0` → **4/4 đạt**. C01 phản hồi/decline, C02 rollback chống trùng, C03 đổi và hủy lịch, C04 mở iframe Jitsi. Đã sửa bộ chờ response C04 để so đường dẫn request và nhận đúng response khi dùng Vite proxy.
+
+### Lab 4 — Kiểm lại UI22 và giới hạn
+
+- API live UI22: context 200, điểm danh 200, phiên bản cũ 409, người ngoài phiếu 403, lưu/đọc lại phiếu 200, gỡ điểm danh sau khi có phiếu 409, hoàn tất 200 và trạng thái hồ sơ INTERVIEWED, no-show 200.
+- Provider Jitsi công khai chỉ dùng để kiểm màn hình tham gia. Chưa kiểm âm thanh/hình ảnh hai chiều hoặc ngắt một phiên đang kết nối trên Jitsi riêng. Kiểm HTTP chỉ xác nhận quyền join bị chặn sau khi hủy.
+- Bằng chứng local: Surefire tại `tests/junit/target/surefire-reports/` và `backend/core/target/surefire-reports/`, kết quả HTTP/Chromium và Playwright JSON tại `.spring-lab-qa/`. Báo cáo 24/12 trước khi triển khai ở mục 7 được giữ làm mốc đối chiếu.

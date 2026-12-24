@@ -16,6 +16,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import tools.jackson.databind.JsonNode;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -38,10 +41,16 @@ public class InterviewReadController {
     private final InterviewProposalService proposals;
     private final InterviewJoinService joins;
 
-    public InterviewReadController(JdbcTemplate jdbc, InterviewProposalService proposals, InterviewJoinService joins) {
+    private final InterviewLifecycleService lifecycle;
+    private final InterviewEvaluationService evaluations;
+
+    public InterviewReadController(JdbcTemplate jdbc, InterviewProposalService proposals, InterviewJoinService joins,
+            InterviewLifecycleService lifecycle, InterviewEvaluationService evaluations) {
         this.jdbc = jdbc;
         this.proposals = proposals;
         this.joins = joins;
+        this.lifecycle = lifecycle;
+        this.evaluations = evaluations;
     }
 
     @PostMapping("/interviews/{id}/join")
@@ -57,6 +66,114 @@ public class InterviewReadController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @RequestBody InterviewScheduleRequest body) {
         return new ApiEnvelope<>(proposals.propose(actor(request), id, body, key));
+    }
+
+    @PostMapping("/interviews/{id}/respond")
+    public ApiEnvelope<Map<String, Object>> respond(HttpServletRequest request, @PathVariable UUID id,
+            @RequestBody JsonNode body) {
+        fields(body, "interviewVersion", "response");
+        String response = choice(body, "response", "ACCEPTED", "DECLINED");
+        return new ApiEnvelope<>(lifecycle.respond(actor(request).session().userId(), id,
+                number(body, "interviewVersion", 0, Integer.MAX_VALUE - 1), response));
+    }
+
+    @PostMapping("/interviews/{id}/reschedule")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiEnvelope<Map<String, Object>> reschedule(HttpServletRequest request, @PathVariable UUID id,
+            @RequestBody RescheduleInterviewRequest body) {
+        return new ApiEnvelope<>(proposals.reschedule(actor(request), id, body));
+    }
+
+    @PostMapping("/interviews/{id}/cancel")
+    public ApiEnvelope<Map<String, Object>> cancel(HttpServletRequest request, @PathVariable UUID id,
+            @RequestBody JsonNode body) {
+        fields(body, "interviewVersion", "reason");
+        return new ApiEnvelope<>(lifecycle.cancel(actor(request).session().userId(), id,
+                number(body, "interviewVersion", 0, Integer.MAX_VALUE - 1), requiredText(body, "reason", 1000)));
+    }
+
+    @GetMapping("/interviews/{id}/evaluation-context")
+    public ApiEnvelope<Map<String, Object>> evaluationContext(HttpServletRequest request, @PathVariable UUID id) {
+        return new ApiEnvelope<>(evaluations.context(actor(request).session().userId(), id));
+    }
+
+    @PatchMapping("/interviews/{id}/attendance")
+    public ApiEnvelope<Map<String, Object>> attendance(HttpServletRequest request, @PathVariable UUID id,
+            @RequestBody JsonNode body) {
+        fields(body, "participantId", "attendance", "reason", "version");
+        UUID participant;
+        try {
+            participant = UUID.fromString(requiredText(body, "participantId", 36));
+        } catch (IllegalArgumentException invalid) {
+            throw badRequest("Invalid participantId");
+        }
+        String status = choice(body, "attendance", "UNKNOWN", "ATTENDED", "ABSENT");
+        if (body.has("reason") && !body.path("reason").isTextual()) throw badRequest("Invalid reason");
+        return new ApiEnvelope<>(evaluations.attendance(actor(request).session().userId(), id, participant,
+                status, "ABSENT".equals(status) ? requiredText(body, "reason", 1000) : null,
+                number(body, "version", 0, Integer.MAX_VALUE - 1)));
+    }
+
+    @GetMapping("/interviews/{id}/evaluation")
+    public ApiEnvelope<Map<String, Object>> scorecard(HttpServletRequest request, @PathVariable UUID id) {
+        return new ApiEnvelope<>(evaluations.ownScorecard(actor(request).session().userId(), id));
+    }
+
+    @PutMapping("/interviews/{id}/evaluation")
+    public ApiEnvelope<Map<String, Object>> scorecard(HttpServletRequest request, @PathVariable UUID id,
+            @RequestBody JsonNode body) {
+        fields(body, "technicalScore", "communicationScore", "fitScore", "recommendation", "note", "version");
+        var input = new InterviewEvaluationService.Scorecard(
+                number(body, "technicalScore", 1, 5), number(body, "communicationScore", 1, 5),
+                number(body, "fitScore", 1, 5), choice(body, "recommendation", "HIRE", "HOLD", "REJECT"),
+                requiredText(body, "note", 5000),
+                body.has("version") ? number(body, "version", 0, Integer.MAX_VALUE - 1) : null);
+        return new ApiEnvelope<>(evaluations.save(actor(request).session().userId(), id, input));
+    }
+
+    @PostMapping("/interviews/{id}/complete")
+    public ApiEnvelope<Map<String, Object>> complete(HttpServletRequest request, @PathVariable UUID id,
+            @RequestBody JsonNode body) {
+        fields(body, "version");
+        return new ApiEnvelope<>(evaluations.finish(actor(request).session().userId(), id,
+                number(body, "version", 0, Integer.MAX_VALUE - 1), "COMPLETED", null));
+    }
+
+    @PostMapping("/interviews/{id}/no-show")
+    public ApiEnvelope<Map<String, Object>> noShow(HttpServletRequest request, @PathVariable UUID id,
+            @RequestBody JsonNode body) {
+        fields(body, "version", "reason");
+        return new ApiEnvelope<>(evaluations.finish(actor(request).session().userId(), id,
+                number(body, "version", 0, Integer.MAX_VALUE - 1), "NO_SHOW", requiredText(body, "reason", 1000)));
+    }
+
+    private void fields(JsonNode body, String... allowed) {
+        if (body == null || !body.isObject()) throw badRequest("Expected a JSON object");
+        Set<String> fields = Set.of(allowed);
+        for (var entry : body.properties()) {
+            if (!fields.contains(entry.getKey())) throw badRequest("Unexpected field: " + entry.getKey());
+        }
+    }
+
+    private int number(JsonNode body, String name, int min, int max) {
+        var value = body.path(name);
+        if (!value.isIntegralNumber() || !value.canConvertToInt()
+                || value.intValue() < min || value.intValue() > max) throw badRequest("Invalid " + name);
+        return value.intValue();
+    }
+
+    private String choice(JsonNode body, String name, String... values) {
+        var node = body.path(name);
+        if (!node.isTextual() || !Set.of(values).contains(node.asText())) throw badRequest("Invalid " + name);
+        return node.asText();
+    }
+
+    private String requiredText(JsonNode body, String name, int max) {
+        var node = body.path(name);
+        if (!node.isTextual()) throw badRequest("Invalid " + name);
+        String value = java.text.Normalizer.normalize(node.asText().strip(), java.text.Normalizer.Form.NFC);
+        if (value.isEmpty() || value.codePointCount(0, value.length()) > max) throw badRequest("Invalid " + name);
+        return value;
     }
 
     @GetMapping("/interviews")

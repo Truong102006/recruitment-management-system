@@ -45,8 +45,22 @@ public class InterviewProposalService {
     @Transactional
     public Map<String, Object> propose(SessionAuthContext actor, UUID applicationId,
             InterviewScheduleRequest request, String key) {
+        return create(actor, applicationId, request, key, null);
+    }
+
+    @Transactional
+    public Map<String, Object> reschedule(SessionAuthContext actor, UUID interviewId,
+            RescheduleInterviewRequest request) {
+        UUID applicationId = jdbc.query("SELECT application_id FROM interview WHERE id = ?",
+                (rs, row) -> rs.getObject(1, UUID.class), interviewId).stream().findFirst()
+                .orElseThrow(this::notFound);
+        return create(actor, applicationId, request, null, interviewId);
+    }
+
+    private Map<String, Object> create(SessionAuthContext actor, UUID applicationId,
+            InterviewScheduleRequest request, String key, UUID replaces) {
         if (actor == null || actor.session() == null) throw new IdentityAuthException(401, "SESSION_INVALID", "Authentication required");
-        if (key == null || key.isEmpty() || key.length() > 100 || !key.equals(key.trim())) {
+        if (replaces == null && (key == null || key.isEmpty() || key.length() > 100 || !key.equals(key.trim()))) {
             throw validation("Idempotency-Key must contain 1–100 characters");
         }
         if (request == null || !request.unknownFields().isEmpty() || request.getInterviewerIds() == null) {
@@ -89,14 +103,19 @@ public class InterviewProposalService {
             throw conflict("STATE_CONFLICT", "Application cannot be scheduled");
         }
         String operation = "interview.propose";
-        String hash = requestHash(applicationId, start, end, interviewers);
-        IdempotencyClaim claim = applications.claimIdempotency(actorId, operation, key, hash);
-        if ("conflict".equals(claim.kind())) throw conflict("KEY_CONFLICT", "KEY_CONFLICT");
-        if ("in_progress".equals(claim.kind())) throw conflict("REQUEST_IN_PROGRESS", "REQUEST_IN_PROGRESS");
-        if ("replay".equals(claim.kind())) return reader.getObject().view(claim.resourceId(), actorId, true, true);
+        String hash = replaces == null ? requestHash(applicationId, start, end, interviewers) : null;
+        if (replaces == null) {
+            IdempotencyClaim claim = applications.claimIdempotency(actorId, operation, key, hash);
+            if ("conflict".equals(claim.kind())) throw conflict("KEY_CONFLICT", "KEY_CONFLICT");
+            if ("in_progress".equals(claim.kind())) throw conflict("REQUEST_IN_PROGRESS", "REQUEST_IN_PROGRESS");
+            if ("replay".equals(claim.kind())) return reader.getObject().view(claim.resourceId(), actorId, true, true);
+        }
         Timestamp timestamp = jdbc.queryForObject("SELECT clock_timestamp()", Timestamp.class);
         if (timestamp == null) throw new IllegalStateException("Database clock unavailable");
         Instant now = timestamp.toInstant();
+        if (replaces != null) {
+            verifyReplacement(replaces, ((RescheduleInterviewRequest) request).getInterviewVersion(), applicationId, now);
+        }
         InterviewRules.validateSchedule(start, end, locked.candidateId(), interviewers, now);
         Boolean candidateAvailable = jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM user_account u JOIN user_role r ON r.user_id = u.id
@@ -117,10 +136,10 @@ public class InterviewProposalService {
         RANDOM.nextBytes(room);
         jdbc.update("""
                 INSERT INTO interview (id, application_id, created_by, start_at, end_at, status, room_key,
-                    expires_at, access_generation, room_access_state, version, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, 'PROPOSED', ?, ?, 0, 'ACTIVE', 0, now(), now())
+                    expires_at, replaces_interview_id, access_generation, room_access_state, version, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, 'PROPOSED', ?, ?, ?, 0, 'ACTIVE', 0, now(), now())
                 """, interviewId, applicationId, actorId, Timestamp.from(start), Timestamp.from(end),
-                "rk_" + HexFormat.of().formatHex(room), Timestamp.from(start));
+                "rk_" + HexFormat.of().formatHex(room), Timestamp.from(start), replaces);
         jdbc.update("INSERT INTO interview_participant (interview_id, user_id, participant_role) VALUES (?, ?, 'CANDIDATE')",
                 interviewId, locked.candidateId());
         for (UUID interviewer : interviewers) {
@@ -139,8 +158,34 @@ public class InterviewProposalService {
                 INSERT INTO audit_log (id, actor_id, action, entity_type, entity_id, reason, trace_id)
                 VALUES (?, ?, 'interview.proposed', 'INTERVIEW', ?, 'PROPOSED', ?)
                 """, UUID.randomUUID(), actorId, interviewId, UUID.randomUUID());
-        applications.completeIdempotency(actorId, operation, key, hash, interviewId, 201);
+        if (replaces == null) applications.completeIdempotency(actorId, operation, key, hash, interviewId, 201);
         return reader.getObject().view(interviewId, actorId, true, true);
+    }
+
+    private void verifyReplacement(UUID oldId, Integer version, UUID applicationId, Instant now) {
+        if (version == null || version < 0 || version == Integer.MAX_VALUE) {
+            throw validation("Invalid interviewVersion");
+        }
+        Map<String, Object> old = jdbc.queryForList(
+                "SELECT status, version, start_at FROM interview WHERE id = ? AND application_id = ? FOR UPDATE",
+                oldId, applicationId).stream().findFirst().orElseThrow(this::notFound);
+        if (!version.equals(old.get("version"))) throw conflict("VERSION_CONFLICT", "Interview changed");
+        if (!"CONFIRMED".equals(old.get("status")) || !((Timestamp) old.get("start_at")).toInstant().isAfter(now)) {
+            throw conflict("STATE_CONFLICT", "Only a confirmed upcoming interview can be rescheduled");
+        }
+        var pending = jdbc.queryForList("""
+                SELECT id, version, expires_at FROM interview WHERE replaces_interview_id = ?
+                AND status = 'PROPOSED' FOR UPDATE
+                """, oldId);
+        for (var proposal : pending) {
+            if (((Timestamp) proposal.get("expires_at")).toInstant().isAfter(now)) {
+                throw conflict("STATE_CONFLICT", "An active replacement proposal already exists");
+            }
+            UUID id = (UUID) proposal.get("id");
+            jdbc.update("UPDATE interview SET status = 'EXPIRED', version = version + 1, updated_at = clock_timestamp() WHERE id = ?", id);
+            applications.appendEvent("INTERVIEW", id, "interview.expired", (int) proposal.get("version") + 1,
+                    Map.of("interviewId", id, "applicationId", applicationId));
+        }
     }
 
     private String requestHash(UUID applicationId, Instant start, Instant end, List<UUID> interviewers) {

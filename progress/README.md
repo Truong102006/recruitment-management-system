@@ -39,6 +39,9 @@
 **PR21-MERGE-MAIN DONE** — PR #21 đã merge lên main GitHub tại 5eda14c, CI trước merge đạt.
 
 **LOCAL-PR21-PULL DONE** — Đã lấy PR #21 tại 4a0978b vào nhánh hiện tại, giữ thay đổi A local.
+**24/12/2026 21:48 (Asia/Saigon) — MODULE-C-SPRING-LIFECYCLE: IN_REVIEW** — Đã triển khai R69–R71 và R47–R52 trên Spring Boot. Black-Box 9 đạt, 1 một phần (BB-C09), API live 1/1, Playwright 4/4. Kiểm riêng UI22 đã đạt. Xem báo cáo C mục 8 và PR #21.
+
+**24/12/2026 21:30 (Asia/Saigon) — MODULE-C-SPRING-LABS: IN_PROGRESS** — Đã chạy C trên Spring Boot API/worker. Black-Box 4 Pass, 4 Fail, 2 chặn/một phần. JUnit API live 0/1, Playwright 0/4. Kiểm riêng Jitsi với lịch CONFIRMED mở được màn hình tham gia ở cả hai vai trò. Kết quả đã ghi vào bộ Lab chung và báo cáo C.
 
 **24/12/2026 16:32 (Asia/Saigon) — MODULE-C-LABS-SHARED: IN_REVIEW** — Đã điền kết quả Phân hệ C vào bộ Lab 1–4 chung theo yêu cầu Đặng Trần Thiện. Lab 1: 10/10; Lab 2/3: 20 unit + 1 API live, Playwright 4/4; Lab 4: cập nhật RTM và sổ lỗi C. Đưa vào PR #21 để review.
 **24/12/2026 21:02 Asia/Saigon — A-JAVA-QA DONE**. QA cá nhân A đạt BB 14/14 theo Lab cá nhân, Playwright A 18/18 và auth-roles 9/9. Đóng DEF-A-12, ST-A-J03. Chưa tích hợp main.
@@ -395,6 +398,35 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Kiểm tra git merge-base --is-ancestor, không còn conflict và đối chiếu blob 7 tệp Office với PR. Chưa chạy lại test ứng dụng hoặc đo coverage vì commit mới chỉ cập nhật Office và tiến độ.
 - Blocker không có. Bước tiếp theo là tiếp tục công việc trên nhánh hiện tại. Chưa push.
 
+### 2026-12-24 21:48 (Asia/Saigon) — Phân hệ C / Codex — Bổ sung API và chạy lại Lab Spring Boot
+
+- Mã báo cáo: 20261224-2148-C-spring-api-labs
+- Người thực hiện / AI hỗ trợ: Codex theo yêu cầu người dùng, Phân hệ C.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC03/UC08, UI22, R47–R52 và R69–R71, BB-C01–C10, ModuleCApiTest và E2E-C01–C04.
+- Trạng thái: IN_REVIEW trên Spring Boot. Chưa nghiệm thu provider riêng.
+- Nhánh / commit / PR / tích hợp main: feat/module-c / commit chứa báo cáo này / PR #21 / đang review.
+- Đã hoàn thành: Bổ sung phản hồi, đổi/hủy lịch, điểm danh, phiếu đánh giá và complete/no-show. Ghi lịch sử, outbox, audit và cập nhật hồ sơ trong transaction. Sửa Playwright C04 để nhận response qua Vite proxy.
+- File / bằng chứng: backend/api interview, InterviewRulesTest, module-c.spec.ts, Spring Boot routes/đặc tả, Lab 1/3/4 và báo cáo Phân hệ C mục 8.
+- Kiểm tra đã chạy: Maven package, lint, typecheck đạt. Spring Boot API/worker và PostgreSQL QA, Black-Box 9 Pass / 1 một phần, JUnit API live 1/1, Java core 2/2, Playwright 4/4. Kiểm riêng UI22 và mở Jitsi bằng hai vai trò. Kiểm tổng Lab 1 trong Excel và bố cục Word.
+- Kiểm tra chưa chạy / coverage: BB-C09 đúng mốc bằng clock cố định của Java core, chưa thử đúng khoảnh khắc qua HTTP live. Chưa chạy media/thu hồi phiên trên provider Jitsi riêng. Chưa đo coverage đợt này.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Bổ sung implementation Spring Boot cho các route đã thiết kế, dùng schema và ràng buộc có sẵn.
+- Phần còn thiếu / blocker: Thử media và thu hồi phiên trên Jitsi riêng. Các phần Java ngoài lịch và UI22 thuộc các hạng mục migration tương ứng.
+- Bước tiếp theo: Review CI và các bằng chứng Lab trong PR #21.
+
+### 2026-12-24 21:30 (Asia/Saigon) — Phân hệ C / Codex — Kiểm lại Lab bằng Spring Boot
+
+- Mã báo cáo: 20261224-2130-C-spring-lab-retest
+- Người thực hiện / AI hỗ trợ: Codex theo yêu cầu người dùng, Phân hệ C.
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC03/UC08, UI13–UI15/UI22, BB-C01–C10, ModuleCApiTest, E2E-C01–C04.
+- Trạng thái: IN_PROGRESS. Đã chạy kiểm thử, còn ca lỗi/chặn trên Spring Boot.
+- Nhánh / commit / PR / tích hợp main: feat/module-c / chạy trên 4a0978b / cập nhật báo cáo qua PR #21 / chưa merge.
+- Đã hoàn thành: Spring Boot API, worker và Vite không mock chạy với PostgreSQL QA riêng, Flyway V1–V7. Black-Box 4 Pass, 4 Fail, 2 chặn/một phần. JUnit API live 0/1. Playwright 0/4, đã chạy lại C03/C04 sau khi qua giới hạn đăng nhập. Jitsi kiểm riêng ở hai vai trò đã mở màn hình tham gia.
+- File / bằng chứng: Lab 1 XLSX, Lab 3 DOCX, Lab 4 Test Report/RTM DOCX và báo cáo C mục 7. Surefire XML, Playwright trace và Black-Box JSON giữ local trong workspace.
+- Kiểm tra đã chạy: Maven package API/worker đạt. ModuleCApiTest fail do cleanup cancel 404, trace Playwright xác nhận respond/cancel 404. InterviewRulesTest 2/2 pass. Excel đối soát tổng Lab 1 và kiểm bố cục báo cáo Word.
+- Kiểm tra chưa chạy / coverage: Chưa đạt bước overlap, đổi/hủy hoặc UI22 live do route Spring Boot còn thiếu. Chưa giữ được chính xác đồng hồ ở mốc end+30p qua HTTP. Chưa kiểm media/thu hồi phiên Jitsi riêng. Coverage Spring Boot cho các luồng này chưa đo.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không sửa source/contract. Chỉ tạo fixture và chạy Flyway trên database loopback dùng riêng.
+- Phần còn thiếu / blocker: R69–R71 và API UI22 còn thiếu. Black-Box, API live và Playwright không đủ bằng chứng nghiệm thu C trên Spring Boot.
+- Bước tiếp theo: Chạy lại các bước bị chặn khi route Java tương ứng đã triển khai.
 
 ### 2026-12-24 16:32 (Asia/Saigon) — Phân hệ C / Codex — Điền kết quả vào bộ Lab chung
 
