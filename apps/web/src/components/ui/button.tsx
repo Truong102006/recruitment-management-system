@@ -81,7 +81,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
   const variantClass = variant === 'primary' ? 'primary' : variant === 'danger' ? 'danger' : '';
   const sizeClass = size === 'sm' ? 'sm' : size === 'lg' ? 'lg' : '';
-  const combinedClassName = `btn ${variantClass} ${sizeClass} ${props.className || ''}`.trim();
+  const combinedClassName = `btn ${variantClass} ${sizeClass} ${isLoading ? 'is-loading' : ''} ${props.className || ''}`
+    .replace(/\s+/g, ' ')
+    .trim();
 
   return (
     <button
@@ -97,30 +99,18 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         gap: 'var(--space-2)',
         fontWeight: 'var(--font-weight-medium)',
         borderRadius: 'var(--radius-md)',
-        transition: 'background-color 0.15s ease, opacity 0.15s ease',
+        transition:
+          'background-color 0.15s ease, opacity 0.15s ease, transform 0.18s var(--spring), box-shadow 0.2s ease',
         cursor: disabled || isLoading ? 'not-allowed' : 'pointer',
-        opacity: disabled || isLoading ? 0.6 : 1,
+        opacity: isLoading ? 1 : disabled ? 0.6 : 1,
         ...getVariantStyles(),
         ...getSizeStyles(),
         ...style,
       }}
       {...props}
     >
-      {isLoading && (
-        <span
-          aria-hidden="true"
-          style={{
-            display: 'inline-block',
-            width: '1em',
-            height: '1em',
-            border: '2px solid currentColor',
-            borderRightColor: 'transparent',
-            borderRadius: '50%',
-            animation: 'spin 0.75s linear infinite',
-          }}
-        />
-      )}
-      {children}
+      <span className="btn-label">{children}</span>
+      {isLoading && <span className="btn-spinner" aria-hidden="true" />}
     </button>
   );
 });

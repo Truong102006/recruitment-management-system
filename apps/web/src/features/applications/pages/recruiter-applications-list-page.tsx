@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCompanyContext } from '../../companies/context/company-context';
 import { applicationsApi, type RecruiterApplicationItem } from '../api/applications.api';
@@ -7,6 +7,7 @@ import { DataTable, type ColumnDef } from '../../../components/data-table/data-t
 import { StatusBadge } from '../../../components/ui/status-badge';
 import { ApiException } from '../../../lib/http/api-client';
 import { burst } from '../../../lib/talento-effects';
+import { useSnapRubberBand } from '../../../lib/use-snap-rubber-band';
 import type { ApplicationStatus, JobSummaryDto } from '@rms/contracts/public';
 
 const STATUS_OPTIONS: { value: 'ALL' | ApplicationStatus; label: string }[] = [
@@ -30,6 +31,8 @@ export const RecruiterApplicationsListPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
+  const boardRef = useRef<HTMLDivElement>(null);
+  useSnapRubberBand(boardRef);
 
   // Filters
   const [selectedJobId, setSelectedJobId] = useState<string>('ALL');
@@ -445,7 +448,7 @@ export const RecruiterApplicationsListPage: React.FC = () => {
 
       {viewMode === 'kanban' ? (
         /* Talento Kanban Pipeline Board */
-        <div className="board" style={{ marginTop: '1rem' }}>
+        <div className="board" ref={boardRef} style={{ marginTop: '1rem' }}>
           {KANBAN_STAGES.map((stage) => {
             const stageApps = applications.filter((app) =>
               stage.statuses ? stage.statuses.includes(app.status) : app.status === stage.id,
@@ -462,10 +465,16 @@ export const RecruiterApplicationsListPage: React.FC = () => {
                     Chưa có hồ sơ
                   </div>
                 ) : (
-                  stageApps.map((app) => (
+                  stageApps.map((app, cardIndex) => (
                     <article
                       key={app.applicationId}
-                      className="kc"
+                      className="kc stagger-in"
+                      style={
+                        {
+                          cursor: 'pointer',
+                          ['--i' as string]: cardIndex,
+                        } as React.CSSProperties
+                      }
                       tabIndex={0}
                       onClick={(e) => {
                         if (app.status === 'HIRED') {
@@ -473,7 +482,6 @@ export const RecruiterApplicationsListPage: React.FC = () => {
                         }
                         navigate(`/recruiter/applications/${app.applicationId}`);
                       }}
-                      style={{ cursor: 'pointer' }}
                     >
                       <div className="kc-top">
                         <span
