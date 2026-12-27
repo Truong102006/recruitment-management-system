@@ -34,7 +34,7 @@
 
 ## Tổng quan hiện tại
 
-**BB-C09-PASS IN_REVIEW** — Đặng Trần Thiện / Qoder: BB-C09 đã Pass bằng HTTP thật trên Spring Boot (test tích hợp clock DB cố định 3/3 + lượt live 4 kịch bản); Lab 1 Phân hệ C 10/10 Pass; nhánh `fix/module-c-bb-c09-join-window`, xem báo cáo `20261227-2159-AI-agent-bb-c09-pass`.
+**BB-C09-PASS IN_REVIEW** — Đặng Trần Thiện / Qoder: BB-C09 đã Pass bằng HTTP thật trên Spring Boot (test tích hợp clock DB cố định 3/3 + lượt live 4 kịch bản); Lab 1 Phân hệ C 10/10 Pass; nhánh `fix/module-c-bb-c09-join-window` đã push (commit `e116ad4`), PR #27 vào `main` đang mở, CI còn pending; xem báo cáo `20261227-2159-AI-agent-bb-c09-pass` và `20261227-2200-AI-agent-bb-c09-pr`.
 
 **VERIFY-RMS-ALL-RECIPES IN_REVIEW** — Đặng Trần Thiện / Qoder: đã sửa các lỗi khiến recipe fail và chạy pass toàn bộ `smoke`, `auth-roles`, `module-a..d`, `auth-role-matrix`, `junit`, `backend-java` trên stack cô lập `selftest3` (1 test Spring S3 skip do thiếu `RMS_MINIO_TESTS`); chưa commit/push.
 
@@ -43,6 +43,21 @@
 **PR21-MERGE-MAIN DONE** — PR #21 đã merge lên main GitHub tại 5eda14c, CI trước merge đạt.
 
 **LOCAL-PR21-PULL DONE** — Đã lấy PR #21 tại 4a0978b vào nhánh hiện tại, giữ thay đổi A local.
+
+### 2026-12-27 22:00 (Asia/Saigon) — AI hỗ trợ Đặng Trần Thiện — Tạo PR #27 cho BB-C09
+
+- Mã báo cáo: 20261227-2200-AI-agent-bb-c09-pr
+- Người thực hiện / AI hỗ trợ: Đặng Trần Thiện (yêu cầu) / Qoder (AI hỗ trợ)
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: BB-C09, Phân hệ C — xuất bản nhánh sửa kết quả lên GitHub
+- Trạng thái: IN_REVIEW
+- Nhánh / commit / PR / tích hợp main: `fix/module-c-bb-c09-join-window` → `origin` (commit `e116ad4`) trên `main` (`a8df222`); PR https://github.com/Truong102006/recruitment-management-system/pull/27 (OPEN, MERGEABLE); chưa gộp main
+- Đã hoàn thành: push nhánh và mở PR #27 với mô tả bằng chứng BB-C09 (test tích hợp 3/3, lượt live 4 kịch bản, cập nhật hồ sơ Lab 1/Lab 4); cập nhật dòng tổng quan sổ tiến độ kèm số PR.
+- File / bằng chứng: `progress/README.md`; PR https://github.com/Truong102006/recruitment-management-system/pull/27; commit `e116ad4` trên nhánh.
+- Kiểm tra đã chạy: `gh pr create`/`gh pr view 27` xác nhận PR OPEN, `MERGEABLE`, base `main`; `gh pr checks 27` lúc tạo: các check `backend`, `java-backend`, `benchmark`, `API Benchmark (Spring Boot)`, `End-User UX Benchmark (Playwright Web Vitals)` ở trạng thái `pending`.
+- Kiểm tra chưa chạy / coverage: CI của PR #27 chưa có kết quả cuối; chưa đo coverage cho test mới.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không; chỉ commit báo cáo tiến độ và push lên nhánh PR.
+- Phần còn thiếu / blocker: chờ CI `java-backend` của PR #27 chạy xong và người review merge.
+- Bước tiếp theo: theo dõi CI PR #27; nếu CI fail thì sửa và push bổ sung vào cùng nhánh.
 
 ### 2026-12-27 21:59 (Asia/Saigon) — AI hỗ trợ Đặng Trần Thiện — BB-C09 Pass trên HTTP thật
 
