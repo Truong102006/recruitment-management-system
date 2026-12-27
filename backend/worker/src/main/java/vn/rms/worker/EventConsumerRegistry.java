@@ -113,12 +113,18 @@ public class EventConsumerRegistry {
         createNotification(result.candidateId(), event.id(),
                 hired ? "Chúc mừng! Bạn đã trúng tuyển" : "Kết quả ứng tuyển",
                 result.resultMessage() == null || result.resultMessage().isBlank()
-                        ? "Kết quả ứng tuyển của bạn đã được công bố." : result.resultMessage(),
+                        ? "Kết quả ứng tuyển của bạn đã được công bố." : notificationExcerpt(result.resultMessage()),
                 "APPLICATION", applicationId);
         if (result.email() != null && !result.email().isBlank()) {
             insertEmailDelivery(event.id(), result.candidateId(),
                     hired ? "APPLICATION_RESULT_HIRED" : "APPLICATION_RESULT_REJECTED", result.email());
         }
+    }
+
+    static String notificationExcerpt(String message) {
+        // PostgreSQL varchar(1000) counts Unicode code points, not UTF-16 units.
+        return message.codePointCount(0, message.length()) <= 1000
+                ? message : message.substring(0, message.offsetByCodePoints(0, 999)) + "…";
     }
 
     private void createAuthDelivery(OutboxEventRecord event, String template) {

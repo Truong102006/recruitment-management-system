@@ -111,6 +111,28 @@ public class ApplicationController {
         return new ApiEnvelope<>(applications.review(actor(request), id, body.status(), body.version()));
     }
 
+    @PostMapping("/api/applications/{id}/result/preview")
+    public ApiEnvelope<ApplicationService.ResultPreview> preview(HttpServletRequest request,
+            @PathVariable String id, @Valid @RequestBody ResultRequest body) {
+        return new ApiEnvelope<>(applications.preview(actor(request), id, body));
+    }
+
+    @PostMapping("/api/applications/{id}/result")
+    public ApiEnvelope<ApplicationView> publish(HttpServletRequest request,
+            @PathVariable String id, @Valid @RequestBody ResultRequest body) {
+        String key = request.getHeader("Idempotency-Key");
+        vn.rms.core.application.ApplicationRules.validateIdempotencyKey(key);
+        return new ApiEnvelope<>(applications.publish(actor(request), id, body, key));
+    }
+
+    @PostMapping("/api/applications/{id}/publish-result")
+    public ApiEnvelope<ApplicationView> publishFromDialog(HttpServletRequest request,
+            @PathVariable String id, @Valid @RequestBody ResultRequest.Dialog body) {
+        return new ApiEnvelope<>(applications.publish(actor(request), id,
+                new ResultRequest(body.result(), body.version(), body.message(), body.reason()),
+                request.getHeader("Idempotency-Key")));
+    }
+
     @PostMapping("/api/applications/{id}/withdraw")
     public ApiEnvelope<vn.rms.core.application.ApplicationModels.Mutation> withdraw(
             HttpServletRequest request,

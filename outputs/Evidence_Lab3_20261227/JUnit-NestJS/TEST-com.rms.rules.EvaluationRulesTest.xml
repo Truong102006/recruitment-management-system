@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.rms.rules.EvaluationRulesTest" time="0.048" tests="10" errors="0" skipped="0" failures="0">
+  <testcase name="minimumScoreAndNote" classname="com.rms.rules.EvaluationRulesTest" time="0.012" />
+  <testcase name="maximumScoreAndNote" classname="com.rms.rules.EvaluationRulesTest" time="0.005" />
+  <testcase name="invalidScoreBoundaries" classname="com.rms.rules.EvaluationRulesTest" time="0.004" />
+  <testcase name="earlyNoShow" classname="com.rms.rules.EvaluationRulesTest" time="0.002" />
+  <testcase name="missingRecommendation" classname="com.rms.rules.EvaluationRulesTest" time="0.002" />
+  <testcase name="invalidNote" classname="com.rms.rules.EvaluationRulesTest" time="0.004" />
+  <testcase name="validScorecard" classname="com.rms.rules.EvaluationRulesTest" time="0.001" />
+  <testcase name="incompleteAttendance" classname="com.rms.rules.EvaluationRulesTest" time="0.002" />
+  <testcase name="noShowAtBoundary" classname="com.rms.rules.EvaluationRulesTest" time="0.001" />
+  <testcase name="completedScorecardCannotBeChanged" classname="com.rms.rules.EvaluationRulesTest" time="0.001" />
+</testsuite>

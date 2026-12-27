@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.rms.rules.CohortStatisticsRulesTest" time="0.055" tests="10" errors="0" skipped="0" failures="0">
+  <testcase name="exactly366Days" classname="com.rms.rules.CohortStatisticsRulesTest" time="0.013" />
+  <testcase name="tooLong" classname="com.rms.rules.CohortStatisticsRulesTest" time="0.003" />
+  <testcase name="validCompanyCohort" classname="com.rms.rules.CohortStatisticsRulesTest" time="0.001" />
+  <testcase name="excludesJobsOutsideRange" classname="com.rms.rules.CohortStatisticsRulesTest" time="0.002" />
+  <testcase name="candidateForbidden" classname="com.rms.rules.CohortStatisticsRulesTest" time="0.003" />
+  <testcase name="adminNoDrillDown" classname="com.rms.rules.CohortStatisticsRulesTest" time="0.002" />
+  <testcase name="countsDistinctApplications" classname="com.rms.rules.CohortStatisticsRulesTest" time="0.001" />
+  <testcase name="reversedOrEmpty" classname="com.rms.rules.CohortStatisticsRulesTest" time="0.003" />
+  <testcase name="crossCompanyJob" classname="com.rms.rules.CohortStatisticsRulesTest" time="0.002" />
+  <testcase name="zeroDenominator" classname="com.rms.rules.CohortStatisticsRulesTest" time="0.002" />
+</testsuite>

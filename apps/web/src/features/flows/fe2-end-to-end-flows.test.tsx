@@ -316,7 +316,14 @@ describe('FE2 End-to-End & Integration Flows (FE23 - FE41, Responsive & A11y)', 
       target: { value: 'Chúc mừng bạn đã trúng tuyển vị trí Lead Engineer.' },
     });
 
-    // Confirm publish
+    const previewButton = screen.getByTestId('preview-result-btn');
+    vi.mocked(applicationsApi.previewResult).mockImplementation(async (_, input) => ({
+      publicMessage: input.message,
+    }));
+    fireEvent.click(previewButton);
+    const preview = await screen.findByTestId('result-preview');
+    expect(preview).not.toHaveTextContent('Distributed Systems');
+    expect(applicationsApi.publishResult).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('confirm-publish-result-btn'));
     await waitFor(() => {
       expect(applicationsApi.publishResult).toHaveBeenCalledWith('app-501', {

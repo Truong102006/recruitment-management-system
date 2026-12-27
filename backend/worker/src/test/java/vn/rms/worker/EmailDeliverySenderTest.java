@@ -29,6 +29,28 @@ class EmailDeliverySenderTest {
     private static final HexFormat HEX = HexFormat.of();
 
     @Test
+    void resultEmailContainsOnlyDecisionAndFullPublicMessage() throws Exception {
+        for (String decision : new String[] {"HIRED", "REJECTED"}) {
+            UUID event = UUID.randomUUID();
+            UUID user = UUID.randomUUID();
+            String address = "candidate@example.test";
+            String message = "Đ".repeat(3000);
+            JdbcTemplate jdbc = mock(JdbcTemplate.class);
+            when(jdbc.queryForObject(anyString(), eq(String.class), eq(event), eq(user), eq(decision), eq(address)))
+                    .thenReturn(message);
+            JavaMailSender mail = mock(JavaMailSender.class);
+            when(mail.createMimeMessage()).thenReturn(new MimeMessage(Session.getInstance(new Properties())));
+            var sender = new EmailDeliverySender(jdbc, new ObjectMapper(), mock(AuthTokenEnvelopeDecryptor.class),
+                    mail, "noreply@example.test", "localhost", "https://web.example.test");
+            sender.send(new EmailDeliveryRecord(UUID.randomUUID(), event, user,
+                    "APPLICATION_RESULT_" + decision, address, 1));
+            var sent = forClass(MimeMessage.class);
+            verify(mail).send(sent.capture());
+            assertEquals("Kết quả: " + decision + "\nThông điệp: " + message, sent.getValue().getContent());
+        }
+    }
+
+    @Test
     void authDeliveryUsesDecryptedTokenAndDeterministicMessageId() throws Exception {
         UUID eventId = UUID.randomUUID();
         UUID deliveryId = UUID.randomUUID();

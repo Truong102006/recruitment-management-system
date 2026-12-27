@@ -173,6 +173,17 @@ export const applicationsApi = {
     return result;
   },
 
+  previewResult: (applicationId: string, payload: PublishResultRequest) =>
+    apiClient.post<{ publicMessage: string }>(
+      `/api/applications/${encodeURIComponent(applicationId)}/result/preview`,
+      {
+        version: payload.version,
+        result: payload.result,
+        publicMessage: payload.message,
+        internalReason: payload.reason,
+      },
+    ),
+
   publishResult: async (
     applicationId: string,
     payload: PublishResultRequest,

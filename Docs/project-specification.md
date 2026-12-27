@@ -427,7 +427,13 @@ Mỗi mutation bao gồm kiểm tra quyền hiện tại, validation và transac
 
 ### 3.1.9 UC09 Công bố kết quả tuyển dụng
 
+**Spring Boot, BB-D08.** Worker đối chiếu sự kiện công bố với hồ sơ, người nhận và quyết định. Email chứa HIRED hoặc REJECTED cùng toàn bộ thông điệp công khai (tối đa 3.000 ký tự), không đưa lý do nội bộ, điểm hay mã giao nhận vào nội dung. Thông báo trong ứng dụng giữ nguyên nội dung đến 1.000 điểm mã Unicode. Nếu dài hơn, hệ thống giữ 999 điểm mã đầu và thêm dấu `…` như NestJS. Hồ sơ giữ nguyên thông điệp đầy đủ.
+
 **Mục tiêu và kích hoạt:** Công bố quyết định cuối mà không lộ đánh giá nội bộ. Recruiter xác nhận preview kết quả trên UI23.
+
+**Kiểm thử UC09 / BR13 (BB-D06, E2E-D02)** Trên nhánh D với NestJS và Spring Boot, UI23 gọi `POST /api/applications/:id/result/preview` trước khi cho xác nhận. Chỉ hiển thị kết quả và thông điệp công khai. Chỉnh sửa phải xem trước lại. Với hồ sơ INTERVIEWED, xem trước giữ nguyên trạng thái và thời điểm công bố trống. Khi xác nhận, UI23 dùng adapter `POST /api/applications/:id/publish-result` hiện có thay cho đường dẫn `/result` trong thiết kế. Giữ nguyên nghiệp vụ báo cáo gốc.
+
+**Spring Boot, UC09, ST-DEF-03.** Cả ba POST dùng quyền tuyển dụng trong công ty của hồ sơ. Xem trước trả `result` và `publicMessage`. POST `/result` nhận `result, version, publicMessage, internalReason?` và yêu cầu `Idempotency-Key`. POST `/publish-result` nhận `result, version, message, reason?`, tự tạo khóa ổn định theo người dùng và nội dung nếu thiếu. Khi thành công, trả ApplicationView. HIRED cần INTERVIEWED, có phỏng vấn hoàn tất, đủ phiếu cho người phỏng vấn đã dự và không còn lịch mở. REJECTED cần lý do riêng, chặn lịch đã xác nhận và hủy đề xuất còn mở. Lưu kết quả, lịch sử và một sự kiện trong cùng giao dịch. Lặp cùng khóa và nội dung trả hồ sơ đã công bố, đổi nội dung với cùng khóa trả 409. Testcontainers kiểm tra quyền, phiên bản, dữ liệu riêng và gửi lại. E2E-D02 kiểm tra xem trước không ghi trạng thái và ứng viên chỉ đọc được kết quả công khai.
 
 **Dữ liệu vào và đầu ra:** result, publicMessage, internalReason, version, key. Đầu ra: Status cuối, publishedAt, History và Outbox cùng commit.
 
@@ -550,6 +556,8 @@ Mỗi mutation bao gồm kiểm tra quyền hiện tại, validation và transac
 ### 3.1.13 UC13 Đánh giá và xác nhận hoàn tất phỏng vấn
 
 **Mục tiêu và kích hoạt:** Ghi nhận tham dự và đánh giá đủ điều kiện để kết thúc phỏng vấn. Ghi attendance, lưu phiếu, complete/no-show hoặc mark-interviewed.
+
+**Spring Boot, R53 và R54.** Recruiter đúng phạm vi doanh nghiệp đọc phiếu qua `GET /api/applications/:id/evaluations`, theo thứ tự thời điểm nộp rồi ID. `POST /api/applications/:id/mark-interviewed` nhận `version`, yêu cầu INTERVIEW_SCHEDULED, có lịch đã hoàn tất, đủ phiếu bắt buộc và không còn lịch mở. Thành công chuyển sang INTERVIEWED, tăng phiên bản, ghi lịch sử và sự kiện trong cùng giao dịch. Phiên bản cũ hoặc trạng thái không hợp lệ trả 409. Quy tắc hoàn tất của báo cáo gốc giữ nguyên.
 
 **Dữ liệu vào và đầu ra:** Điểm, note, attendance, lý do và version theo đối tượng. Đầu ra: Phiếu nội bộ; COMPLETED/NO_SHOW hoặc INTERVIEWED hợp lệ.
 

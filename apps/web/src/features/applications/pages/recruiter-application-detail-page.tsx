@@ -30,6 +30,8 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
   const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
 
   // UI23: Publish Result Dialog state (UC09, BR13)
+  const [preview, setPreview] = useState<{ id: string; version: number; message: string }>();
+  const hasPreview = preview && preview.id === id && preview.version === application?.version;
   const [showResultModal, setShowResultModal] = useState<boolean>(false);
   const [resultChoice, setResultChoice] = useState<ResultStatus>('HIRED');
   const [resultMessage, setResultMessage] = useState<string>('');
@@ -206,12 +208,18 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
     setResultModalError(null);
 
     try {
-      await applicationsApi.publishResult(id, {
+      const payload = {
         result: resultChoice,
         message: resultMessage.trim(),
         reason: resultChoice === 'REJECTED' ? rejectReason.trim() : undefined,
         version: application.version,
-      });
+      };
+      if (!hasPreview) {
+        const response = await applicationsApi.previewResult(id, payload);
+        setPreview({ id, version: application.version, message: response.publicMessage });
+        return;
+      }
+      await applicationsApi.publishResult(id, payload);
       setShowResultModal(false);
       setSuccessMessage(`Đã công bố kết quả tuyển dụng: ${resultChoice} thành công!`);
       await loadData();
@@ -783,7 +791,11 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
                     type="button"
                     className="btn"
                     data-testid="publish-result-modal-btn"
-                    onClick={() => setShowResultModal(true)}
+                    onClick={() => {
+                      setPreview(undefined);
+                      setResultModalError(null);
+                      setShowResultModal(true);
+                    }}
                     style={{
                       width: '100%',
                       background: 'var(--green)',
@@ -901,7 +913,7 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
       {/* UI23: Dialog Công bố kết quả tuyển dụng (UC09, BR13) */}
       <Dialog
         open={showResultModal}
-        onClose={() => setShowResultModal(false)}
+        onClose={() => !publishingResult && setShowResultModal(false)}
         title="Công bố kết quả tuyển dụng (UI23)"
         description="Quy tắc nghiệp vụ UC09: Công bố trạng thái HIRED hoặc REJECTED. Lý do từ chối nội bộ tuyệt đối không gửi cho ứng viên (BR13)."
       >
@@ -922,102 +934,133 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
             </div>
           )}
 
-          {/* Result Selection */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}>
-              Kết quả tuyển dụng <span style={{ color: 'var(--color-danger)' }}>*</span>
-            </label>
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <label
-                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}
-              >
-                <input
-                  type="radio"
-                  name="resultChoice"
-                  data-testid="result-hired-radio"
-                  value="HIRED"
-                  checked={resultChoice === 'HIRED'}
-                  onChange={() => setResultChoice('HIRED')}
-                />
-                <span style={{ color: '#16a34a', fontWeight: 600 }}>Tuyển dụng (HIRED)</span>
-              </label>
-
-              <label
-                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}
-              >
-                <input
-                  type="radio"
-                  name="resultChoice"
-                  data-testid="result-rejected-radio"
-                  value="REJECTED"
-                  checked={resultChoice === 'REJECTED'}
-                  onChange={() => setResultChoice('REJECTED')}
-                />
-                <span style={{ color: '#dc2626', fontWeight: 600 }}>Từ chối (REJECTED)</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Public Message for Candidate */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label
-              htmlFor="result-message"
-              style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}
+          {hasPreview ? (
+            <section data-testid="result-preview" style={{ marginBottom: '1rem' }}>
+              <strong>
+                Ứng viên sẽ nhận được kết quả {resultChoice === 'HIRED' ? 'trúng tuyển' : 'từ chối'}
+              </strong>
+              <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{preview.message}</p>
+            </section>
+          ) : (
+            <fieldset
+              disabled={publishingResult}
+              style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}
             >
-              Thông điệp gửi cho ứng viên <span style={{ color: 'var(--color-danger)' }}>*</span>
-            </label>
-            <textarea
-              id="result-message"
-              data-testid="result-message-input"
-              rows={3}
-              value={resultMessage}
-              onChange={(e) => setResultMessage(e.target.value)}
-              placeholder="VD: Cảm ơn bạn đã tham gia buổi phỏng vấn. Ban tuyển dụng Talento rất hân hạnh thông báo..."
-              style={{
-                width: '100%',
-                padding: '0.6rem 0.8rem',
-                borderRadius: '6px',
-                border: '1px solid var(--color-border)',
-                fontSize: '0.9rem',
-              }}
-            />
-          </div>
+              {/* Result Selection */}
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  Kết quả tuyển dụng <span style={{ color: 'var(--color-danger)' }}>*</span>
+                </label>
+                <div style={{ display: 'flex', gap: '1rem' }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="resultChoice"
+                      data-testid="result-hired-radio"
+                      value="HIRED"
+                      checked={resultChoice === 'HIRED'}
+                      onChange={() => setResultChoice('HIRED')}
+                    />
+                    <span style={{ color: '#16a34a', fontWeight: 600 }}>Tuyển dụng (HIRED)</span>
+                  </label>
 
-          {/* Internal Reject Reason (BR13: Required for REJECTED, strictly hidden from candidate) */}
-          {resultChoice === 'REJECTED' && (
-            <div style={{ marginBottom: '1.25rem' }}>
-              <label
-                htmlFor="reject-reason"
-                style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}
-              >
-                Lý do từ chối nội bộ (BR13) <span style={{ color: 'var(--color-danger)' }}>*</span>
-              </label>
-              <textarea
-                id="reject-reason"
-                data-testid="reject-reason-input"
-                rows={2}
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                placeholder="Ghi chú nội bộ đánh giá năng lực chưa phù hợp (không bao giờ gửi cho ứng viên)..."
-                style={{
-                  width: '100%',
-                  padding: '0.6rem 0.8rem',
-                  borderRadius: '6px',
-                  border: '1px solid var(--color-border)',
-                  fontSize: '0.9rem',
-                }}
-              />
-              <small style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
-                Bảo mật BR13: Lý do này chỉ lưu nội bộ phục vụ báo cáo và kiểm duyệt, ứng viên không
-                thấy.
-              </small>
-            </div>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="resultChoice"
+                      data-testid="result-rejected-radio"
+                      value="REJECTED"
+                      checked={resultChoice === 'REJECTED'}
+                      onChange={() => setResultChoice('REJECTED')}
+                    />
+                    <span style={{ color: '#dc2626', fontWeight: 600 }}>Từ chối (REJECTED)</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Public Message for Candidate */}
+              <div style={{ marginBottom: '1rem' }}>
+                <label
+                  htmlFor="result-message"
+                  style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}
+                >
+                  Thông điệp gửi cho ứng viên{' '}
+                  <span style={{ color: 'var(--color-danger)' }}>*</span>
+                </label>
+                <textarea
+                  id="result-message"
+                  maxLength={3000}
+                  data-testid="result-message-input"
+                  rows={3}
+                  value={resultMessage}
+                  onChange={(e) => setResultMessage(e.target.value)}
+                  placeholder="VD: Cảm ơn bạn đã tham gia buổi phỏng vấn. Ban tuyển dụng Talento rất hân hạnh thông báo..."
+                  style={{
+                    width: '100%',
+                    padding: '0.6rem 0.8rem',
+                    borderRadius: '6px',
+                    border: '1px solid var(--color-border)',
+                    fontSize: '0.9rem',
+                  }}
+                />
+              </div>
+
+              {/* Internal Reject Reason (BR13: Required for REJECTED, strictly hidden from candidate) */}
+              {resultChoice === 'REJECTED' && (
+                <div style={{ marginBottom: '1.25rem' }}>
+                  <label
+                    htmlFor="reject-reason"
+                    style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}
+                  >
+                    Lý do từ chối nội bộ (BR13){' '}
+                    <span style={{ color: 'var(--color-danger)' }}>*</span>
+                  </label>
+                  <textarea
+                    id="reject-reason"
+                    data-testid="reject-reason-input"
+                    rows={2}
+                    value={rejectReason}
+                    onChange={(e) => setRejectReason(e.target.value)}
+                    placeholder="Ghi chú nội bộ đánh giá năng lực chưa phù hợp (không bao giờ gửi cho ứng viên)..."
+                    style={{
+                      width: '100%',
+                      padding: '0.6rem 0.8rem',
+                      borderRadius: '6px',
+                      border: '1px solid var(--color-border)',
+                      fontSize: '0.9rem',
+                    }}
+                  />
+                  <small style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
+                    Bảo mật BR13: Lý do này chỉ lưu nội bộ phục vụ báo cáo và kiểm duyệt, ứng viên
+                    không thấy.
+                  </small>
+                </div>
+              )}
+            </fieldset>
           )}
-
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
             <button
               type="button"
-              onClick={() => setShowResultModal(false)}
+              disabled={publishingResult}
+              onClick={() => {
+                setResultModalError(null);
+                if (hasPreview) setPreview(undefined);
+                else setShowResultModal(false);
+              }}
               style={{
                 padding: '0.55rem 1.2rem',
                 borderRadius: '6px',
@@ -1026,11 +1069,11 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
                 cursor: 'pointer',
               }}
             >
-              Hủy
+              {hasPreview ? 'Chỉnh sửa' : 'Hủy'}
             </button>
             <button
               type="button"
-              data-testid="confirm-publish-result-btn"
+              data-testid={hasPreview ? 'confirm-publish-result-btn' : 'preview-result-btn'}
               disabled={publishingResult}
               onClick={() => void handleConfirmPublishResult()}
               style={{
@@ -1044,7 +1087,13 @@ export const RecruiterApplicationDetailPage: React.FC = () => {
                 opacity: publishingResult ? 0.7 : 1,
               }}
             >
-              {publishingResult ? 'Đang công bố...' : 'Xác nhận công bố kết quả'}
+              {hasPreview
+                ? publishingResult
+                  ? 'Đang công bố…'
+                  : 'Xác nhận công bố kết quả'
+                : publishingResult
+                  ? 'Đang tải…'
+                  : 'Xem trước'}
             </button>
           </div>
         </div>

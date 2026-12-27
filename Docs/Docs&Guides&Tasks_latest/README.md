@@ -18,7 +18,7 @@ Thư mục này chứa toàn bộ bộ tài liệu chuẩn hóa, hướng dẫn 
   - `Lab1_BlackBox_TestCases_RMS.xlsx`: 48 Black-Box Test Cases (`Module_A..Module_D`) — **37 Pass / 0 Fail / 11 Untested (`77.08%`)**.
   - `Lab2_Unit_Integration_TestCases_RMS.xlsx`: 80 Unit/Function Test Cases (`Function1..Function8`) — **80/80 Passed (`100%`)**.
   - `Lab3_Automation_JUnit_Guide_RMS.docx`: Hướng dẫn & tổng hợp kiểm thử tự động 3 tầng (Spring Boot backend + `tests/junit/` **80/80 offline** + Playwright E2E).
-  - `Lab4_Unit_Test_Defect_Log_RMS.xlsx` & `Lab4_System_Test_Defect_Log_RMS.xlsx`: Sổ theo dõi lỗi Unit (`UT-DEF-01..04`, `UT-A-J01..03` Closed; `UT-DEF-05` Open — thiếu R53–R56 Spring Boot) & System Test (`ST-DEF-01,02`, `DEF-A-12`, `ST-A-J01..03`, `CR-B-NEW-07` Closed; `ST-DEF-03` Open — UI23 chưa mount).
+  - `Lab4_Unit_Test_Defect_Log_RMS.xlsx` & `Lab4_System_Test_Defect_Log_RMS.xlsx`: Sổ theo dõi lỗi Unit (`UT-DEF-01..04`, `UT-A-J01..03` Closed; `UT-DEF-05` Closed trên `feat/module-d` sau khi bổ sung R53–R56) & System Test (`ST-DEF-01,02`, `DEF-A-12`, `ST-A-J01..03`, `CR-B-NEW-07` Closed; `ST-DEF-03` đến `ST-DEF-05` Closed trên `feat/module-d` sau khi kiểm UI23 và Mailpit).
   - `Lab4_Static_Testing_And_Code_Review_Defect_List.xlsx`: Sổ lỗi **Static Testing** gồm `DOC-REV-01..08` (Closed) và 32 mã `CR-DEF`/`CR-*-NEW`/`CR-A-J*` (Closed).
   - `Lab4_Test_Report_And_RTM_RMS.docx`: Báo cáo tổng hợp Lab 4 hợp nhất kết quả 4 Phân hệ, White-Box/Automation/Static Testing, giới hạn tồn đọng trung thực và Master Test Catalog.
   - `results/`: Bằng chứng gốc của từng phân hệ (`Module_A..Module_D/result_template.md`) giữ nguyên vẹn.

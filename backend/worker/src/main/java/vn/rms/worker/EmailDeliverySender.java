@@ -59,6 +59,23 @@ public class EmailDeliverySender {
     }
 
     private MailContent buildContent(EmailDeliveryRecord delivery) throws Exception {
+        if ("APPLICATION_RESULT_HIRED".equals(delivery.templateCode())
+                || "APPLICATION_RESULT_REJECTED".equals(delivery.templateCode())) {
+            String decision = delivery.templateCode().substring("APPLICATION_RESULT_".length());
+            String message = jdbcTemplate.queryForObject("""
+                    SELECT a.result_message FROM outbox_event e
+                    JOIN application a ON a.id = e.aggregate_id
+                    JOIN user_account u ON u.id = a.candidate_id
+                    WHERE e.id = ? AND e.event_type = 'application.result_published'
+                      AND a.candidate_id = ? AND a.status = ? AND u.email = ?
+                      AND a.result_published_at IS NOT NULL
+                    """, String.class, delivery.eventId(), delivery.userId(), decision, delivery.recipientEmail());
+            if (message == null || message.isBlank()) {
+                throw new IllegalStateException("Public result unavailable");
+            }
+            return new MailContent("Kết quả ứng tuyển", "Kết quả: " + decision + "\nThông điệp: " + message);
+        }
+
         if ("AUTH_VERIFY_EMAIL".equals(delivery.templateCode())
                 || "AUTH_RESET_PASSWORD".equals(delivery.templateCode())) {
             JsonNode event = loadEventPayload(delivery.eventId());

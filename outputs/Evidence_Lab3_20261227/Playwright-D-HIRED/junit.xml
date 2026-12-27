@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites id="" name="" tests="6" failures="0" skipped="0" errors="0" time="26.329833">
+<testsuite name="module-d.spec.ts" timestamp="2026-12-27T16:23:13.617Z" hostname="desktop" tests="6" failures="0" skipped="0" time="24.194" errors="0">
+<testcase name="UI22 → UI23 › E2E-D01 — điểm danh, nộp phiếu và chốt COMPLETED" classname="module-d.spec.ts" time="6.471">
+</testcase>
+<testcase name="UI22 → UI23 › E2E-D02 — công bố kết quả và kiểm tra dữ liệu ứng viên" classname="module-d.spec.ts" time="5.715">
+</testcase>
+<testcase name="E2E-D01 — ABSENT cần lý do, NO_SHOW phải đợi 30 phút" classname="module-d.spec.ts" time="4.221">
+</testcase>
+<testcase name="E2E-D04 Admin — xem thống kê toàn hệ thống" classname="module-d.spec.ts" time="2.039">
+</testcase>
+<testcase name="E2E-D03 — đọc và đánh dấu đã đọc thông báo thật" classname="module-d.spec.ts" time="2.574">
+</testcase>
+<testcase name="E2E-D04 — UI25 áp dụng ngày đã chọn và đếm riêng từng hồ sơ" classname="module-d.spec.ts" time="3.174">
+</testcase>
+</testsuite>
+</testsuites>
