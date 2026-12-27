@@ -6,6 +6,7 @@ import {
   type BrowserContext,
 } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { loginWithRetry, retryAfterSeconds } from './support/login';
 
 const API_BASE = process.env.E2E_API_URL ?? 'http://127.0.0.1:3000/api';
 const WEB_ORIGIN = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173';
@@ -21,10 +22,18 @@ const JOB_DESCRIPTION =
   'Exercises CV upload, apply flow, duplicate prevention, CV replacement, review, withdraw, and saved jobs.';
 
 async function apiLogin(request: APIRequestContext, email: string, password: string) {
-  const loginRes = await request.post(`${API_BASE}/auth/login`, {
+  let loginRes = await request.post(`${API_BASE}/auth/login`, {
     headers: { Origin: WEB_ORIGIN },
     data: { email, password },
   });
+  for (let attempt = 0; loginRes.status() === 429 && attempt < 4; attempt += 1) {
+    const body = await loginRes.json().catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, (retryAfterSeconds(body) + 1) * 1000));
+    loginRes = await request.post(`${API_BASE}/auth/login`, {
+      headers: { Origin: WEB_ORIGIN },
+      data: { email, password },
+    });
+  }
   expect(loginRes.status()).toBe(200);
   const sessionRes = await request.get(`${API_BASE}/auth/session`);
   expect(sessionRes.status()).toBe(200);
@@ -35,15 +44,7 @@ async function apiLogin(request: APIRequestContext, email: string, password: str
 }
 
 async function uiLogin(page: Page, email: string, password: string, target: string) {
-  await page.goto(`/login?returnTo=${encodeURIComponent(target)}`);
-  await page.getByLabel('Địa chỉ email').fill(email);
-  await page.locator('#login-password').fill(password);
-  const waitLogin = page.waitForResponse(
-    (r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST',
-  );
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  expect((await waitLogin).status()).toBe(200);
-  await expect(page).toHaveURL(new RegExp(`${target.replaceAll('/', '\\/')}`));
+  await loginWithRetry(page, email, password, target);
 }
 
 async function createPublishedJob(

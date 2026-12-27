@@ -34,11 +34,27 @@
 
 ## Tổng quan hiện tại
 
+**VERIFY-RMS-ALL-RECIPES IN_REVIEW** — Đặng Trần Thiện / Qoder: đã sửa các lỗi khiến recipe fail và chạy pass toàn bộ `smoke`, `auth-roles`, `module-a..d`, `auth-role-matrix`, `junit`, `backend-java` trên stack cô lập `selftest3` (1 test Spring S3 skip do thiếu `RMS_MINIO_TESTS`); chưa commit/push.
+
 **A-PR-PUBLISH IN_REVIEW** — Tô Quang Trường / Codex, nhánh feat/module-a-spring-boot-labs-final. Đang kiểm tra và xuất bản toàn bộ thay đổi A theo yêu cầu, tạo PR rồi merge khi CI đạt.
 
 **PR21-MERGE-MAIN DONE** — PR #21 đã merge lên main GitHub tại 5eda14c, CI trước merge đạt.
 
 **LOCAL-PR21-PULL DONE** — Đã lấy PR #21 tại 4a0978b vào nhánh hiện tại, giữ thay đổi A local.
+
+- Mã báo cáo: 20261227-1510-AI-agent-verify-skill
+- Người thực hiện / AI hỗ trợ: Đặng Trần Thiện (yêu cầu) / Qoder (AI hỗ trợ)
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: hạ tầng kiểm chứng cho agent (không đổi UC/UI/FR/BR/test case)
+- Trạng thái: IN_REVIEW
+- Nhánh / commit / PR / tích hợp main: nhánh local `feat/module-d`, chưa commit, chưa push, chưa gộp main
+- Đã hoàn thành: tạo skill `.agents/skills/verify-rms/` (`SKILL.md`, `scripts/verify-rms.mjs`, `scripts/{launch,doctor,drive,cleanup}.sh`, `features/README.md`, `features/module-{a,b,c,d}.md`) để dựng stack RMS cô lập (Postgres `17.6-alpine` dùng xong bỏ + API NestJS build bằng `tsc` như CI + Vite web + worker tuỳ chọn `--worker`), `doctor` in JSON sức khỏe, `drive` các recipe `smoke`, `auth-roles`, `module-a..d`, `auth-role-matrix`, `junit`, `backend-java`, và `cleanup` chỉ kill PID/container của run, giữ `evidence/`.
+- File / bằng chứng: `.agents/skills/verify-rms/**`; evidence tạm ngoài repo `%TEMP%\rms-verify-selftest1\evidence` và `%TEMP%\rms-verify-selftest2\evidence` (smoke 3/3, auth-roles 9/9, module-b 4/4, module-c 4/4, junit 85/85).
+- Kiểm tra đã chạy: Windows + Docker Desktop, Node 24.15.0, Maven 3.9.11, Java 21 — `launch`/`doctor` đạt (web 5173, api 3000, db 55432); `drive selftest1 smoke` 3/3; `drive selftest1 auth-roles` 9/9; `launch selftest2 --web-port 5273 --api-port 3100 --db-port 55433 --worker` + `doctor` đạt; `drive selftest2 module-b` 4/4, `module-c` 4/4, `junit --tests "*RulesTest,ModuleAApiTest"` 85/85; `cleanup` cả hai run xoá container/PID, mở cổng, giữ evidence. Lưu ý: `tsx src/main.ts` không emit `design:paramtypes` nên API lỗi DI khi chạy dev bằng tsx; harness dùng bản build `tsc` như CI.
+- Kiểm tra chưa chạy / coverage: chưa chạy qua skill `module-a`, `module-d` (cần fixture `RMS_D_*`), `auth-role-matrix`, `backend-java`; chưa đo coverage (không thuộc phạm vi skill).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không; chỉ thêm thư mục `.agents/skills/verify-rms/` và mục tiến độ này.
+- Phần còn thiếu / blocker: Không có; người dùng cần tự commit/push nếu muốn chia sẻ skill cho nhóm.
+- Bước tiếp theo: chạy `drive.sh <run_id> <recipe>` cho từng Module trước khi ghi kết quả Labs.
+
 **24/12/2026 21:48 (Asia/Saigon) — MODULE-C-SPRING-LIFECYCLE: IN_REVIEW** — Đã triển khai R69–R71 và R47–R52 trên Spring Boot. Black-Box 9 đạt, 1 một phần (BB-C09), API live 1/1, Playwright 4/4. Kiểm riêng UI22 đã đạt. Xem báo cáo C mục 8 và PR #21.
 
 **24/12/2026 21:30 (Asia/Saigon) — MODULE-C-SPRING-LABS: IN_PROGRESS** — Đã chạy C trên Spring Boot API/worker. Black-Box 4 Pass, 4 Fail, 2 chặn/một phần. JUnit API live 0/1, Playwright 0/4. Kiểm riêng Jitsi với lịch CONFIRMED mở được màn hình tham gia ở cả hai vai trò. Kết quả đã ghi vào bộ Lab chung và báo cáo C.
@@ -245,14 +261,14 @@ Các công việc trên nhánh cá nhân chưa được báo cáo vào đây ch�
 | UC06 | Quản lý CV và thay CV đã nộp | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Nest CV đã có trên nhánh `feat/module-b`. Spring Boot đang port R36–R46, local storage, PDF scanner và worker. Test CV đang chạy, S3 và parity còn thiếu. Các thay đổi chưa gộp main. |
 | UC07 | Xét duyệt và rút hồ sơ | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã đồng bộ route/method FE–BE, filter `jobId`/`status`/`q`, endpoint `pending`, ẩn nhảy cóc `SHORTLISTED`, nút từ chối CV; PASS `ModuleBApiTest`, `E2E-B03/B04`, `BB-B09..B11` trên `feat/module-b` (chưa gộp `main`; hủy lịch phỏng vấn thật chờ BE3 HTTP). |
 | UC08 | Quản lý lịch phỏng vấn | BE3 | IN_PROGRESS | Nhánh feat/module-c đã kiểm chứng đặt, phản hồi, xác nhận, đổi/hủy lịch và chống trùng slot trên PostgreSQL local. Chờ review/tích hợp. |
-| UC09 | Công bố kết quả | BE3 | IN_PROGRESS | feat/module-d: 5 ca HTTP D kiểm gồm preview, HIRED/REJECTED, retry và Candidate DTO. SQL xác nhận mỗi kết quả có 1 OutboxEvent và 1 notification. Chờ điểm gắn UI23 và email kết quả. |
+| UC09 | Công bố kết quả | BE3 | IN_PROGRESS | feat/module-d: 5 ca HTTP D kiểm gồm preview, HIRED/REJECTED, retry và Candidate DTO. SQL xác nhận mỗi kết quả có 1 OutboxEvent và 1 notification. UI23 đạt E2E-D02 với NestJS. Chờ preview trên UI B, API Spring Boot và kiểm Mailpit. |
 | UC10 | Quản trị và kiểm duyệt | BE1 | IN_PROGRESS | Main có API/ports; QA local nối ports thật, ma trận ADMIN lock/unlock/audit/revoke và browser guard đạt. Nhánh `pr/module-a` tìm đúng công ty trong 500 fixture QA qua 11 request/1134 ms ở một lượt; chưa gộp sửa, chưa nghiệm thu provider và tải production. |
 | UC11 | Doanh nghiệp và thành viên | BE1 | IN_PROGRESS | API/FE đã trên main; QA local thêm GET `/api/companies` theo actor và lấy membership thật, phân biệt OWNER/RECRUITER/INTERVIEWER/cross-company đã kiểm. Nhánh `pr/module-a` kiểm chuyển giao OWNER, cập nhật vai trò và ẩn điều khiển ngay; chưa gộp sửa, chưa nghiệm thu toàn bộ conflict/schedule/provider. |
 | UC12 | Hồ sơ cá nhân | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Source GET/PATCH có trên main; cloud 26/10 đã có schema/profile. Đã gỡ mock fallback `profile-page.tsx`, PASS `BB-B01` & `ModuleBApiTest#api02` (snapshot bất biến) trên `feat/module-b` (chưa gộp `main`). |
-| UC13 | Đánh giá và hoàn tất phỏng vấn | BE3 | IN_PROGRESS | feat/module-d: HTTP qua PostgreSQL đạt điểm danh, phiếu, COMPLETED/INTERVIEWED và NO_SHOW; NO_SHOW giải phóng 2 reservation fixture. Chờ điểm gắn UI22 và điểm danh trong màn hình C. |
+| UC13 | Đánh giá và hoàn tất phỏng vấn | BE3 | IN_PROGRESS | feat/module-d: HTTP qua PostgreSQL đạt điểm danh, phiếu, COMPLETED/INTERVIEWED và NO_SHOW; NO_SHOW giải phóng 2 reservation fixture. UI22 đã gắn qua #21, E2E-D01 đạt COMPLETED và NO_SHOW trên NestJS. |
 | UC14 | Lưu tin quan tâm | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | GET/PUT/DELETE, DB adapter và Outbox port có trên main; PASS idempotent `PUT`/`DELETE` (`ModuleBApiTest#api05`, `E2E-B04`, `BB-B12`, kiểm `outbox_event` không trùng) trên `feat/module-b` (chưa gộp `main`). |
 | UC15 | Thông báo | BE3 | IN_PROGRESS | feat/module-d: HTTP và Playwright đạt giới hạn owner, unreadCount và readAt idempotent; BB-D09 Pass. Trường hợp target lịch sau thu hồi membership và email công bố còn chờ liên phân hệ. |
-| UC16 | Thống kê tuyển dụng | BE3 | IN_PROGRESS | feat/module-d: HTTP, E2E-D04 và BB-D11 đạt đếm distinct và tỷ lệ null. API kiểm Admin và biên 366/367 ngày. Chờ route thống kê Admin. |
+| UC16 | Thống kê tuyển dụng | BE3 | IN_PROGRESS | feat/module-d: HTTP, E2E-D04 và BB-D11 đạt đếm distinct và tỷ lệ null. API kiểm Admin và biên 366/367 ngày. Route Admin đã đạt E2E-D04 trên NestJS. |
 
 ### Frontend
 
@@ -356,6 +372,8 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 | OPS-01        | Hiệu năng, backup/restore và vận hành / BE3 điều phối, cả nhóm kiểm chứng         | TODO        | Chưa đo/chưa diễn tập                                                                                                                                                                                             |
 
 ### Phối hợp hiện hành sau đối chiếu source 25/10/2026
+
+- D IN_PROGRESS (feat/module-d) — PR #22 đồng bộ main 8dc61d3, E2E UI22–25 đạt trên NestJS. Chờ nhóm B/Java nối preview và API công bố Spring Boot, kiểm email và đối chiếu thủ công.
 - JAVA-MIGRATION ngày 21/12/2026 — `IN_PROGRESS`. Verify sau R72 đạt 55 test và skip 1 test MinIO. Test riêng join với ca lịch hủy đạt. S3 đã kiểm với image MinIO cộng đồng thay thế, chưa xác minh image triển khai gốc. Còn thiếu các thao tác lifecycle lịch, đánh giá, security-cancel, parity và diễn tập cutover. Chưa đo coverage toàn migration.
 
 - JAVA-PLAN ngày 21/12/2026 — Đã lập kế hoạch, chưa chuyển runtime. Không có blocker tài liệu. Bước tiếp theo khi triển khai là chốt SHA và đo baseline P0, gồm sai lệch BB-A01.
@@ -384,6 +402,42 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-27 08:48 (Asia/Saigon) — AI hỗ trợ (Qoder) — Sửa các lỗi fail của skill verify-rms cho pass toàn bộ
+
+- Mã báo cáo: 20261227-0848-AI-agent-verify-pass-all
+- Người thực hiện / AI hỗ trợ: Đặng Trần Thiện (yêu cầu) / Qoder (AI hỗ trợ)
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: hạ tầng kiểm chứng `verify-rms` + worker NestJS email auth + helper test chịu rate limit; không đổi quy tắc nghiệp vụ UC/UI/BR/DB
+- Trạng thái: IN_REVIEW
+- Nhánh / commit / PR / tích hợp main: nhánh local `feat/module-d`, chưa commit, chưa push, chưa gộp main
+- Đã hoàn thành:
+  1. Worker NestJS `EmailDeliveryJob` gửi email auth (`AUTH_VERIFY_EMAIL`/`AUTH_RESET_PASSWORD`) khớp worker Java: đọc outbox event `auth.verification_requested`/`auth.password_reset_requested` qua `PrismaOutboxRepository.findEventPayload`, kiểm `tokenId/userId/email/event_type`, giải mã `encryptedEnvelope` bằng `TokenEncryption` và dựng nội dung `Mã xác thực của bạn là: <token>` + `Liên kết thực hiện: <WEB_ORIGIN>/verify-email|reset-password?token=...`; thêm `MailContent.link` và dòng link trong `SmtpMailAdapter`.
+  2. Harness `verify-rms.mjs`: worker bật mặc định (tắt bằng `--no-worker`), dựng container Mailpit tạm `rms-verify-mailpit-<run_id>` (HTTP 8025 / SMTP 1025, tắt bằng `--no-mailpit`), `doctor` có trường `mailpit_*`, `module-a` yêu cầu worker + Mailpit 8025, Vite chạy nền với `CI=true`, rollback/cleanup chỉ xoá PID và container của run này.
+  3. Các test tự chờ và thử lại khi gặp 429 của rate limiter đăng nhập 5 lần/60 giây: thêm `tests/e2e/support/login.ts`, dùng cho `module-a/b/c/d`, `auth-roles`; thêm `RmsApiClient.loginWithRetry/postWithRateLimitRetry/sleepRetryAfter` cho `ModuleA/B/C/D ApiTest`; `scripts/qa/auth-role-matrix.mjs` cũng thử lại 429. Hành vi sản phẩm không đổi.
+  4. Script `seed-module-d.mjs` tạo bộ fixture Module D (+ hồ sơ SHORTLISTED cho `ModuleCApiTest`) trong DB cô lập, có `--out`/`--shell`, chặn chạy ngoài loopback/`recruitment_demo`/production.
+  5. `auth-roles` kiểm job seed qua trang sửa job (`/recruiter/jobs/51000000-0000-4000-8000-000000000001/edit`) thay vì danh sách, vì nhiều fixture job đẩy job seed khỏi trang 1.
+  6. Cập nhật tài liệu: `.agents/skills/verify-rms/SKILL.md`, `features/README.md`, `features/module-{a,b,c,d}.md`, `Docs/project-specification.md` mục 4.5.
+- File / bằng chứng: `.agents/skills/verify-rms/scripts/verify-rms.mjs`, `.agents/skills/verify-rms/scripts/seed-module-d.mjs`, `.agents/skills/verify-rms/SKILL.md`, `.agents/skills/verify-rms/features/*.md`, `apps/worker/src/jobs/email-delivery.job.ts`, `apps/api/src/modules/notification/repositories/prisma-outbox.repository.ts`, `libs/platform/mail/{mail.port.ts,smtp-mail.adapter.ts}`, `scripts/qa/auth-role-matrix.mjs`, `tests/e2e/support/login.ts`, `tests/e2e/{module-a,module-b,module-c,module-d,auth-roles}.spec.ts`, `tests/junit/src/test/java/com/rms/support/RmsApiClient.java`, `tests/junit/src/test/java/com/rms/api/Module{A,B,C,D}ApiTest.java`, `Docs/project-specification.md`, `progress/README.md`. Evidence tạm ngoài repo: `%TEMP%\rms-verify-selftest3\evidence\{smoke,auth-roles,module-a,module-b,module-c,module-d,module-d-rejected,auth-role-matrix,junit,backend-java}` và fixture `%TEMP%\rms-verify-selftest3\fixtures\`.
+- Kiểm tra đã chạy: Windows + Docker Desktop, Node 24.15.0, Maven 3.9.11, Java 21 — `launch selftest3` + `doctor` đạt (`ok: true`, web 5173, api 3000, db 55432, Mailpit 8025/1025, worker sống). `drive selftest3 module-d` HIRED với bộ fixture mới 6/6 pass (21,4s); REJECTED với bộ fixture mới 6/6 pass (22,1s, evidence `module-d-rejected`). `drive selftest3 junit` (Module D + Module C fixture riêng) 96 test, 0 fail, 0 error, 0 skip, 12 file surefire. `module-c` 4/4; `module-b` 4/4; `module-a` 18/18 (77,6s); `auth-roles` 9/9 (36,5s); `smoke` 3/3 (candidate/recruiter/admin); `auth-role-matrix` 119 pass, 0 fail, 3 missing-endpoint probes. `drive selftest3 backend-java` (`mvn -B -f backend/pom.xml verify`): 64 test, 0 fail, 0 error, 1 skip (`S3CvObjectStoreIntegrationTest` skip vì thiếu env `RMS_MINIO_TESTS`), 21 file surefire. `cleanup selftest3` đã dừng web/worker/api và xoá `rms-verify-pg-selftest3`, `rms-verify-mailpit-selftest3`, giữ evidence.
+- Kiểm tra chưa chạy / coverage: Chưa đo coverage (ngoài phạm vi skill). Chưa chạy Jest/Vitest/lint/typecheck toàn workspace trong lượt này (API/worker chỉ được build bằng `tsc` qua `launch`). Chưa có unit test Jest riêng cho `EmailDeliveryJob`; luồng email auth được kiểm runtime qua `module-a` với Mailpit tạm.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema, migration, endpoint, DTO hay quyền. Worker NestJS đổi nội dung mail auth (thêm link xác minh/đặt lại mật khẩu) cho khớp worker Java; `PrismaOutboxRepository` thêm `findEventPayload`; `MailContent` thêm trường `link`; đã ghi vào `Docs/project-specification.md` mục 4.5. Test chỉ thêm retry 429, fixture và selector job seed; không nới assertion nghiệp vụ.
+- Phần còn thiếu / blocker: API `GET /companies/:id/jobs` bỏ qua tham số `q` nên ô tìm kiếm job của recruiter chưa lọc được (lỗi sản phẩm, chưa sửa). `npm run dev:api` bằng `tsx` vẫn lỗi Nest DI (harness dùng bản build `tsc` như CI). Test Spring S3 bị skip vì thiếu `RMS_MINIO_TESTS`/MinIO. `EmailDeliveryJob` chưa có unit test riêng.
+- Bước tiếp theo: bổ sung unit test `EmailDeliveryJob`, sửa lọc `q` cho danh sách job recruiter nếu được yêu cầu; người dùng tự commit/push và ghi kết quả Labs từ evidence nếu cần.
+
+### 2026-12-27 09:55 (Asia/Saigon) — Phân hệ D — Đồng bộ PR #22 và kiểm UI22–25
+
+- Mã báo cáo: 20261227-0955-D-sync-ui22-25
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh (24521679), Phân hệ D / Codex
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC09, UC13, UC15, UC16, UI22–25, BR13, ST-DEF-03, E2E-D01–04.
+- Trạng thái: IN_PROGRESS
+- Nhánh / commit / PR / tích hợp main: feat/module-d, commit chứa báo cáo này, [PR #22](https://github.com/Truong102006/recruitment-management-system/pull/22). Đã lấy main 8dc61d3 vào nhánh D, bản sửa chưa gộp main.
+- Đã hoàn thành: Giữ các nhật ký hai bên, nối payload UI23 vào service công bố của D, kiểm giao diện điểm danh, đánh giá, COMPLETED, NO_SHOW, HIRED/REJECTED, bảo mật ứng viên, thông báo và thống kê Recruiter/Admin.
+- File / bằng chứng: apps/api/src/modules/evaluation/{controllers/evaluations.controller.ts,dto/evaluation.dto.ts}, tests/e2e/module-d.spec.ts, progress/README.md, [báo cáo D](../Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md). Local reports/e2e/html/index.html và tests/junit/target/surefire-reports/.
+- Kiểm tra đã chạy: npm run db:generate, typecheck, lint, build đạt. ESLint lại file Playwright sau bổ sung ca vắng đạt. npm run test:unit:ci -- --runInBand đạt 521/521 (dòng 87,43%, nhánh 77,43%). Vitest 4 thư mục D 16/16. mvn -f tests/junit/pom.xml test 80/80, live -Dtest=ModuleDApiTest 5/5. npx playwright test tests/e2e/module-d.spec.ts --project=desktop với mock tắt, NestJS và PostgreSQL local đạt 6/6 mỗi lượt HIRED và REJECTED. Có lượt bị 429 khi đăng nhập liên tiếp, đã chạy lại đạt sau cửa sổ giới hạn.
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại toàn bộ manual, Mailpit và Spring Boot do tập trung kiểm NestJS của D. Chưa đo coverage FE đợt này.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi DB. NestJS hỗ trợ POST /api/applications/:id/publish-result theo UI23 hiện hành, ánh xạ message/reason, giữ /result và /result/preview. Cần cập nhật đặc tả chung ngoài phạm vi D.
+- Phần còn thiếu / blocker: Dialog B chưa gọi preview, Spring Boot thiếu API công bố tương ứng. Chưa xác minh email và BB-D10 sau thu hồi quyền.
+- Bước tiếp theo: Kiểm CI PR #22, phối hợp B và nhóm Java xử lý phần còn lại trước khi nghiệm thu.
 
 ### 2026-12-24 22:37 (Asia/Saigon) — Tô Quang Trường / Codex — A-PR-PUBLISH IN_REVIEW
 
@@ -622,6 +676,51 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema, API, DTO, quyền hay contract. Chỉ thay đổi file giao diện web và thêm route index `/recruiter` trỏ tới dashboard mới (giữ nguyên các route cũ). Không thay đổi test khác. Mock mạng chỉ tồn tại trong script Playwright ngoài repo, không nằm trong mã nguồn.
 - Phần còn thiếu / blocker: Không có blocker trong phạm vi UI. Ghi nhận khi thử seed luồng thật trên môi trường local: `POST /api/candidate/cvs` trả 500 nên không thể tạo CV/hồ sơ/lịch thật để chụp; đây là vấn đề backend/môi trường local ngoài phạm vi UI-only, chưa điều tra. Một số màn chưa chụp ảnh riêng với dữ liệu mẫu dày (ví dụ chi tiết phỏng vấn, đánh giá, phòng phỏng vấn).
 - Bước tiếp theo: Người dùng xem preview và duyệt; nếu cần sẽ tinh chỉnh tiếp từng màn, bổ sung dữ liệu demo thật khi API CV local hoạt động, rồi mới cân nhắc tạo nhánh/commit/PR theo yêu cầu.
+
+### 2026-12-24 21:09 (Asia/Saigon) — AI hỗ trợ — Setup PostgreSQL Docker local, chạy benchmark và test backend Module D
+
+- Mã báo cáo: 20261224-2109-AI-local-docker-benchmark-setup
+- Người thực hiện / AI hỗ trợ: thinhoh (GitHub), AI hỗ trợ / Claude Code
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Setup môi trường local cho test/benchmark Module D (không đổi mã nghiệp vụ, schema, API hay contract).
+- Trạng thái: DONE (phạm vi setup local, migrate/seed và chạy benchmark/test backend; job CI benchmark chưa push nên chưa xác nhận).
+- Nhánh / commit / PR / tích hợp main: `feat/module-d`, commit chứa báo cáo này, chưa gộp `main`.
+- Đã hoàn thành: (1) Dùng file env người dùng gửi, cấu hình `.env` local (gitignored) trỏ Docker PostgreSQL cổng 5433 để tránh xung đột PostgreSQL 17 service đang chiếm 5432; bổ sung `CSRF_SECRET`, `AUTH_TOKEN_ENCRYPTION_KEY`, `SEED_DEMO_PASSWORD`; giữ `CLOUD_DATABASE_URL`; (2) Bật Docker Desktop, chạy `docker compose up -d --wait postgres mailpit` (MinIO từ quay.io trả 401 nên chưa khởi động; không cần cho benchmark Module D); (3) `npm run db:generate`, `npx prisma migrate deploy` (6 migration), `npm run db:seed` trên DB local; (4) Build API, khởi động API `:3000` với `.env`, chạy benchmark thật rồi dừng API; (5) Chạy `verify:migrations` và 2 suite integration/API trên PostgreSQL local; (6) Cập nhật số liệu benchmark thật vào `result_template.md` Module D.
+- File / bằng chứng: `.env` (gitignored), `reports/performance/benchmark.json`, `reports/performance/api.log`, `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md`, `progress/README.md`.
+- Kiểm tra đã chạy: `npm run db:generate` — PASS; `npx prisma migrate deploy --schema prisma/schema.prisma` — 6 migration applied; `npm run db:seed` — PASS; `npm run build --workspace @rms/api` — PASS; `node --env-file=.env scripts/performance/benchmark.mjs` — PASS (lần đầu public_job_search p95 31,72 ms / 302,29 req/s; skills_catalog p95 4,90 ms / 1306,11 req/s; recruiter_statistics p95 17,36 ms / 342,48 req/s; chạy lại sau khi đồng bộ `origin/feat/module-d`: public_job_search p95 50,58 ms / 277,34 req/s; skills_catalog p95 6,61 ms / 963,56 req/s; recruiter_statistics p95 19,90 ms / 302,06 req/s; 0 lỗi/60 request mỗi scenario); `npm run verify:migrations` — PASS; `npx jest --config jest.integration.config.cjs --runInBand tests/integration/be1/identity-schema.spec.ts tests/api/be1/bootstrap-contract.spec.ts` — 2 suites / 21 tests PASS; `npm run typecheck` và `npm run lint` — PASS sau đồng bộ nhánh; đã dừng API, cổng 3000 trống.
+- Kiểm tra chưa chạy / coverage: Chưa chạy toàn bộ `test:unit:ci`, `test:integration:ci`, Playwright E2E hay kiểm Mailpit live trong lượt setup này; chưa chạy job `benchmark` trên GitHub Actions vì thay đổi chưa commit/push; chưa đo coverage (không đổi mã nghiệp vụ).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema, migration, API, DTO, quyền hay contract; DB local đã migrate + seed demo; `.env` local bị gitignore.
+- Phần còn thiếu / blocker: MinIO image `quay.io/minio/minio` trả 401 nên chưa có MinIO cho luồng CV/S3 (cần image thay thế hoặc đăng nhập quay.io); PostgreSQL 17 service local vẫn chiếm cổng 5432 nên Docker dùng cổng 5433; job CI benchmark chưa chạy.
+- Bước tiếp theo: Push nhánh để xác nhận job `benchmark`/`quality-gate`; xử lý MinIO nếu cần kiểm CV/storage; bật web và chạy thêm Playwright E2E khi cần.
+
+### 2026-12-24 20:47 (Asia/Saigon) — AI hỗ trợ — Thêm benchmark CI và bảng đối chiếu hàm test cho Module D
+
+- Mã báo cáo: 20261224-2047-AI-benchmark-ci-lab-mapping
+- Người thực hiện / AI hỗ trợ: thinhoh (GitHub), AI hỗ trợ / Claude Code
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Hạ tầng CI/benchmark và tài liệu Lab Module D theo yêu cầu nhóm trưởng (SRS/Test Plan đã có; bổ sung mapping chức năng → hàm test → file → lệnh chạy; chưa đổi UC/API/DB).
+- Trạng thái: IN_PROGRESS (script/CI/tài liệu đã thêm và kiểm tra tĩnh; chưa chạy benchmark thành công với PostgreSQL/API thật và chưa có kết quả job CI).
+- Nhánh / commit / PR / tích hợp main: `feat/module-d`, commit chứa báo cáo này, chưa gộp `main`.
+- Đã hoàn thành: (1) Tạo `.env` local từ `.env.example` (gitignore, không commit) vì repo chưa có `.env`; (2) Thêm `scripts/performance/benchmark.mjs` và script `npm run test:performance` đo p50/p95/p99, throughput, error rate cho public job search, skills catalog và recruiter statistics; ghi `reports/performance/benchmark.json`, fail khi p95/error rate vượt ngưỡng; (3) Thêm job `benchmark` trong `.github/workflows/ci.yml` (PostgreSQL service → migrate → seed → build/start API → benchmark → artifact) và đưa vào `quality-gate`; (4) Bổ sung mục 6 trong `result_template.md` Module D: môi trường `.env` cần thiết, bảng mapping Lab 1–4, lệnh chạy và ghi chú benchmark CI.
+- File / bằng chứng: `scripts/performance/benchmark.mjs`, `package.json`, `.github/workflows/ci.yml`, `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md`, `progress/README.md`.
+- Kiểm tra đã chạy: `node --check scripts/performance/benchmark.mjs` — PASS; `npm run lint` — PASS (0 warning); `npm run typecheck` — PASS; `npx jest --config jest.config.cjs --runInBand apps/api/src/modules/evaluation apps/api/src/modules/reporting apps/worker/src/consumers/event-consumer.registry.spec.ts` — 5 suites / 28 tests PASS; `npm exec --workspace @rms/web -- vitest run src/features/evaluations src/features/results src/features/statistics src/features/notifications` — 5 files / 16 tests PASS; `PERF_READY_TIMEOUT_MS=800 npm run test:performance` — chạy đúng đường lỗi khi API chưa sẵn sàng (report `passed: false`, exit code 1); `npx prettier --write scripts/performance/benchmark.mjs` — đã format.
+- Kiểm tra chưa chạy / coverage: Chưa chạy benchmark thành công với PostgreSQL/API thật do Docker daemon chưa hoạt động; chưa chạy job `benchmark` trên GitHub Actions vì thay đổi chưa commit/push; chưa đo coverage (không đổi mã nghiệp vụ). `npx prettier --check` còn cảnh báo định dạng ở `result_template.md` và `progress/README.md` (file markdown hiện có, chưa format toàn bộ để tránh diff lớn).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema, migration, API, DTO, quyền hay contract; chỉ thêm script benchmark, script npm và job CI benchmark (CI gate giờ yêu cầu cả `benchmark` thành công).
+- Phần còn thiếu / blocker: Cần bật Docker Desktop để chạy `docker compose up -d --wait`, migrate/seed, build/start API và `npm run test:performance` local; sau khi commit/push cần xác nhận job `benchmark` xanh trên GitHub Actions và cập nhật số liệu thật vào `result_template.md`.
+- Bước tiếp theo: Bật Docker và chạy benchmark local để chốt ngưỡng; push nhánh và theo dõi job `benchmark`/`quality-gate`; cập nhật kết quả benchmark thật cùng bằng chứng CI vào báo cáo.
+
+### 2026-12-24 19:53 (Asia/Saigon) — AI hỗ trợ — Tạo hướng dẫn Claude Code (CLAUDE.md) cho repository
+
+- Mã báo cáo: 20261224-1953-AI-claude-md-init
+- Người thực hiện / AI hỗ trợ: thinhoh (GitHub), AI hỗ trợ / Claude Code
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Tài liệu hướng dẫn agent (không thuộc UC/UI nghiệp vụ); tổng hợp lệnh build/test, kiến trúc API/worker/web, quy ước module, transaction, contract và quy tắc cập nhật tiến độ từ `AGENTS.md`.
+- Trạng thái: DONE (phạm vi tài liệu hướng dẫn).
+- Nhánh / commit / PR / tích hợp main: `feat/module-d`, commit chứa báo cáo này, chưa gộp `main`.
+- Đã hoàn thành: Tạo `CLAUDE.md` tại gốc repository với lệnh setup/dev/db/test/lint/build, cách chạy một test đơn lẻ, cấu trúc npm workspaces, phân lớp module backend, wiring BE1/BE2/BE3 và ports, UnitOfWork/lock order, guard/envelope/error, worker outbox, cấu trúc frontend, contracts và các quy tắc bắt buộc từ `AGENTS.md` (cập nhật `progress/README.md`, cập nhật đặc tả khi đổi contract, đường dẫn kết quả Lab).
+- File / bằng chứng: `CLAUDE.md`, `progress/README.md`.
+- Kiểm tra đã chạy: Đối chiếu trực tiếp các file cấu hình/nguồn (`package.json`, các `jest.*.cjs`, `playwright.config.ts`, `apps/web/vitest.config.ts`, `.github/workflows/ci.yml`, `prisma/schema.prisma`, module API/worker/web, `Docs/project-specification.md`, `tests/junit/README.md`, `scripts/evidence/*`, `scripts/database/*`) trước khi ghi tài liệu; kiểm nội dung và diff `CLAUDE.md`.
+- Kiểm tra chưa chạy / coverage: Không chạy test ứng dụng — thay đổi chỉ là tài liệu hướng dẫn; coverage chưa đo (không áp dụng).
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi DB, API, DTO, quyền, contract hoặc trạng thái UC; không ảnh hưởng mã nguồn.
+- Phần còn thiếu / blocker: Không có trong phạm vi báo cáo.
+- Bước tiếp theo: Dùng `CLAUDE.md` làm hướng dẫn khởi đầu cho các phiên Claude Code tiếp theo; cập nhật lại khi lệnh, cấu trúc module hoặc quy trình test thay đổi.
 
 ### 2026-12-21 23:52 (Asia/Saigon) — Codex — Xác nhận merge PR #20
 

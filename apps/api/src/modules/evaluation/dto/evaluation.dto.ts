@@ -58,10 +58,21 @@ export class NoShowDto extends VersionDto {
   reason!: string;
 }
 
-export class PublishResultDto extends VersionDto {
+class ResultChoiceDto extends VersionDto {
   @IsIn(RESULTS)
   result!: (typeof RESULTS)[number];
+}
 
+export class RecruiterResultDto extends ResultChoiceDto {
+  @IsString()
+  message!: string;
+
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsString()
+  reason?: string;
+}
+
+export class PublishResultDto extends ResultChoiceDto {
   @IsString()
   publicMessage!: string;
 

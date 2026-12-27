@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { PrismaClient } from '@prisma/client';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { loginWithRetry } from './support/login';
 
 const minute = 60_000;
 let db: PrismaClient;
@@ -122,16 +123,7 @@ async function signIn(browser: Browser, role: string, baseURL: string, target = 
   const context = await browser.newContext({ baseURL });
   try {
     const page = await context.newPage();
-    await page.goto(`/login?returnTo=${encodeURIComponent(target)}`);
-    await page.locator('#login-email').fill(`${role}.demo@example.test`);
-    await page.locator('#login-password').fill(password);
-    const login = page.waitForResponse(
-      (response) =>
-        response.url().endsWith('/api/auth/login') && response.request().method() === 'POST',
-    );
-    await page.locator('button[type=submit]').click();
-    expect((await login).status()).toBe(200);
-    await expect(page).toHaveURL(new URL(target, baseURL).toString());
+    await loginWithRetry(page, `${role}.demo@example.test`, password, target);
     return page;
   } catch (error) {
     await context.close();

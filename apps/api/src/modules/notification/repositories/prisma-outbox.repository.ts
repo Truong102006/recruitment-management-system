@@ -241,6 +241,18 @@ export class PrismaOutboxRepository {
     return { data, total };
   }
 
+  async findEventPayload(
+    id: string,
+    tx: Tx,
+  ): Promise<{ eventType: string; payload: unknown } | null> {
+    const client = this.uow.clientFor(tx);
+    const row = await client.outboxEvent.findUnique({
+      where: { id },
+      select: { eventType: true, payload: true },
+    });
+    return row ? { eventType: row.eventType, payload: row.payload } : null;
+  }
+
   async findById(id: string, tx: Tx): Promise<OutboxEventAdminDto | null> {
     const client = this.uow.clientFor(tx);
     const r = await client.outboxEvent.findUnique({

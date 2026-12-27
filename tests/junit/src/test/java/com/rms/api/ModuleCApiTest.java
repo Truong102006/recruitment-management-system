@@ -180,7 +180,7 @@ class ModuleCApiTest {
         private final String id;
 
         private Session(String role) throws Exception {
-            var login = client.postJson("/auth/login", Map.of("email", role + ".demo@example.test", "password", password));
+            var login = client.loginWithRetry(role + ".demo@example.test", password);
             expect(login, 200);
             cookie = login.headers().firstValue("set-cookie").orElseThrow().split(";", 2)[0];
             var session = data("/auth/session");
