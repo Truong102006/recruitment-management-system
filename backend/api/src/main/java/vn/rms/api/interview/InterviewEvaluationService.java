@@ -30,6 +30,34 @@ public class InterviewEvaluationService {
     }
 
     @Transactional(readOnly = true)
+    public List<Map<String, Object>> scorecards(UUID actor, UUID applicationId) {
+        var app = applications.scope(applicationId, false).orElseThrow(InterviewLifecycleService::notFound);
+        lifecycle.requireRecruiter(actor, app);
+        return jdbc.queryForList("""
+                SELECT e.id, e.interview_id AS "interviewId", e.interviewer_id AS "interviewerId",
+                    e.technical_score AS "technicalScore", e.communication_score AS "communicationScore",
+                    e.fit_score AS "fitScore", e.recommendation, e.internal_note AS note, e.version
+                FROM evaluation e JOIN interview i ON i.id = e.interview_id
+                WHERE i.application_id = ? ORDER BY e.submitted_at, e.id
+                """, applicationId);
+    }
+
+    @Transactional
+    public Map<String, Object> markInterviewed(UUID actor, UUID applicationId, int version) {
+        var initial = applications.scope(applicationId, false).orElseThrow(InterviewLifecycleService::notFound);
+        applications.lockUsers(List.of(actor, initial.candidateId()));
+        applications.lockCompany(initial.companyId());
+        var app = applications.scope(applicationId, true).orElseThrow(InterviewLifecycleService::notFound);
+        lifecycle.requireRecruiter(actor, app);
+        requireVersion(version, app.version());
+        if (!"INTERVIEW_SCHEDULED".equals(app.status()) || !applications.readyForHire(applicationId)) {
+            throw state("Finish all interviews and required scorecards first");
+        }
+        lifecycle.transition(app, actor, "INTERVIEWED", "STATUS_CHANGE");
+        return Map.of("applicationId", applicationId, "status", "INTERVIEWED", "version", version + 1);
+    }
+
+    @Transactional(readOnly = true)
     public Map<String, Object> context(UUID actor, UUID id) {
         var interview = lifecycle.interview(id);
         var app = scope(interview);
@@ -140,23 +168,11 @@ public class InterviewEvaluationService {
         lifecycle.audit(actor, id, "INTERVIEW_" + outcome, reason == null ? outcome : reason);
 
         String status = app.status();
-        if ("INTERVIEW_SCHEDULED".equals(status) && canMarkInterviewed(app.id())) {
+        if ("INTERVIEW_SCHEDULED".equals(status) && applications.readyForHire(app.id())) {
             lifecycle.transition(app, actor, "INTERVIEWED", "STATUS_CHANGE");
             status = "INTERVIEWED";
         }
         return Map.of("id", id, "status", outcome, "version", version + 1, "applicationStatus", status);
-    }
-
-    private boolean canMarkInterviewed(UUID id) {
-        return lifecycle.count("SELECT count(*) FROM interview WHERE application_id = ? AND status = 'COMPLETED'", id) > 0
-                && lifecycle.count("""
-                SELECT count(*) FROM interview i WHERE i.application_id = ?
-                AND (i.status IN ('PROPOSED', 'CONFIRMED') OR (i.status = 'COMPLETED' AND EXISTS (
-                    SELECT 1 FROM interview_participant p WHERE p.interview_id = i.id
-                        AND p.participant_role = 'INTERVIEWER' AND p.attendance = 'ATTENDED'
-                        AND NOT EXISTS (SELECT 1 FROM evaluation e WHERE e.interview_id = i.id AND e.interviewer_id = p.user_id)
-                )))
-                """, id) == 0;
     }
 
     private ApplicationScope scope(Interview interview) {

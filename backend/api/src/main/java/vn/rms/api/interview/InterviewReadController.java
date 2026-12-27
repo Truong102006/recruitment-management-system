@@ -92,6 +92,19 @@ public class InterviewReadController {
                 number(body, "interviewVersion", 0, Integer.MAX_VALUE - 1), requiredText(body, "reason", 1000)));
     }
 
+    @GetMapping("/applications/{id}/evaluations")
+    public ApiEnvelope<List<Map<String, Object>>> scorecards(HttpServletRequest request, @PathVariable UUID id) {
+        return new ApiEnvelope<>(evaluations.scorecards(actor(request).session().userId(), id));
+    }
+
+    @PostMapping("/applications/{id}/mark-interviewed")
+    public ApiEnvelope<Map<String, Object>> markInterviewed(HttpServletRequest request, @PathVariable UUID id,
+            @RequestBody JsonNode body) {
+        fields(body, "version");
+        return new ApiEnvelope<>(evaluations.markInterviewed(actor(request).session().userId(), id,
+                number(body, "version", 0, Integer.MAX_VALUE - 1)));
+    }
+
     @GetMapping("/interviews/{id}/evaluation-context")
     public ApiEnvelope<Map<String, Object>> evaluationContext(HttpServletRequest request, @PathVariable UUID id) {
         return new ApiEnvelope<>(evaluations.context(actor(request).session().userId(), id));

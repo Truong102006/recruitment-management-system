@@ -432,6 +432,105 @@ class ApplicationApiIntegrationTest {
                 .contains("application.withdrawn", "interview.cancelled", "interview.room_revoke_requested");
     }
 
+    @Test
+    void markInterviewedRequiresRecruiterVersionAndCompletedEvidence() throws Exception {
+        UUID app = insertApplication(CANDIDATE, "INTERVIEW_SCHEDULED", CV1, "Candidate One", null, null);
+        String path = "/api/applications/" + app + "/mark-interviewed";
+        String body = "{\"version\":0}";
+        resultRequest(candidateSession, path, body).andExpect(status().isNotFound());
+        resultRequest(recruiterSession, path, body).andExpect(status().isConflict());
+        UUID interview = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO interview (id, application_id, created_by, start_at, end_at, status,
+                    room_key, expires_at, room_access_state, completed_at)
+                VALUES (?, ?, ?, now() - interval '1 hour', now() - interval '30 minutes', 'COMPLETED',
+                    ?, now() - interval '1 hour', 'REVOKED', now())
+                """, interview, app, RECRUITER, "room-" + interview);
+        jdbc.update("""
+                INSERT INTO interview_participant (interview_id, user_id, participant_role, attendance)
+                VALUES (?, ?, 'INTERVIEWER', 'ATTENDED')
+                """, interview, OWNER);
+        resultRequest(recruiterSession, path, body).andExpect(status().isConflict());
+        jdbc.update("""
+                INSERT INTO evaluation (id, interview_id, interviewer_id, technical_score,
+                    communication_score, fit_score, recommendation, internal_note)
+                VALUES (?, ?, ?, 5, 4, 3, 'HIRE', 'private note')
+                """, UUID.randomUUID(), interview, OWNER);
+        String list = "/api/applications/" + app + "/evaluations";
+        mockMvc.perform(get(list).header("Authorization", "Bearer " + candidateSession.token()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(list).header("Authorization", "Bearer " + recruiterSession.token()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].note").value("private note"));
+        resultRequest(recruiterSession, path, "{\"version\":1}").andExpect(status().isConflict());
+        resultRequest(recruiterSession, path, body).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("INTERVIEWED"))
+                .andExpect(jsonPath("$.data.version").value(1));
+        resultRequest(recruiterSession, path, body).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM application_history WHERE application_id = ? AND to_status = 'INTERVIEWED'
+                """, Integer.class, app)).isEqualTo(1);
+    }
+
+    @Test
+    void resultPreviewIsReadOnlyAndPublicationIsPrivateAndIdempotent() throws Exception {
+        UUID id = insertApplication(CANDIDATE, "SCREENING", CV1, "Candidate One", null, null);
+        String path = "/api/applications/" + id + "/result";
+        String body = """
+                {"result":"REJECTED","version":0,"publicMessage":" Thank you ","internalReason":"private-only"}
+                """;
+        // Company scope is hidden from users without membership.
+        resultRequest(candidateSession, path + "/preview", body).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+        resultRequest(candidateSession, path, body).andExpect(status().isNotFound());
+        resultRequest(recruiterSession, path + "/preview", body)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.publicMessage").value("Thank you"))
+                .andExpect(jsonPath("$.data.internalReason").doesNotExist());
+        assertThat(jdbc.queryForObject("SELECT version FROM application WHERE id = ?", Integer.class, id)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event WHERE aggregate_id = ?", Integer.class, id))
+                .isZero();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            resultRequest(recruiterSession, path, body).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.version").value(1))
+                    .andExpect(jsonPath("$.data.status").value("REJECTED"))
+                    .andExpect(jsonPath("$.data.resultPublishedAt").isNotEmpty())
+                    .andExpect(jsonPath("$.data.internalReason").doesNotExist());
+        }
+        resultRequest(recruiterSession, path, body.replace("Thank you", "Changed"))
+                .andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("""
+                SELECT reason FROM application_history WHERE application_id = ? AND event_type = 'RESULT_PUBLISHED'
+                """, String.class, id)).isEqualTo("private-only");
+        assertThat(jdbc.queryForObject("""
+                SELECT payload::text FROM outbox_event WHERE aggregate_id = ? AND event_type = 'application.result_published'
+                """, String.class, id)).doesNotContain("private-only");
+    }
+
+    @Test
+    void dialogValidatesDecisionAndVersionBeforePublishing() throws Exception {
+        UUID id = insertApplication(CANDIDATE, "INTERVIEWED", CV1, "Candidate One", null, null);
+        String path = "/api/applications/" + id + "/publish-result";
+        String body = """
+                {"result":"REJECTED","version":0,"message":"Thank you","reason":"private"}
+                """;
+        resultRequest(recruiterSession, path, body.replace("private", " ")).andExpect(status().isBadRequest());
+        resultRequest(recruiterSession, path, body.replace("Thank you", "a".repeat(3001)))
+                .andExpect(status().isBadRequest());
+        resultRequest(recruiterSession, path, body.replace("REJECTED", "HIRED")).andExpect(status().isConflict());
+        resultRequest(recruiterSession, path, body.replace(":0", ":1")).andExpect(status().isConflict());
+        resultRequest(recruiterSession, path, body).andExpect(status().isOk());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions resultRequest(
+            TestSession session, String path, String body) throws Exception {
+        return mockMvc.perform(post(path)
+                .header("Authorization", "Bearer " + session.token())
+                .header("Origin", "http://127.0.0.1:5173")
+                .header("X-CSRF-Token", session.csrfToken())
+                .header("Idempotency-Key", "result-retry")
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
     private UUID insertApplication(UUID candidateId, String status, UUID currentCv, String name,
             String phone, String headline) {
         UUID id = UUID.randomUUID();

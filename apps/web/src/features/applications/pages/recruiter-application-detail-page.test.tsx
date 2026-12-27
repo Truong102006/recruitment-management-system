@@ -212,8 +212,8 @@ describe('RecruiterApplicationDetailPage (UI20, UI23, FE31)', () => {
     });
 
     // Submit
-    const confirmButton = screen.getByTestId('confirm-publish-result-btn');
-    fireEvent.click(confirmButton);
+    const previewButton = screen.getByTestId('preview-result-btn');
+    fireEvent.click(previewButton);
 
     // Must show validation error for reason (BR13)
     await waitFor(() => {
@@ -237,7 +237,14 @@ describe('RecruiterApplicationDetailPage (UI20, UI23, FE31)', () => {
       version: 2,
     });
 
-    fireEvent.click(confirmButton);
+    vi.mocked(applicationsApi.previewResult).mockImplementation(async (_, input) => ({
+      publicMessage: input.message,
+    }));
+    fireEvent.click(previewButton);
+    const preview = await screen.findByTestId('result-preview');
+    expect(preview).not.toHaveTextContent('Distributed Systems');
+    expect(applicationsApi.publishResult).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('confirm-publish-result-btn'));
 
     await waitFor(() => {
       expect(applicationsApi.publishResult).toHaveBeenCalledWith('app-001', {
@@ -278,8 +285,15 @@ describe('RecruiterApplicationDetailPage (UI20, UI23, FE31)', () => {
       target: { value: 'Chúc mừng bạn đã trúng tuyển vị trí Senior Frontend Engineer!' },
     });
 
-    const confirmButton = screen.getByTestId('confirm-publish-result-btn');
-    fireEvent.click(confirmButton);
+    const previewButton = screen.getByTestId('preview-result-btn');
+    vi.mocked(applicationsApi.previewResult).mockImplementation(async (_, input) => ({
+      publicMessage: input.message,
+    }));
+    fireEvent.click(previewButton);
+    const preview = await screen.findByTestId('result-preview');
+    expect(preview).not.toHaveTextContent('Distributed Systems');
+    expect(applicationsApi.publishResult).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('confirm-publish-result-btn'));
 
     await waitFor(() => {
       expect(applicationsApi.publishResult).toHaveBeenCalledWith('app-001', {

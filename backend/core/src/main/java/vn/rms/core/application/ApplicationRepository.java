@@ -68,6 +68,12 @@ public interface ApplicationRepository {
 
     void cancelPendingCv(UUID applicationId);
 
+    boolean readyForHire(UUID applicationId);
+
+    boolean hasConfirmedInterview(UUID applicationId);
+
+    void publishResult(UUID applicationId, int version, String result, String message);
+
     void changeStatus(UUID applicationId, int version, String fromStatus, String toStatus);
 
     List<UUID> interviewUserIds(UUID applicationId);
