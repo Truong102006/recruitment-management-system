@@ -59,7 +59,7 @@ test.describe.serial('UI22 → UI23', () => {
     const complete = page.waitForResponse((r) => r.url().endsWith(path + '/complete'));
     await card.getByRole('button', { name: 'Hoàn tất phỏng vấn' }).click();
     expect((await complete).status()).toBe(200);
-    await expect(card.getByText('Trạng thái COMPLETED')).toBeVisible();
+    await expect(card.getByText('Đã hoàn tất', { exact: true })).toBeVisible();
   });
 
   test('E2E-D02 — công bố kết quả và kiểm tra dữ liệu ứng viên', async ({ page, browser }) => {
@@ -107,7 +107,7 @@ test('E2E-D01 — ABSENT cần lý do, NO_SHOW phải đợi 30 phút', async ({
   for (const path of [early, late]) {
     if (path === late) await page.goto(path);
     const card = page.getByTestId('interview-attendance-card');
-    const candidate = card.getByRole('group', { name: /CANDIDATE/ });
+    const candidate = card.getByRole('group', { name: /Ứng viên/ });
     await candidate.getByRole('combobox').selectOption('ABSENT');
     const save = candidate.getByRole('button', { name: 'Lưu điểm danh' });
     const invalid = page.waitForResponse((r) => r.url().endsWith(path + '/attendance'));
@@ -122,7 +122,7 @@ test('E2E-D01 — ABSENT cần lý do, NO_SHOW phải đợi 30 phút', async ({
     await card.getByRole('button', { name: 'Chốt vắng mặt' }).click();
     expect((await finish).status()).toBe(path === early ? 409 : 200);
     await expect(
-      card.getByText(path === early ? 'Trạng thái CONFIRMED' : 'Trạng thái NO_SHOW'),
+      card.getByRole('status').filter({ hasText: path === early ? 'Đã xác nhận' : 'Vắng mặt' }),
     ).toBeVisible();
   }
 });

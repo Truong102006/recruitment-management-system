@@ -91,6 +91,7 @@ class ModuleDApiTest {
         assertEquals("COMPLETED", complete.path("status").asText());
         assertEquals("INTERVIEWED", complete.path("applicationStatus").asText());
         interviewer.write("PUT", interview + "/evaluation", scores, null, 409);
+        recruiter.write("PUT", interview + "/evaluation", scores, null, 403);
 
         var before = recruiter.get(application + "?companyId=" + fixture("COMPANY_ID"), 200);
         var input = Map.of("result", "HIRED", "publicMessage", "Kết quả tuyển dụng API D",

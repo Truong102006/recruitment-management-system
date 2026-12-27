@@ -87,9 +87,16 @@ export function NotificationsPage() {
   return (
     <section
       data-testid="notifications-page"
-      style={{ maxWidth: 800, margin: '0 auto', padding: '1.5rem' }}
+      style={{
+        maxWidth: 800,
+        margin: '0 auto',
+        padding: '1.5rem',
+        display: 'grid',
+        gap: '1rem',
+        overflowWrap: 'anywhere',
+      }}
     >
-      <h1>Thông báo hệ thống (UI24)</h1>
+      <h1 className="page-title">Thông báo hệ thống</h1>
       {response && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <p role="status" data-testid="notifications-unread-count">
@@ -121,6 +128,10 @@ export function NotificationsPage() {
                 data-testid={`notification-${notification.id}`}
                 style={{
                   padding: '1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '12px',
                   borderColor: notification.readAt ? undefined : 'var(--color-primary)',
                 }}
               >
@@ -129,7 +140,11 @@ export function NotificationsPage() {
                   disabled={busy}
                   onClick={() => void openNotification(notification)}
                   style={{
-                    display: 'block',
+                    display: 'grid',
+                    flex: '1 1 100%',
+                    minWidth: 0,
+                    gap: 6,
+                    color: 'var(--ink)',
                     padding: 0,
                     background: 'none',
                     border: 0,
@@ -138,9 +153,12 @@ export function NotificationsPage() {
                   }}
                 >
                   <strong>{notification.title}</strong>
-                  <span style={{ display: 'block' }}>{notification.content}</span>
+                  <span style={{ color: 'var(--ink2)', fontSize: 14 }}>{notification.content}</span>
                 </button>
-                <time dateTime={notification.createdAt}>
+                <time
+                  style={{ fontSize: 13, color: 'var(--muted)', marginRight: 'auto' }}
+                  dateTime={notification.createdAt}
+                >
                   {new Date(notification.createdAt).toLocaleString('vi-VN', {
                     timeZone: 'Asia/Ho_Chi_Minh',
                   })}

@@ -1,3 +1,4 @@
+import './interview-forms.css';
 import { useEffect, useState, type FormEvent } from 'react';
 import { apiClient, ApiException } from '../../lib/http/api-client';
 
@@ -67,7 +68,7 @@ export function EvaluationScorecard({ interviewId }: { interviewId: string }) {
   }
 
   return (
-    <section>
+    <section className="interview-form">
       <h2>Phiếu đánh giá phỏng vấn</h2>
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">Đã lưu phiếu đánh giá.</p>}
@@ -77,8 +78,8 @@ export function EvaluationScorecard({ interviewId }: { interviewId: string }) {
           key={interviewId + ':' + (scorecard?.version ?? 'new')}
         >
           {!current.editable && <p>Phiếu hiện không thể chỉnh sửa.</p>}
-          <fieldset disabled={!current.editable || saving}>
-            <legend>Đánh giá nội bộ</legend>
+          <fieldset className="score-fields" disabled={!current.editable || saving}>
+            <legend>Đánh giá nội bộ · Chấm từng tiêu chí từ 1 đến 5 điểm</legend>
             <label>
               Kỹ thuật{' '}
               <input
@@ -123,10 +124,19 @@ export function EvaluationScorecard({ interviewId }: { interviewId: string }) {
                 <option value="REJECT">Từ chối</option>
               </select>
             </label>
-            <label>
-              Nhận xét nội bộ <textarea name="note" defaultValue={scorecard?.note} required />
+            <label className="score-note">
+              Nhận xét nội bộ{' '}
+              <textarea
+                rows={4}
+                placeholder="Ghi nhận điểm mạnh và những điểm cần cải thiện"
+                name="note"
+                defaultValue={scorecard?.note}
+                required
+              />
             </label>
-            <button type="submit">Lưu phiếu đánh giá</button>
+            <button className="btn primary" type="submit">
+              Lưu phiếu đánh giá
+            </button>
           </fieldset>
         </form>
       )}

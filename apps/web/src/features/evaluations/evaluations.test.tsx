@@ -39,7 +39,7 @@ describe('UI22 InterviewAttendance and EvaluationScorecard', () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText('Nguyễn Văn Ứng Viên (CANDIDATE)')).toBeInTheDocument(),
+      expect(screen.getByText('Nguyễn Văn Ứng Viên')).toBeInTheDocument(),
     );
 
     fireEvent.change(screen.getByLabelText('Điểm danh'), { target: { value: 'ATTENDED' } });

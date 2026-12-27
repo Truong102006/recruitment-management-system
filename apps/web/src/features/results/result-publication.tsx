@@ -1,3 +1,4 @@
+import '../evaluations/interview-forms.css';
 import { useState, type FormEvent } from 'react';
 import { apiClient, ApiException } from '../../lib/http/api-client';
 
@@ -84,7 +85,7 @@ export function ResultPublication({
   }
 
   return (
-    <section>
+    <section className="interview-form">
       <h2>Công bố kết quả tuyển dụng</h2>
       {error && <p role="alert">{error}</p>}
       {published && <p role="status">Đã công bố kết quả.</p>}
@@ -101,20 +102,28 @@ export function ResultPublication({
             </select>
           </label>
           <label>
-            Thông điệp công khai <textarea name="publicMessage" required />
+            Thông điệp công khai <textarea rows={3} name="publicMessage" required />
           </label>
           {result === 'REJECTED' && (
             <label>
-              Lý do nội bộ <textarea name="internalReason" required />
+              Lý do nội bộ <textarea rows={3} name="internalReason" required />
             </label>
           )}
-          <button type="submit">Xem trước kết quả</button>
+          <button className="btn" type="submit">
+            Xem trước kết quả
+          </button>
         </fieldset>
       </form>
       {current && (
-        <section aria-label="Nội dung ứng viên sẽ nhận">
+        <section className="result-preview" aria-label="Nội dung ứng viên sẽ nhận">
+          <strong>Nội dung ứng viên sẽ nhận</strong>
           <p>{current.publicMessage}</p>
-          <button type="button" disabled={busy} onClick={() => void publish()}>
+          <button
+            className="btn primary"
+            type="button"
+            disabled={busy}
+            onClick={() => void publish()}
+          >
             Công bố kết quả
           </button>
         </section>

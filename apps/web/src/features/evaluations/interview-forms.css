@@ -1,0 +1,208 @@
+.interview-form {
+  container-type: inline-size;
+  display: grid;
+  gap: 18px;
+  color: var(--ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.interview-form h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+}
+.interview-form-head,
+.attendance-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.interview-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--p2b);
+  color: var(--p2f);
+  font-size: 13px;
+  font-weight: 600;
+}
+.interview-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.interview-status:not([data-status='CONFIRMED'], [data-status='COMPLETED']) {
+  background: var(--soft);
+  color: var(--ink2);
+}
+.interview-form :is(form, fieldset, label) {
+  min-width: 0;
+  margin: 0;
+}
+.interview-form fieldset {
+  display: grid;
+  align-items: end;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+}
+.interview-form legend {
+  padding: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.interview-form label {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.interview-form :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line2);
+  background: var(--card);
+  color: var(--ink);
+  font: 400 14px/1.5 var(--font-b);
+}
+.interview-form textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+.interview-form :is(select, input, .btn) {
+  height: 42px;
+}
+.interview-form :is(input, select, textarea):focus-visible {
+  outline: 3px solid var(--hl);
+  border-color: var(--blue);
+}
+.interview-form :disabled {
+  cursor: not-allowed;
+}
+.interview-form :is(input, select, textarea):disabled {
+  background: var(--soft);
+  color: var(--muted);
+}
+.interview-form .btn {
+  justify-self: start;
+  padding-inline: 16px;
+}
+.interview-form .btn:disabled {
+  opacity: 0.55;
+  transform: none;
+  box-shadow: none;
+}
+.interview-form .attendance-row {
+  grid-template-columns: minmax(180px, 1.1fr) minmax(155px, 0.85fr) minmax(140px, 1fr) auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--soft2);
+}
+.attendance-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: center;
+  min-width: 0;
+}
+.attendance-person small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.attendance-person .scorecard-saved {
+  color: var(--p2f);
+}
+.person-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-weight: 700;
+  background: var(--p4b);
+  color: var(--p4f);
+}
+.person-avatar.candidate {
+  background: var(--p0b);
+  color: var(--p0f);
+}
+.attendance-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  align-items: end;
+}
+.attendance-actions form {
+  flex: 1;
+  max-width: 450px;
+}
+.attendance-actions fieldset {
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+}
+.interview-form .score-fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.interview-form .score-note,
+.score-fields .btn {
+  grid-column: 1/-1;
+}
+.interview-form [role='alert'] {
+  color: var(--color-danger, var(--red));
+  margin: 0;
+}
+.interview-form .result-preview {
+  background: var(--soft);
+  padding: 16px;
+  border-radius: 12px;
+  white-space: pre-wrap;
+}
+.interview-form .result-preview p {
+  margin: 10px 0 16px;
+}
+@container (max-width: 760px) {
+  .interview-form .attendance-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .attendance-person,
+  .attendance-row .btn {
+    grid-column: 1/-1;
+  }
+  .attendance-actions {
+    display: grid;
+  }
+  .attendance-actions form {
+    max-width: none;
+  }
+  .interview-form .score-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@container (max-width: 465px) {
+  .interview-form .attendance-row,
+  .attendance-actions fieldset,
+  .interview-form .score-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .interview-form .btn {
+    width: 100%;
+  }
+  .interview-form-head {
+    gap: 8px;
+  }
+  .interview-form :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}

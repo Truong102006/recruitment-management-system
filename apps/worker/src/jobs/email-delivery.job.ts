@@ -42,6 +42,11 @@ export class EmailDeliveryJob {
 
     for (const delivery of deliveries) {
       try {
+        const isResult = delivery.templateCode === 'APPLICATION_RESULT_HIRED' ||
+          delivery.templateCode === 'APPLICATION_RESULT_REJECTED';
+        const resultMessage = isResult
+          ? await this.uow.run((tx) => this.emailRepo.publicResultMessage(delivery, tx))
+          : undefined;
         // Send email outside DB transaction
         const result = await this.mailPort.send({
           deliveryId: delivery.id,
@@ -50,8 +55,12 @@ export class EmailDeliveryJob {
             kind: 'public',
             templateCode: delivery.templateCode,
             recipient: delivery.recipientEmail,
-            subject: 'Thông báo từ hệ thống tuyển dụng',
-            variables: {
+            subject: isResult ? 'Kết quả ứng tuyển' : 'Thông báo từ hệ thống tuyển dụng',
+            variables: resultMessage !== undefined ? {
+              'Kết quả': delivery.templateCode === 'APPLICATION_RESULT_HIRED' ? 'HIRED' : 'REJECTED',
+              // The plain-text SMTP adapter writes variables directly to the DATA stream.
+              'Thông điệp': resultMessage.replace(/\r\n?|\n/g, '\r\n').replace(/^\./gm, '..'),
+            } : {
               deliveryId: delivery.id,
               userId: delivery.userId,
             },

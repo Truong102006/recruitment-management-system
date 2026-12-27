@@ -1,6 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { apiClient, ApiException } from '../../lib/http/api-client';
 
+import './interview-forms.css';
+
+const statuses: Record<string, string> = {
+  CONFIRMED: 'Đã xác nhận',
+  COMPLETED: 'Đã hoàn tất',
+  NO_SHOW: 'Vắng mặt',
+  CANCELLED: 'Đã hủy',
+  PROPOSED: 'Đã đề xuất',
+  EXPIRED: 'Đã hết hạn',
+  DECLINED: 'Đã từ chối',
+};
+
 interface Participant {
   userId: string;
   participantRole: string;
@@ -84,68 +96,112 @@ export function InterviewAttendance({
   const canEdit =
     current?.status === 'CONFIRMED' && Date.parse(current.serverTime) >= Date.parse(current.endAt);
   return (
-    <section>
-      <h2>Điểm danh phỏng vấn</h2>
+    <section className="interview-form">
+      <div className="interview-form-head">
+        <h2>Điểm danh phỏng vấn</h2>
+        {current && (
+          <span role="status" className="interview-status" data-status={current.status}>
+            {statuses[current.status] ?? current.status}
+          </span>
+        )}
+      </div>
       {error && <p role="alert">{error}</p>}
       {current && (
         <>
-          <p role="status">Trạng thái {current.status}</p>
-          {current.participants.map((participant) => (
+          {current.participants.map((participant) => {
+            const candidate = participant.participantRole === 'CANDIDATE';
+            const role = candidate ? 'Ứng viên' : 'Người phỏng vấn';
+            const name = participantNames?.[participant.userId] || role;
+            const initials = name
+              .trim()
+              .split(/\s+/)
+              .slice(-2)
+              .map((word) => word.charAt(0))
+              .join('')
+              .toUpperCase();
+            return (
+              <form
+                key={participant.userId + ':' + participant.version}
+                onSubmit={(event) => record(event, participant)}
+              >
+                <fieldset
+                  className="attendance-row"
+                  aria-label={role + ' – ' + name}
+                  disabled={busy || !canEdit}
+                >
+                  <div className="attendance-person">
+                    <span
+                      aria-hidden="true"
+                      className={candidate ? 'person-avatar candidate' : 'person-avatar'}
+                    >
+                      {initials}
+                    </span>
+                    <div>
+                      <strong>{name}</strong>
+                      {name !== role && <small>{role}</small>}
+                      {participant.hasScorecard && (
+                        <small className="scorecard-saved">Đã có phiếu đánh giá</small>
+                      )}
+                    </div>
+                  </div>
+                  <label>
+                    Điểm danh
+                    <select name="attendance" defaultValue={participant.attendance}>
+                      <option value="UNKNOWN">Chưa xác định</option>
+                      <option value="ATTENDED">Đã tham dự</option>
+                      <option value="ABSENT">Vắng mặt</option>
+                    </select>
+                  </label>
+                  <label>
+                    Lý do vắng{' '}
+                    <input
+                      name="reason"
+                      placeholder="Nếu vắng mặt"
+                      defaultValue={participant.attendanceReason ?? ''}
+                    />
+                  </label>
+
+                  <button className="btn" type="submit">
+                    Lưu điểm danh
+                  </button>
+                </fieldset>
+              </form>
+            );
+          })}
+          <div className="attendance-actions">
+            <button
+              className="btn primary"
+              type="button"
+              disabled={busy || !canEdit}
+              onClick={() =>
+                void mutate(
+                  () => apiClient.post(base + '/complete', { version: current.version }),
+                  true,
+                )
+              }
+            >
+              Hoàn tất phỏng vấn
+            </button>
             <form
-              key={participant.userId + ':' + participant.version}
-              onSubmit={(event) => record(event, participant)}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const reason = new FormData(event.currentTarget).get('reason');
+                void mutate(
+                  () => apiClient.post(base + '/no-show', { version: current.version, reason }),
+                  true,
+                );
+              }}
             >
               <fieldset disabled={busy || !canEdit}>
-                <legend>
-                  {participantNames?.[participant.userId] ?? participant.userId} (
-                  {participant.participantRole})
-                </legend>
                 <label>
-                  Điểm danh
-                  <select name="attendance" defaultValue={participant.attendance}>
-                    <option value="UNKNOWN">Chưa xác định</option>
-                    <option value="ATTENDED">Đã tham dự</option>
-                    <option value="ABSENT">Vắng mặt</option>
-                  </select>
+                  Lý do chốt vắng mặt <input name="reason" placeholder="Nhập lý do" required />
                 </label>
-                <label>
-                  Lý do vắng{' '}
-                  <input name="reason" defaultValue={participant.attendanceReason ?? ''} />
-                </label>
-                {participant.hasScorecard && <span> Đã có phiếu đánh giá </span>}
-                <button type="submit">Lưu điểm danh</button>
+                <button className="btn danger" type="submit">
+                  Chốt vắng mặt
+                </button>
               </fieldset>
             </form>
-          ))}
-          <button
-            type="button"
-            disabled={busy || !canEdit}
-            onClick={() =>
-              void mutate(
-                () => apiClient.post(base + '/complete', { version: current.version }),
-                true,
-              )
-            }
-          >
-            Hoàn tất phỏng vấn
-          </button>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              const reason = new FormData(event.currentTarget).get('reason');
-              void mutate(
-                () => apiClient.post(base + '/no-show', { version: current.version, reason }),
-                true,
-              );
-            }}
-          >
-            <fieldset disabled={busy || !canEdit}>
-              <label>
-                Lý do chốt vắng mặt <input name="reason" required />
-              </label>
-              <button type="submit">Chốt vắng mặt</button>
-            </fieldset>
-          </form>
+          </div>
         </>
       )}
     </section>
