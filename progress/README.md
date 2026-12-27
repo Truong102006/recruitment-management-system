@@ -34,6 +34,8 @@
 
 ## Tổng quan hiện tại
 
+**D-VANDAP DONE** — Hồ Đình Phước Thịnh / BE3 + Codex, feat/module-d. Hoàn tất tài liệu ôn cá nhân 126 câu. Không có blocker. Khi ôn đối chiếu lại research và các lần kiểm sau 090d206.
+
 **VERIFY-RMS-ALL-RECIPES IN_REVIEW** — Đặng Trần Thiện / Qoder: đã sửa các lỗi khiến recipe fail và chạy pass toàn bộ `smoke`, `auth-roles`, `module-a..d`, `auth-role-matrix`, `junit`, `backend-java` trên stack cô lập `selftest3` (1 test Spring S3 skip do thiếu `RMS_MINIO_TESTS`); chưa commit/push.
 
 **A-PR-PUBLISH IN_REVIEW** — Tô Quang Trường / Codex, nhánh feat/module-a-spring-boot-labs-final. Đang kiểm tra và xuất bản toàn bộ thay đổi A theo yêu cầu, tạo PR rồi merge khi CI đạt.
@@ -261,7 +263,7 @@ Các công việc trên nhánh cá nhân chưa được báo cáo vào đây ch�
 | UC06 | Quản lý CV và thay CV đã nộp | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Nest CV đã có trên nhánh `feat/module-b`. Spring Boot đang port R36–R46, local storage, PDF scanner và worker. Test CV đang chạy, S3 và parity còn thiếu. Các thay đổi chưa gộp main. |
 | UC07 | Xét duyệt và rút hồ sơ | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Đã đồng bộ route/method FE–BE, filter `jobId`/`status`/`q`, endpoint `pending`, ẩn nhảy cóc `SHORTLISTED`, nút từ chối CV; PASS `ModuleBApiTest`, `E2E-B03/B04`, `BB-B09..B11` trên `feat/module-b` (chưa gộp `main`; hủy lịch phỏng vấn thật chờ BE3 HTTP). |
 | UC08 | Quản lý lịch phỏng vấn | BE3 | IN_PROGRESS | Nhánh feat/module-c đã kiểm chứng đặt, phản hồi, xác nhận, đổi/hủy lịch và chống trùng slot trên PostgreSQL local. Chờ review/tích hợp. |
-| UC09 | Công bố kết quả | BE3 | IN_PROGRESS | feat/module-d: 5 ca HTTP D kiểm gồm preview, HIRED/REJECTED, retry và Candidate DTO. SQL xác nhận mỗi kết quả có 1 OutboxEvent và 1 notification. UI23 đạt E2E-D02 với NestJS. Mailpit đã đạt BB-D08. UI23 đạt BB-D06 trên NestJS và Spring Boot. Chưa kiểm email Spring Boot. |
+| UC09 | Công bố kết quả | BE3 | IN_PROGRESS | feat/module-d: 5 ca HTTP D kiểm gồm preview, HIRED/REJECTED, retry và Candidate DTO. SQL xác nhận mỗi kết quả có 1 OutboxEvent và 1 notification. UI23 đạt E2E-D02 với NestJS. Mailpit đã đạt BB-D08. UI23 đạt BB-D06 trên NestJS và Spring Boot. Spring Boot đạt BB-D08 với Mailpit, xem FIX-D-2106. |
 | UC10 | Quản trị và kiểm duyệt | BE1 | IN_PROGRESS | Main có API/ports; QA local nối ports thật, ma trận ADMIN lock/unlock/audit/revoke và browser guard đạt. Nhánh `pr/module-a` tìm đúng công ty trong 500 fixture QA qua 11 request/1134 ms ở một lượt; chưa gộp sửa, chưa nghiệm thu provider và tải production. |
 | UC11 | Doanh nghiệp và thành viên | BE1 | IN_PROGRESS | API/FE đã trên main; QA local thêm GET `/api/companies` theo actor và lấy membership thật, phân biệt OWNER/RECRUITER/INTERVIEWER/cross-company đã kiểm. Nhánh `pr/module-a` kiểm chuyển giao OWNER, cập nhật vai trò và ẩn điều khiển ngay; chưa gộp sửa, chưa nghiệm thu toàn bộ conflict/schedule/provider. |
 | UC12 | Hồ sơ cá nhân | BE2 / Phan Viết Thiện (`feat/module-b`) | IN_PROGRESS | Source GET/PATCH có trên main; cloud 26/10 đã có schema/profile. Đã gỡ mock fallback `profile-page.tsx`, PASS `BB-B01` & `ModuleBApiTest#api02` (snapshot bất biến) trên `feat/module-b` (chưa gộp `main`). |
@@ -278,6 +280,7 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 | Mã | Phạm vi | Trạng thái source / tích hợp | Bằng chứng / còn thiếu |
 | --- | --- | --- | --- |
+| D-VANDAP | UC09/13/15/16, UI22–25 | DONE (tài liệu cá nhân ngoài main) | 126 câu, Word và PDF 13 trang. Xem nhật ký 21:17. |
 | FE1 | UI01–UI12, UI24, UI29 | DONE (source UI trên main); nghiệm thu IN_PROGRESS | PR #9 `ca4ff6c`, route public/auth/candidate và component tests; CV thật, mail/session, E2E FE–BE còn mở. |
 | FE1-AUTH | UI03–UI06, UI29 | DONE (source UI trên main); nghiệm thu IN_PROGRESS | Form/guard/auth context trên main; cần kiểm browser thật, session và email. |
 | FE2 | UI13–UI23, UI25–UI28 | DONE (source UI trên main); nghiệm thu IN_PROGRESS | Các pha FE2 hiện diện trong lịch sử Git và router; interview/evaluation/statistics còn thiếu BE HTTP, nhiều trang dùng fallback dev. |
@@ -348,9 +351,12 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 | D-FULL | Xác minh luồng D / Thịnh + Codex | DONE (local) | Build và kiểm thử NestJS trên 8ee5848. BB-D06 được kiểm lại ở D06-UI23. |
 | D-UX | UI22–25 / Thịnh + Codex | DONE (local) | UI22–25 phản hồi thao tác, chặn chốt sớm. Vitest 19/19, Playwright 6/6. |
 | D-SYNC | Gộp nhánh D / Codex | DONE (local) | Đã gộp worker và giữ nhật ký hai bên. |
-| LAB-D-FIX | BB-D03, D06, D08 / Thịnh + Codex | IN_PROGRESS | BB-D03, D06 và D08 đạt trên NestJS. UI23 đạt trên Spring Boot, chưa kiểm email Spring Boot. |
+| LAB-D-FIX | BB-D03, D06, D08 / Thịnh + Codex | DONE (local) | BB-D03, D06 và D08 đạt trên NestJS. UI23 và email Spring Boot đạt, xem FIX-D-2106. |
 | UI-D-FORMS | UI22–24 / Thịnh + Codex | DONE (nhánh D) | Đã chỉnh điểm danh, phiếu, form công bố riêng và thông báo. Vitest 16/16, Playwright 6/6. Form D chưa gắn vào dialog B. |
 | LAB-D-DEMO | Chạy lại và mở môi trường demo D / Thịnh + Codex | DONE (local) | Web, API, Mailpit và Spring health trả 200. Đã tạo lịch riêng để kiểm tay. BB-D06 đã đạt ở D06-UI23. |
+| DOC-D-2121 | Thịnh / BE3 + Codex | DONE (local) | Đã đồng bộ 4 Excel, 5 Word và bảng theo dõi D trên feat/module-d. Chờ tích hợp main. |
+| FIX-D-2106 | Thịnh / BE3 + Codex | DONE (local) | feat/module-d, R53/R54 và worker đã sửa. HTTP Spring 5/5, Mailpit Spring 7/7, NestJS 8/8. |
+| VERIFY-D-2036 | Thịnh / BE3 + Codex | DONE (local) | Kiểm 090d206 thấy Spring HTTP 4/5 và lỗi worker. Đã kiểm lại sau sửa tại FIX-D-2106. |
 | ST03-SPRING | ST-DEF-03 / Thịnh + Codex | DONE (local) | Closed trên feat/module-d. Spring Boot đạt 15/15 tích hợp và Playwright 6/6 mỗi quyết định. Đã cập nhật Lab 4. |
 | LAB234-D | Lab 2–4 / Thịnh + Codex | DONE (local) | Đã đồng bộ 6 file chung, 20 UTC và 5 API đạt, 6/6 mỗi luồng Playwright. ST-DEF-03 đã đóng, xem ST03-SPRING. |
 | LAB1-D-XLSX | BB-D01–12 / Thịnh + Codex | DONE (local) | Excel Lab 1 trong repo đã có 12 Pass ở Module_D. Test Report dòng 14 khớp. |
@@ -385,6 +391,8 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ### Phối hợp hiện hành sau đối chiếu source 25/10/2026
 
+- FIX-D-2106 đã kiểm lại cả hai backend. Chờ CI tích hợp và thống nhất mã lỗi UC16 khi sai đồng thời phạm vi công ty và khoảng ngày.
+
 - UX D đã kiểm trên nhánh cá nhân. UI23 đã nối xem trước trong hộp thoại công bố.
 
 - D đã chỉnh các form UI22–24 trên feat/module-d. Cần phối hợp B nếu dùng form công bố D trong trang hồ sơ. Xem LAB-D-FIX để biết kết quả kiểm lại.
@@ -418,6 +426,43 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-27 21:17 (Asia/Saigon) — Hồ Đình Phước Thịnh / BE3 + Codex — D-VANDAP DONE
+
+- Mã báo cáo 20261227-2117-BE3-D-VANDAP. Bắt đầu 21:10 IN_PROGRESS trên feat/module-d. Soạn theo mẫu C cho UC09/13/15/16, BR13, UI22–25, BB-D01–12, E2E-D01–04. Phân biệt số liệu NestJS và Spring tại 090d206, không kết luận về thay đổi sau đó.
+- Tệp sửa trong repo là progress/README.md. Bằng chứng cá nhân ngoài repo tại `~/.codex/visualizations/2026/12/27/01a2b7d5-63bc-7693-9802-d84ef8804b50/Bo_Cau_Hoi_Van_Dap_PhanHeD_VerifyRMS_24521679` (.docx và .pdf).
+- Đã chạy Python build.py kiểm STT 1–126, xuất PDF qua Word và chạy check.py xem 13 trang, git diff --check -- progress/README.md đạt. Test ứng dụng chưa chạy vì chỉ soạn tài liệu, coverage chưa đo. Không có blocker. Tiếp theo đối chiếu đóng góp research và kết quả mới khi ôn.
+
+### 2026-12-27 21:25 (Asia/Saigon) — Đồng bộ tài liệu D
+
+- 20261227-2121-BE3-doc-d · Hồ Đình Phước Thịnh / BE3 + Codex · DONE (local) trên feat/module-d. UC09/13/15/16, UI22–25, BR13/14/17/19, R53–56, BB-D06–08, E2E-D01–04.
+- Theo yêu cầu trực tiếp, cập nhật phần D trong Excel Lab 2 (Function7–8) và ba sổ Lab 4. Ghi UT-DEF-05, ST-DEF-04 và ST-DEF-05, giữ lịch sử ST-DEF-03. Cập nhật Word Lab 3, Lab 4 RTM, SRS, Test Plan, Test Case Specification, README bộ tài liệu, TEAM_WORK_PLAN.md, result_template.md D và progress/README.md.
+- Kiểm bằng Node labs.mjs, Python validate.py, mở bốn sổ trong Excel, xuất PDF bằng Word và xem bố cục 47 trang. Đối chiếu 175 công thức, không thay đổi công thức. git diff --check. Bản kiểm tra local trong reports/dfix2106/docs/. Dùng kết quả FIX-D-2106 bên dưới, không chạy lại ứng dụng cho riêng phần tài liệu, chưa đo lại coverage.
+- Không có blocker về tài liệu. Khi hợp nhất cần giữ thay đổi của các nhóm khác trong file chung. Số liệu main tại mốc 8dc61d3 được giữ riêng với kết quả nhánh D.
+
+### 2026-12-27 21:18 (Asia/Saigon) — Sửa và kiểm lại Module D
+
+- 20261227-2106-BE3-fix-d · Hồ Đình Phước Thịnh / BE3 + Codex · DONE (local) cho FIX-D-2106 trên feat/module-d, nền 090d206. UC09/13/15/16, UI22–25, FR11/12, BR13/19, R53–56, BB-D06–08, E2E-D01–04. Chưa tích hợp main.
+- InterviewReadController.java và InterviewEvaluationService.java bổ sung R53/R54, giới hạn quyền theo công ty và kiểm phiên bản, điều kiện hoàn tất. EmailDeliverySender.java xác minh người nhận và gửi quyết định cùng toàn văn công khai. EventConsumerRegistry.java giữ tối đa 999 điểm mã Unicode và dấu … khi vượt 1.000.
+- Bổ sung ApplicationApiIntegrationTest.java, EmailDeliverySenderTest.java và EventConsumerRegistryTest.java. Cập nhật Docs/project-specification.md, Docs/spring-boot-routes.md, 03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md và progress/README.md. Không sửa Excel/Word.
+- Đã chạy verify-rms.mjs launch/doctor cho d2106, ds2106 và df2115, drive junit và module-d cho d2106, seed-module-d.mjs, Playwright test tests/e2e/module-d.spec.ts --project desktop --timeout 90000, Maven package chọn 8 lớp trên bản sao backend riêng (tránh JAR đang dùng), mvn -B -o -f tests/junit/pom.xml test với ModuleDApiTest, Jest, Vitest, kiểm HTTP và Mailpit, git diff --check. Spring chạy JAR riêng trên DB tạm của skill.
+- Java 28/28, HTTP Spring 5/5, JUnit NestJS 25/25 theo Maven, Jest 43/43, Vitest 30/30. Mỗi backend đạt 6/6 HIRED và 6/6 REJECTED. Nest lần đầu timeout NO_SHOW, thử đăng nhập kiểm thư gặp 429. Đã chạy lại và đối chiếu đúng quy tắc dấu … của NestJS. Spring 7/7, NestJS 8/8 hồ sơ có đúng một thư và thông báo, thử lại không nhân đôi. Bằng chứng local trong reports/dfix2106/{nest,final/spring}/, final/maven.log, jest.log và vitest.log.
+- Không còn blocker cho bốn lỗi. Chưa đo coverage mới. Khi tích hợp cần chạy CI và thống nhất ưu tiên mã lỗi thống kê khi sai cả công ty lẫn khoảng ngày (Spring 400, NestJS 404).
+
+### 2026-12-27 20:47 (Asia/Saigon) — Kiểm tra lại Module D
+
+- Mã báo cáo: 20261227-2036-BE3-verify-d
+- Người thực hiện / AI hỗ trợ: Hồ Đình Phước Thịnh / BE3 + Codex
+- Phạm vi: UC09/13/15/16, UI22–25, BR13, BB-D06–08, E2E-D01–04, R53–56.
+- Trạng thái: IN_PROGRESS cho nghiệm thu D. Hoàn thành lượt kiểm tra.
+- Nhánh / commit / tích hợp: feat/module-d @ 090d206, chưa xác nhận trên main.
+- Đã hoàn thành: Playwright 6/6 mỗi quyết định trên từng backend, Jest 43/43, Vitest 30/30. JUnit Lab 3A NestJS 25/25. Maven backend 25/25 trong 8 lớp. ModuleDApiTest riêng trên Spring Boot 4/5, GET evaluations trả 404.
+- File / bằng chứng: progress/README.md và [báo cáo D](../Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md). Log local reports/verify-d2036/ gồm junit.log, maven.log, spring/junit.log, nest/ và spring/ với XML Playwright, probe.log, mail.log, cùng final-mail.log.
+- Kiểm tra đã chạy: verify-rms.mjs launch, doctor, drive junit và module-d, cleanup d2036 và ds2036. Vite dừng ở lượt Nest đầu, chạy lại node reports/verify-d2036/nest.mjs và spring.mjs với dữ liệu mới. Maven package trên bản sao backend, Jest --runInBand, Vitest run, đối chiếu Prisma và Mailpit. 7 thư Nest đúng, 4 thư Spring chỉ có ID sau khi chỉnh SMTP về 1193. Hai mốc 1001/3000 ký tự lỗi ghi thông báo Spring. Đã dọn môi trường tạm.
+- Chưa chạy / coverage: chưa chạy lại toàn bộ 12 ca thủ công hoặc CI toàn repo vì tập trung xác minh runtime D. Chưa đo coverage mới.
+- DB / API / contract: không đổi mã sản phẩm, schema hoặc tài liệu Lab chung. Chỉ đưa lịch thử lại một thư HIRED về hiện tại trong DB tạm.
+- Phần còn thiếu: Spring thiếu R53/R54 và worker chưa đạt yêu cầu nội dung công khai và giới hạn thông báo.
+- Bước tiếp theo: sửa và kiểm lại ModuleDApiTest, email HIRED/REJECTED và các mốc 1000/1001/3000/3001 ký tự.
 
 ### 2026-12-27 20:23 (Asia/Saigon) — ST03-SPRING — Hồ Đình Phước Thịnh / BE3 + Codex
 - DONE local trên feat/module-d, chưa tích hợp main. UC09/13/15/16, UI22–25, BR13, BB-D06/07, E2E-D01–04. ST-DEF-03 Closed. Spring Boot bổ sung POST result/preview, result và publish-result, kiểm quyền công ty, phiên bản, điều kiện lịch và phiếu, lý do riêng, khóa chống trùng. Lưu lịch sử và Outbox trong giao dịch, không đổi schema.

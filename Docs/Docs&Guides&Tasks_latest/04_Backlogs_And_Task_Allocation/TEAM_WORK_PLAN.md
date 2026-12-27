@@ -5,8 +5,8 @@
 
 ## 0. Cập nhật Giai đoạn 2 — Chuyển đổi Backend sang Java Spring Boot (PR #20, #21, #23)
 
-- **Backend Java Spring Boot (`backend/`):** Đã triển khai **83/87 routes** (`core`, `adapters`, `api`, `worker`, `21` `*Test.java`). Chỉ còn thiếu **4 route cuối của Phân hệ D** (`R53–R56`: `GET /api/applications/:id/evaluations`, `POST /api/applications/:id/mark-interviewed`, `POST /api/applications/:id/result/preview`, `POST /api/applications/:id/result` — theo dõi tại `UT-DEF-05`).
-- **Tích hợp UI còn chờ:** `ResultPublication` (UI23) đã có code & unit test nhưng chưa gắn vào màn hình chi tiết Recruiter (`ST-DEF-03`). `AdminStatisticsPage` đã được gắn route tại `/admin/statistics` (`ST-A-J02`).
+- **Backend Java Spring Boot** tại mốc main `8dc61d3` có 83/87 route. Nhánh `feat/module-d` đã bổ sung R53–R56 cho đọc phiếu, chốt phỏng vấn, xem trước và công bố. UT-DEF-05 đã đóng trên nhánh này.
+- **Tích hợp UI23** đã kiểm trên `feat/module-d`. ST-DEF-03 đã đóng sau khi chạy HIRED và REJECTED trên hai backend. `AdminStatisticsPage` đã được gắn route tại `/admin/statistics` (`ST-A-J02`).
 - **Kết quả hợp nhất hiện tại:** Lab 1 Black-Box **37 Pass / 0 Fail / 11 Untested / 48 Total** (`77.08%`) | Lab 2 JUnit Offline **80/80 PASS** | Static/Code Review **8 DOC-REV + 32 CR-DEF/NEW Closed**.
 
 ## 1. Bảng phân công 5 thành viên & Trạng thái hoàn thành (Phương án 1)
@@ -17,7 +17,7 @@
 | **Tô Quang Trường** | 24521900 | **Phân hệ A** *(Spring Boot — Done)* | PR #16, #23; sửa `CR-DEF-07,08,10` & `CR-A-J01..05`; Java backend A **29/29**, JaCoCo **88.61% L / 71.76% B** | **14/14 Pass** (`BB-A01..A14`, `BB-A01` 201/202) | `Fn1, Fn2`: 20/20 + `ModuleAApiTest` **5/5** (Spring Boot) | `module-a.spec.ts` **18/18** + `auth-roles` **9/9** | `Module_A_ToQuangTruong/result_template.md` (Done) |
 | **Phan Viết Thiện** | 24521666 | **Phân hệ B** *(NestJS — Done\*)* | Đã bổ sung `CvController` + S3/LocalStorage + `PdfSafetyInspector`, sửa `CR-DEF-02,03,09` & `CR-B-NEW-01..07` (*chưa chạy lại trọn bộ trên Spring Boot*) | **12/12 Pass\*** (`BB-B01..B12`, NestJS) | `Fn3, Fn4`: 20/20 + `ModuleBApiTest` **5/5\*** (NestJS) | `module-b.spec.ts` **4/4\*** (NestJS) | `Module_B_PhanVietThien/result_template.md` (Done\*) |
 | **Đặng Trần Thiện** | 24521657 | **Phân hệ C** *(Spring Boot — Done)* | PR #21; NestJS + Spring Boot (`R69–R71` & `R47–R52` UI22), sửa `CR-DEF-04,05` (`ttlSeconds<1`) & `CR-C-NEW-01..05` | **9 Pass / 1 một phần** (`BB-C09` clock live) | `Fn5, Fn6`: 20/20 + `ModuleCApiTest` **1/1** (Spring Boot) | `module-c.spec.ts` **4/4** (Spring Boot) | `Module_C_DangTranThien/result_template.md` (Done) |
-| **Hồ Đình Phước Thịnh** | 24521679 | **Phân hệ D** *(NestJS Done / Spring còn R53–R56)* | Sửa `CR-DEF-01,06` & `CR-D-NEW-01..05`, `Evaluation`/`Reporting` NestJS; **Còn mở:** `UT-DEF-05` (`R53–R56` Spring) & `ST-DEF-03` (mount UI23) | **2 Pass** (`D09, D11`) / 10 Untested | `Fn7, Fn8`: 20/20 + `ModuleDApiTest` **5/5\*** (NestJS) | `module-d.spec.ts` **3 Pass / 2 pending** | `Module_D_HoDinhPhuocThinh/result_template.md` (In Progress) |
+| **Hồ Đình Phước Thịnh** | 24521679 | **Phân hệ D** · `feat/module-d` | Đã xử lý 7 mục review, đóng UT-DEF-03–05 và ST-DEF-03–05. Mailpit đạt 7/7 hồ sơ Spring, 8/8 NestJS. | 12/12 trên NestJS | Fn7–8 đạt 20/20. HTTP 5/5 mỗi backend. | HIRED 6/6, REJECTED 6/6 mỗi backend | `Module_D_HoDinhPhuocThinh/result_template.md` (27/12/2026, chờ tích hợp) |
 
 ## 2. Lệnh khởi chạy & kiểm tra chuẩn (Xem chi tiết tại `00_Installation_Guide/INSTALLATION_GUIDE.md`)
 

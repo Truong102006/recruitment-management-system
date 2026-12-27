@@ -1,5 +1,50 @@
 # Kết quả Kiểm thử — Phân hệ D (Hồ Đình Phước Thịnh — MSSV: 24521679)
 
+## Kiểm tra sau sửa ngày 27/12/2026, 21:06–21:18 (Asia/Saigon)
+
+**Đã khắc phục bốn lỗi của lượt 20:36 trên nhánh local `feat/module-d`**, nền `090d206`. Mục 20:36 bên dưới giữ lại kết quả trước sửa. Chưa xác nhận tích hợp main hoặc đo lại coverage.
+
+Đối chiếu Lab 4 trên nhánh này. UT-DEF-05 theo dõi R53–R56, ST-DEF-03 theo dõi UI23. ST-DEF-04 ghi nhận thư thiếu quyết định, ST-DEF-05 ghi nhận lỗi xử lý thông báo dài. Cả bốn mục đã đóng sau kiểm tra.
+
+| Phạm vi | Bằng chứng sau sửa |
+| --- | --- |
+| UC13, R53 và R54 | Recruiter đọc phiếu được 200, ứng viên và người ngoài công ty nhận 404. Chốt hồ sơ đã HIRED trả 409. Testcontainers kiểm thêm thiếu phiếu, phiên bản cũ, chuyển INTERVIEWED thành công, tăng phiên bản và không ghi trùng lịch sử. |
+| UC09/15, BB-D08 | Kiểm 7 hồ sơ Spring và 8 hồ sơ NestJS trong Mailpit. Mỗi hồ sơ có một thông báo, một bản ghi gửi thành công và một thư chứa quyết định cùng toàn văn công khai. Không thấy điểm, lý do riêng hoặc ID giao nhận trong nội dung. |
+| Giới hạn thông điệp | Công bố và gửi lại tại 1.000, 1.001 (có emoji) và 3.000 điểm mã đều trả 200. 3.001 trả 400. Thông báo dài giữ 999 điểm mã rồi thêm …, email giữ toàn văn. |
+| UC16, BR19 | Recruiter đúng công ty xem 366 ngày được 200, 367 hoặc 0 ngày nhận 400. Người ngoài công ty xem 366 ngày nhận 404. Khi vừa sai phạm vi vừa sai khoảng ngày, Spring trả 400, NestJS trả 404. Không trả dữ liệu. Chưa có quy định ưu tiên cho hai lỗi đồng thời. |
+| JUnit và Maven | Spring HTTP ModuleDApiTest 5/5 (trước sửa 4/5). Maven Java 28/28 trong 8 lớp chọn lọc, gồm 2 core, 16 API, 10 worker. NestJS JUnit 25/25 tính theo log ba lớp của lần chạy này, bỏ XML cũ. |
+| Playwright desktop, không mock | Mỗi backend đạt HIRED 6/6 và REJECTED 6/6 với dữ liệu riêng, gồm UI22–25 và NO_SHOW. Không cộng các lần chạy lại. Jest 43/43 và Vitest 30/30 gồm cả test liên quan ngoài D. |
+
+Dùng `verify-rms` với d2106 (NestJS), ds2106 (Spring lần đầu) và df2115 (Spring sau khi đồng bộ dấu …). NestJS ban đầu quá 30 giây ở NO_SHOW, chạy lại trực tiếp spec với timeout 90 giây. Kiểm thư lần đầu gặp giới hạn đăng nhập 429. Sau khi đăng nhập được, phép so sánh 1.000 ký tự đầu không khớp quy tắc thêm dấu … của NestJS. Đã kiểm lại cùng dữ liệu theo quy tắc trong PrismaNotificationRepository và chạy Spring lần cuối trên DB mới.
+
+Bằng chứng local tại `reports/dfix2106/`. Xem `nest/junit.log`, `nest/initial.log`, `nest/mail.log` (lần so sánh trước), `nest/recheck.log`, `jest.log`, `vitest.log`, `final/maven.log`, `final/spring/junit.log` và `final/spring/mail.log`. Hai thư mục `nest/` và `final/spring/` chứa HIRED.xml, REJECTED.xml và probe.log. Chỉ dùng Mailpit tạm, chưa kiểm hệ thống gửi thư bên ngoài.
+
+## Kiểm tra lại Module D ngày 27/12/2026 lúc 20:36–20:46 (Asia/Saigon)
+
+Nhánh `feat/module-d`, commit `090d206`. **Còn lỗi trên Spring Boot**. Các lượt đạt dưới đây không bao gồm nghiệm thu toàn hệ thống. Kết quả 12/12 của Lab 1 bên dưới là tổng hợp lịch sử trên NestJS, không áp dụng cho Spring Boot.
+
+| Phạm vi | Kết quả thực chạy |
+| --- | --- |
+| NestJS + PostgreSQL 17, JUnit | 25/25 gồm EvaluationRulesTest 10, CohortStatisticsRulesTest 10 và ModuleDApiTest 5. Recipe junit exitCode 0. summary.json cộng 85 từ 12 file gồm XML cũ nên chỉ tính 3 lớp theo log Maven. |
+| Spring Boot 4.2.0, ModuleDApiTest HTTP | 4/5. completesAndPublishesHired dừng ở dòng 88 khi liệt kê phiếu. API chạy cổng 3394, Origin 5173 theo RmsApiClient. |
+| Backend Java, Maven và Testcontainers | 25/25 trong 8 lớp chọn lọc, gồm 2 ca core, 15 ca API và 8 ca worker. Đây là bộ khác với ModuleDApiTest HTTP. |
+| Playwright desktop, tắt mock | NestJS và Spring Boot đều đạt HIRED 6/6 và REJECTED 6/6 với fixture riêng. Mỗi XML có 0 lỗi, 0 bỏ qua. Lượt Nest ban đầu Vite dừng sau ca đầu, 5 lỗi hạ tầng, lượt REJECTED chưa khởi chạy. Đã khởi động lại Vite, dùng fixture mới và chạy trực tiếp spec trên stack verify-rms. |
+| Jest và Vitest | Jest 43/43 (10 bộ), Vitest 30/30 (7 file), gồm cả test liên quan ngoài Module D. |
+| Phân quyền và thống kê | Recruiter ghi phiếu nhận 403, ứng viên và outsider đọc evaluation-context nhận 404, outsider đọc hồ sơ nhận 404. Recruiter truy vấn 366 ngày đạt 200, 367 và 0 ngày nhận 400 trên cả hai backend. |
+| NestJS worker và Mailpit | Đối chiếu 7 hồ sơ, mỗi hồ sơ có một thông báo và một email chứa trạng thái và thông điệp công khai. Không thấy điểm hay lý do nội bộ. |
+
+### Lỗi và chênh lệch còn ghi nhận
+
+- **R53, UC13**. Recruiter gọi GET `/api/applications/:id/evaluations` trên Spring nhận 404, NestJS trả 200. Lỗi này làm trượt một ca JUnit HTTP. **R54** POST `/api/applications/:id/mark-interviewed` chưa có mapping trên Spring. Gọi với hồ sơ đã HIRED nhận 404 thay vì 409 như NestJS. Luồng hoàn tất qua `/complete` vẫn hoạt động.
+- **BB-D08, UC09**. Cả 4 thư ứng viên HIRED và REJECTED do Spring worker gửi chỉ gồm deliveryId và userId, thiếu quyết định và nội dung công khai. Lượt đầu bị từ chối kết nối SMTP do dùng cổng 1025. Đã kiểm lại đúng Mailpit cổng 1193 và loại thư thử kết nối khỏi kết luận. Chỉ điều chỉnh nextRetryAt của một thư HIRED trong DB tạm để thử lại ngay, không sửa nội dung hoặc trạng thái. Xem EmailDeliverySender.java dòng 91–95.
+- **UC09/15, thông điệp dài**. Thử REJECTED với 1000, 1001, 3000 và 3001 ký tự. Hai API trả 200 cho ba mốc đầu và 400 cho mốc cuối. Gửi lại cùng nội dung hợp lệ trả 200. Spring worker tạo thông báo ở 1000, nhưng 1001 và 3000 gây DataIntegrityViolationException, sự kiện chờ xử lý lại, chưa có notification hoặc email_delivery. EventConsumerRegistry.java dòng 115–116 chuyển toàn bộ nội dung vào cột varchar(1000). NestJS giới hạn bản trích ở 1000 và gửi toàn văn qua email.
+
+ST-DEF-03 đã đóng cho luồng UI22–25. E2E đọc thông báo seed sẵn, chưa chứng minh worker gửi thông báo mới. Cần kiểm riêng các lỗi nêu trên sau khi sửa. Chưa đo coverage mới. Không thay đổi Excel, Word hoặc mã sản phẩm.
+
+Bằng chứng local trong `reports/verify-d2036/` gồm doctor.json, spring-doctor.json, junit.log, maven.log, jest.log, vitest.log, nest/ và spring/ (HIRED.xml, REJECTED.xml, probe.log, mail.log), spring/junit.log, spring/worker.log, spring/worker-retry.log, dbretry.log và final-mail.log. Hai run tạm là d2036 và ds2036.
+
+### Các đợt kiểm tra trước
+
 - **ST-DEF-03 Closed ngày 27/12/2026**. Trên feat/module-d, Spring Boot 4.2.0 đã xử lý xem trước và công bố kết quả. Lượt kiểm lại thay thế ghi nhận 404 trước đó. Xem kết quả tại mục 3.
 - **Lab 1 sau kiểm lại 27/12/2026** Đạt 12/12 trên nhánh D với NestJS, gồm hai ca thủ công ngày 15/12. Chi tiết ở mục 1.
 - **Đợt đầu** 14–15/12/2026 (Asia/Saigon). Nhánh `feat/module-d` từ `a4be985`, chưa tích hợp main.

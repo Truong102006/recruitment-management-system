@@ -433,6 +433,45 @@ class ApplicationApiIntegrationTest {
     }
 
     @Test
+    void markInterviewedRequiresRecruiterVersionAndCompletedEvidence() throws Exception {
+        UUID app = insertApplication(CANDIDATE, "INTERVIEW_SCHEDULED", CV1, "Candidate One", null, null);
+        String path = "/api/applications/" + app + "/mark-interviewed";
+        String body = "{\"version\":0}";
+        resultRequest(candidateSession, path, body).andExpect(status().isNotFound());
+        resultRequest(recruiterSession, path, body).andExpect(status().isConflict());
+        UUID interview = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO interview (id, application_id, created_by, start_at, end_at, status,
+                    room_key, expires_at, room_access_state, completed_at)
+                VALUES (?, ?, ?, now() - interval '1 hour', now() - interval '30 minutes', 'COMPLETED',
+                    ?, now() - interval '1 hour', 'REVOKED', now())
+                """, interview, app, RECRUITER, "room-" + interview);
+        jdbc.update("""
+                INSERT INTO interview_participant (interview_id, user_id, participant_role, attendance)
+                VALUES (?, ?, 'INTERVIEWER', 'ATTENDED')
+                """, interview, OWNER);
+        resultRequest(recruiterSession, path, body).andExpect(status().isConflict());
+        jdbc.update("""
+                INSERT INTO evaluation (id, interview_id, interviewer_id, technical_score,
+                    communication_score, fit_score, recommendation, internal_note)
+                VALUES (?, ?, ?, 5, 4, 3, 'HIRE', 'private note')
+                """, UUID.randomUUID(), interview, OWNER);
+        String list = "/api/applications/" + app + "/evaluations";
+        mockMvc.perform(get(list).header("Authorization", "Bearer " + candidateSession.token()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(list).header("Authorization", "Bearer " + recruiterSession.token()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].note").value("private note"));
+        resultRequest(recruiterSession, path, "{\"version\":1}").andExpect(status().isConflict());
+        resultRequest(recruiterSession, path, body).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("INTERVIEWED"))
+                .andExpect(jsonPath("$.data.version").value(1));
+        resultRequest(recruiterSession, path, body).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM application_history WHERE application_id = ? AND to_status = 'INTERVIEWED'
+                """, Integer.class, app)).isEqualTo(1);
+    }
+
+    @Test
     void resultPreviewIsReadOnlyAndPublicationIsPrivateAndIdempotent() throws Exception {
         UUID id = insertApplication(CANDIDATE, "SCREENING", CV1, "Candidate One", null, null);
         String path = "/api/applications/" + id + "/result";
