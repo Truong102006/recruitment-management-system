@@ -17,24 +17,33 @@ const limitations = [];
 const db = new PrismaClient();
 const createdJobs = [];
 async function call(path, session = {}, options = {}) {
-  const { body, ...rest } = options;
-  const response = await fetch(base + path, {
-    ...rest,
-    headers: {
-      Origin: origin,
-      'Content-Type': 'application/json',
-      ...(session.cookie ? { Cookie: session.cookie } : {}),
-      ...(session.csrfToken ? { 'X-CSRF-Token': session.csrfToken } : {}),
-      ...options.headers,
-    },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
-  const data = response.status === 204 ? null : await response.json();
-  return {
-    status: response.status,
-    data,
-    cookie: response.headers.get('set-cookie')?.split(';')[0],
-  };
+  // The API keeps its login limiter in memory per process, so a matrix run right after another
+  // E2E suite can hit 429 for an account. Wait out the advertised window before judging the call.
+  for (let attempt = 1; ; attempt += 1) {
+    const { body, ...rest } = options;
+    const response = await fetch(base + path, {
+      ...rest,
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        ...(session.cookie ? { Cookie: session.cookie } : {}),
+        ...(session.csrfToken ? { 'X-CSRF-Token': session.csrfToken } : {}),
+        ...options.headers,
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    const data = response.status === 204 ? null : await response.json();
+    if (response.status === 429 && attempt <= 3) {
+      const seconds = Number(/(\d+) seconds?/.exec(data?.message ?? '')?.[1] ?? 15);
+      await new Promise((resolve) => setTimeout(resolve, (seconds + 1) * 1000));
+      continue;
+    }
+    return {
+      status: response.status,
+      data,
+      cookie: response.headers.get('set-cookie')?.split(';')[0],
+    };
+  }
 }
 function check(name, actual, expected) {
   results.push({

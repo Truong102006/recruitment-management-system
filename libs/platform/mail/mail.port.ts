@@ -11,6 +11,7 @@ export type MailContent =
       purpose: 'VERIFY' | 'RESET';
       recipient: string;
       tokenMaterial: { token: string; email: string };
+      link?: string;
     };
 
 export interface SendMailInput {

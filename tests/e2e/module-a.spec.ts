@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { loginWithRetry, retryAfterSeconds } from './support/login';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 const dbUrl = new URL(process.env.DATABASE_URL ?? '');
@@ -39,17 +40,12 @@ async function mailLink(page: Page, email: string, path: string) {
 }
 
 async function login(page: Page, role: string, target: string, secret = password!) {
-  await page.goto(`/login?returnTo=${encodeURIComponent(target)}`);
-  await page
-    .getByLabel('Địa chỉ email')
-    .fill(role.includes('@') ? role : role + '.demo@example.test');
-  await page.locator('#login-password').fill(secret);
-  const response = page.waitForResponse(
-    (r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST',
+  await loginWithRetry(
+    page,
+    role.includes('@') ? role : role + '.demo@example.test',
+    secret,
+    target,
   );
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  expect((await response).status()).toBe(200);
-  await expect(page).toHaveURL(new RegExp(`${target.replaceAll('/', '\\/')}$`));
 }
 
 test('E2E-A01: register, login and guard', async ({ page }, info) => {
@@ -98,14 +94,23 @@ test('BB-A03: wrong password and locked account are rejected without a session',
     ['candidate', 'Wrong-Password-123!'],
     ['locked', password!],
   ] as const) {
-    await page.goto('/login');
-    await page.getByLabel('Địa chỉ email').fill(`${key}.demo@example.test`);
-    await page.locator('#login-password').fill(attempt);
-    const response = page.waitForResponse(
-      (r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST',
-    );
-    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-    expect((await response).status()).toBe(401);
+    for (let retry = 0; ; retry += 1) {
+      await page.goto('/login');
+      await page.getByLabel('Địa chỉ email').fill(`${key}.demo@example.test`);
+      await page.locator('#login-password').fill(attempt);
+      const response = page.waitForResponse(
+        (r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST',
+      );
+      await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+      const result = await response;
+      if (result.status() === 429 && retry < 4) {
+        const body = await result.json().catch(() => undefined);
+        await page.waitForTimeout((retryAfterSeconds(body) + 1) * 1000);
+        continue;
+      }
+      expect(result.status()).toBe(401);
+      break;
+    }
     await expect(page.getByRole('alert')).toContainText('Email hoặc mật khẩu không chính xác');
     await page.screenshot({ path: test.info().outputPath('BB-A03-' + key + '.png') });
     expect((await page.request.get('/api/auth/session')).status()).toBe(401);
