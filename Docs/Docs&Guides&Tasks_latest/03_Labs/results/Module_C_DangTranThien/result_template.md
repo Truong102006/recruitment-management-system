@@ -2,6 +2,7 @@
 
 - Ngày kiểm thử **16/12/2026 (Asia/Saigon)**. Nhánh **`feat/module-c`**, kiểm chứng local, chờ review.
 - **Cập nhật 22/12/2026 (Asia/Saigon):** tích hợp thật UI22 (`InterviewAttendance`, `EvaluationScorecard`) vào UI14/UI22 của Phân hệ C, chạy lại toàn bộ lab Phân hệ C và kiểm chứng live UI22 — xem mục 6. Trạng thái: thay đổi local chưa commit/push.
+- **Cập nhật 27/12/2026 (Asia/Saigon):** xác minh lại BB-C09 bằng HTTP thật trên Spring Boot (clock DB cố định qua test tích hợp + lượt live trên PostgreSQL tạm) — xem mục 9. Lab 1 Phân hệ C: **10/10 Pass**. Không đổi mã sản phẩm.
 - Phạm vi **UC08 / FR09 / BR10–BR11** và **UC03 / FR10 / BR12**, trên UI13–UI15/UI21. API `127.0.0.1:3000/api`, web `127.0.0.1:5173`, PostgreSQL `recruitment_demo` cổng `15432` và `VITE_ENABLE_DEMO_MOCKS=false`.
 - Lịch cũ giữ chỗ trong khi lịch thay thế còn `PROPOSED`. Phản hồi `ACCEPTED` cuối cùng xác nhận lịch mới, chuyển lịch cũ sang `CANCELLED` với lý do `RESCHEDULED`, đổi reservation và cập nhật hồ sơ trong cùng transaction. Lịch mới trỏ `replaces_interview_id` về lịch cũ.
 - Đã áp dụng sáu migration. PostgreSQL trả về extension `btree_gist` và constraint `ex_user_time` loại trừ khoảng `tstzrange(start_at, end_at, '[)')` trên các reservation chưa giải phóng.
@@ -172,3 +173,47 @@ Lượt này dùng Java 21, Spring Boot API/worker, PostgreSQL 18.4 QA qua loopb
 - API live UI22: context 200, điểm danh 200, phiên bản cũ 409, người ngoài phiếu 403, lưu/đọc lại phiếu 200, gỡ điểm danh sau khi có phiếu 409, hoàn tất 200 và trạng thái hồ sơ INTERVIEWED, no-show 200.
 - Provider Jitsi công khai chỉ dùng để kiểm màn hình tham gia. Chưa kiểm âm thanh/hình ảnh hai chiều hoặc ngắt một phiên đang kết nối trên Jitsi riêng. Kiểm HTTP chỉ xác nhận quyền join bị chặn sau khi hủy.
 - Bằng chứng local: Surefire tại `tests/junit/target/surefire-reports/` và `backend/core/target/surefire-reports/`, kết quả HTTP/Chromium và Playwright JSON tại `.spring-lab-qa/`. Báo cáo 24/12 trước khi triển khai ở mục 7 được giữ làm mốc đối chiếu.
+
+## 9. Xác minh lại BB-C09 trên HTTP thật — 27/12/2026 (Asia/Saigon)
+
+Mục 7 và 8 để BB-C09 ở trạng thái "một phần" vì khi đó chỉ bắn HTTP với đồng hồ thực (quá sớm và sau mốc đóng khoảng 2 giây); đúng khoảnh khắc `end_at + 30 phút` mới chỉ được kiểm bằng unit test Java core với clock cố định, chưa có bằng chứng HTTP đi hết controller, filter, service và PostgreSQL. Lượt này bổ sung bằng chứng đó, không sửa logic nghiệp vụ.
+
+### Cách kiểm
+
+- Test tích hợp HTTP mới `backend/api/src/test/java/vn/rms/api/interview/InterviewJoinWindowApiIntegrationTest.java` (Spring Boot Test, MockMvc, PostgreSQL `17.6-alpine` qua Testcontainers, Flyway V1–V7). Chỉ nguồn thời gian của join (`SELECT clock_timestamp()` truy vấn qua `JdbcTemplate`) được cố định bằng `@MockitoSpyBean`; mọi lệnh JDBC khác vẫn đi tới PostgreSQL thật. Nhờ vậy đã bắn HTTP đúng các mốc `start_at - 10 phút`, `start_at - 10 phút - 1 ms`, `end_at + 30 phút` và `end_at + 30 phút - 1 ms`.
+- Lượt live: API Spring Boot thật (jar `rms-api-1.0.0-SNAPSHOT.jar`, Flyway V1–V7, `RMS_FLYWAY_ENABLED=true`) trên PostgreSQL `17.6-alpine` tạm cổng `55490`, API cổng `3100`, origin `http://127.0.0.1:5173`. Kịch bản gọi `POST /api/interviews/{id}/join` với phiên candidate hợp lệ (`Authorization: Bearer`, `Origin`, `X-CSRF-Token`) trên lịch `CONFIRMED` tạo bằng `clock_timestamp()` của database. Container và API tạm đã xóa sau khi chạy.
+
+### Kết quả HTTP với clock DB cố định
+
+`./backend/mvnw -B -f backend/pom.xml -pl api -am -Dtest=InterviewJoinWindowApiIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test` → **3 chạy, 3 đạt, 0 lỗi, 0 bỏ qua** (test class 23,10 giây; tổng 41,194 giây, `BUILD SUCCESS`).
+
+| Ca | Thời điểm join so với cửa sổ `[start_at - 10p, end_at + 30p)` | Kết quả mong đợi | Kết quả thực tế qua HTTP |
+| --- | --- | --- | --- |
+| Quá sớm 15 phút | `start_at - 25 phút` | 409 `TIME_CONFLICT` | 409 `TIME_CONFLICT`, không có `token`/`roomConfig` |
+| Sớm 1 ms | `start_at - 10 phút - 1 ms` | 409 `TIME_CONFLICT` | 409 `TIME_CONFLICT`, không có `token`/`roomConfig` |
+| Đúng mốc mở | `start_at - 10 phút` | 200, TTL 300 | 200, `Cache-Control: no-store`, `ttlSeconds` 300, `roomName` `rms-<id>`, có `token` |
+| Còn 1 giây | `end_at + 30 phút - 1 s` | 200, TTL 1 | 200, `ttlSeconds` 1, `expiresAt` = giờ cố định + 1 giây, có `token` |
+| Đúng mốc đóng | `end_at + 30 phút` | 409 `TIME_CONFLICT` | 409 `TIME_CONFLICT`, không có `token`/`roomConfig` |
+| Quá mốc đóng 1 ms | `end_at + 30 phút + 1 ms` | 409 `TIME_CONFLICT` | 409 `TIME_CONFLICT`, không có `token`/`roomConfig` |
+
+### Kết quả HTTP với đồng hồ thực (API Spring Boot + PostgreSQL tạm)
+
+| Kịch bản | Lệch so với cửa sổ | HTTP | Mã | Token/roomConfig | Ghi chú |
+| --- | --- | --- | --- | --- | --- |
+| Vào sớm 15 phút trước `start_at` (còn 5 phút mới mở cửa sổ) | trước mốc mở 5 phút | 409 | `TIME_CONFLICT` | Không | `Interview room is not open yet (opens 10 minutes before start)` |
+| Join sau mốc đóng | +6 ms | 409 | `TIME_CONFLICT` | Không | `Interview room has expired (closes 30 minutes after end time)` |
+| Join khi còn 14,994 giây tới mốc đóng | −14,994 s | 200 | — | Có | `Cache-Control: no-store`, `ttlSeconds` 14 |
+| Cửa sổ vừa mở khoảng 2 giây | mới mở | 200 | — | Có | `ttlSeconds` 300 |
+
+Thời điểm mốc đóng và thời điểm gọi được ghi theo `clock_timestamp()`/đồng hồ máy khi chạy; request live chạm +6 ms sau mốc đóng, còn đúng mốc tuyệt đối (+0 ms) được tái lập ổn định bằng test clock cố định ở trên. Cả hai nguồn đều cho cùng kết luận: tại và sau `end_at + 30 phút` bị từ chối 409, không cấp token.
+
+### Cập nhật kết quả
+
+- **Lab 1 Phân hệ C: 10/10 Pass, 0 Fail, 0 Untested/một phần.** BB-C09 chuyển `Untested` → `Pass` ngày `27/12/2026` trong sheet `Module_C` của `Lab1_BlackBox_TestCases_RMS.xlsx`; các ô đếm và sheet `Test Report` được cập nhật theo (Phân hệ C 10 Pass; toàn hệ thống 10 Pass / 38 Untested / 48 ca, coverage 20,83%).
+- Dòng Phân hệ C trong `Lab4_Test_Report_And_RTM_RMS.docx` và `TEAM_WORK_PLAN.md` cập nhật theo kết quả trên.
+- Không thay đổi mã sản phẩm, schema, migration hay API contract.
+
+### Giới hạn còn lại
+
+- Jitsi công khai mới kiểm màn hình tham gia; chưa kiểm âm thanh/hình ảnh hai chiều và thu hồi phiên trên Jitsi riêng.
+- Chưa chạy lại toàn bộ `./backend/mvnw -B -f backend/pom.xml verify` trên nhánh này; CI `java-backend` của PR sẽ chạy đủ. Chưa đo coverage cho test mới. Không chạy lại Playwright/Jest của Phân hệ C vì lượt này không sửa mã sản phẩm.

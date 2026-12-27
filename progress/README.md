@@ -34,6 +34,8 @@
 
 ## Tổng quan hiện tại
 
+**BB-C09-PASS IN_REVIEW** — Đặng Trần Thiện / Qoder: BB-C09 đã Pass bằng HTTP thật trên Spring Boot (test tích hợp clock DB cố định 3/3 + lượt live 4 kịch bản); Lab 1 Phân hệ C 10/10 Pass; nhánh `fix/module-c-bb-c09-join-window`, xem báo cáo `20261227-2159-AI-agent-bb-c09-pass`.
+
 **VERIFY-RMS-ALL-RECIPES IN_REVIEW** — Đặng Trần Thiện / Qoder: đã sửa các lỗi khiến recipe fail và chạy pass toàn bộ `smoke`, `auth-roles`, `module-a..d`, `auth-role-matrix`, `junit`, `backend-java` trên stack cô lập `selftest3` (1 test Spring S3 skip do thiếu `RMS_MINIO_TESTS`); chưa commit/push.
 
 **A-PR-PUBLISH IN_REVIEW** — Tô Quang Trường / Codex, nhánh feat/module-a-spring-boot-labs-final. Đang kiểm tra và xuất bản toàn bộ thay đổi A theo yêu cầu, tạo PR rồi merge khi CI đạt.
@@ -41,6 +43,21 @@
 **PR21-MERGE-MAIN DONE** — PR #21 đã merge lên main GitHub tại 5eda14c, CI trước merge đạt.
 
 **LOCAL-PR21-PULL DONE** — Đã lấy PR #21 tại 4a0978b vào nhánh hiện tại, giữ thay đổi A local.
+
+### 2026-12-27 21:59 (Asia/Saigon) — AI hỗ trợ Đặng Trần Thiện — BB-C09 Pass trên HTTP thật
+
+- Mã báo cáo: 20261227-2159-AI-agent-bb-c09-pass
+- Người thực hiện / AI hỗ trợ: Đặng Trần Thiện (yêu cầu) / Qoder (AI hỗ trợ)
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: UC03 / FR10 / BR12; BB-C09 (kèm BB-C08), UI15; Phân hệ C
+- Trạng thái: IN_REVIEW
+- Nhánh / commit / PR / tích hợp main: nhánh `fix/module-c-bb-c09-join-window` tạo từ `origin/main` (`a8df222`); commit chứa báo cáo này; PR mở ngay sau commit, số PR ghi ở báo cáo kế tiếp; chưa gộp main
+- Đã hoàn thành: thêm test tích hợp HTTP `InterviewJoinWindowApiIntegrationTest` (MockMvc qua filter/controller/service, PostgreSQL `17.6-alpine` Testcontainers, chỉ cố định nguồn thời gian join `SELECT clock_timestamp()` bằng `@MockitoSpyBean JdbcTemplate`) chứng minh đúng các mốc: sớm 15 phút và `start_at - 10p - 1 ms` → 409 `TIME_CONFLICT`; đúng `start_at - 10p` → 200 TTL 300; `end_at + 30p - 1 s` → 200 TTL 1; đúng `end_at + 30p` và `end_at + 30p + 1 ms` → 409, không cấp token/roomConfig. Chạy thêm API Spring Boot jar thật + PostgreSQL tạm để kiểm đồng hồ thực: sớm 15 phút → 409; sau mốc đóng 6 ms → 409; còn 14,994 giây → 200 `ttlSeconds` 14; cửa sổ vừa mở ~2 giây → 200 `ttlSeconds` 300. Cập nhật BB-C09 sang `Pass` ngày 27/12/2026 trong Excel Lab 1, Word Lab 4, `result_template.md` mục 9 và `TEAM_WORK_PLAN.md`. Không sửa mã sản phẩm.
+- File / bằng chứng: `backend/api/src/test/java/vn/rms/api/interview/InterviewJoinWindowApiIntegrationTest.java`; `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_C_DangTranThien/result_template.md` (mục 9); `Docs/Docs&Guides&Tasks_latest/03_Labs/Lab1_BlackBox_TestCases_RMS.xlsx` (sheet `Module_C` dòng BB-C09: Pass, 27/12/2026; sheet `Test Report`: C 10 Pass, tổng 10/0/38/0/48, coverage 20,83%); `Docs/Docs&Guides&Tasks_latest/03_Labs/Lab4_Test_Report_And_RTM_RMS.docx` (bảng phân hệ dòng C); `Docs/Docs&Guides&Tasks_latest/04_Backlogs_And_Task_Allocation/TEAM_WORK_PLAN.md`. Log và kết quả HTTP live ngoài repo: `%TEMP%\rms-bbc09\mvn-bbc09.log`, `%TEMP%\rms-bbc09\live-result.json`.
+- Kiểm tra đã chạy: (1) Windows, Java 21.0.8, Docker Desktop, PostgreSQL `17.6-alpine` — `./backend/mvnw -B -f backend/pom.xml -pl api -am -Dtest=InterviewJoinWindowApiIntegrationTest -Dsurefire.failIfNoSpecifiedTests=false test` → 3 chạy, 3 đạt, 0 lỗi, 0 bỏ qua, test class 23,10 s, tổng 41,194 s, `BUILD SUCCESS`. (2) Spring Boot API jar + PostgreSQL `17.6-alpine` tạm (API 3100, DB 55490, Flyway V1–V7) — 4 kịch bản `POST /api/interviews/{id}/join` như trên; đã dừng API và xóa container tạm.
+- Kiểm tra chưa chạy / coverage: chưa chạy lại toàn bộ `./backend/mvnw -B -f backend/pom.xml verify` trên nhánh này (CI `java-backend` của PR sẽ chạy); chưa đo coverage cho test mới; không chạy lại Playwright/Jest Phân hệ C vì không sửa mã sản phẩm.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi schema, migration, API hay contract; chỉ thêm test và cập nhật hồ sơ kết quả Phân hệ C.
+- Phần còn thiếu / blocker: Jitsi vẫn chưa kiểm âm thanh/hình ảnh hai chiều và thu hồi phiên trên Jitsi riêng; PR chờ review/merge.
+- Bước tiếp theo: push nhánh, mở PR vào `main`, theo dõi CI `java-backend` và ghi số PR vào sổ.
 
 - Mã báo cáo: 20261227-1510-AI-agent-verify-skill
 - Người thực hiện / AI hỗ trợ: Đặng Trần Thiện (yêu cầu) / Qoder (AI hỗ trợ)
