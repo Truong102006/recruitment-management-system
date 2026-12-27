@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.rms.rules.SampleCvChangeRulesTest" time="0.025" tests="10" errors="0" skipped="0" failures="0">
+  <testcase name="utcid02_createRequestInScreening" classname="com.rms.rules.SampleCvChangeRulesTest" time="0.006" />
+  <testcase name="utcid08_rejectStaleVersion" classname="com.rms.rules.SampleCvChangeRulesTest" time="0.001" />
+  <testcase name="utcid10_allowZeroVersionBoundary" classname="com.rms.rules.SampleCvChangeRulesTest" time="0.001" />
+  <testcase name="utcid01_directReplaceInSubmitted" classname="com.rms.rules.SampleCvChangeRulesTest" time="0.001" />
+  <testcase name="utcid05_rejectSameCv" classname="com.rms.rules.SampleCvChangeRulesTest" time="0.002" />
+  <testcase name="utcid04_rejectTerminalStatus" classname="com.rms.rules.SampleCvChangeRulesTest" time="0.001" />
+  <testcase name="utcid07_rejectOtherCandidateCv" classname="com.rms.rules.SampleCvChangeRulesTest" time="0.0" />
+  <testcase name="utcid09_rejectNegativeVersion" classname="com.rms.rules.SampleCvChangeRulesTest" time="0.001" />
+  <testcase name="utcid03_rejectShortlisted" classname="com.rms.rules.SampleCvChangeRulesTest" time="0.001" />
+  <testcase name="utcid06_rejectDuplicatePending" classname="com.rms.rules.SampleCvChangeRulesTest" time="0.002" />
+</testsuite>

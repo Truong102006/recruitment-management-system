@@ -34,13 +34,19 @@
 
 ## Tổng quan hiện tại
 
+**LAB-MERGE-PR26 IN_REVIEW** — Tô Quang Trường / Claude Code: đã lấy PR #26 và main (PR #27) về nhánh local, gộp D và BB-C09 vào bộ Lab chung. Đủ 7 file, chưa commit phần Lab gộp.
+
 **BB-C09-PASS IN_REVIEW** — Đặng Trần Thiện / Qoder: BB-C09 đã Pass bằng HTTP thật trên Spring Boot (test tích hợp clock DB cố định 3/3 + lượt live 4 kịch bản); Lab 1 Phân hệ C 10/10 Pass; nhánh `fix/module-c-bb-c09-join-window` đã push (commit `e116ad4`), PR #27 vào `main` đang mở, CI còn pending; xem báo cáo `20261227-2159-AI-agent-bb-c09-pass` và `20261227-2200-AI-agent-bb-c09-pr`.
 
 **D-VANDAP DONE** — Hồ Đình Phước Thịnh / BE3 + Codex, feat/module-d. Hoàn tất tài liệu ôn cá nhân 126 câu. Không có blocker. Khi ôn đối chiếu lại research và các lần kiểm sau 090d206.
 
+**LAB-MERGE-A-B IN_REVIEW** — Tô Quang Trường / Claude Code: gộp kết quả Lab 1–4 của phân hệ A và B vào bộ file chung `03_Labs`.
+
 **VERIFY-RMS-ALL-RECIPES IN_REVIEW** — Đặng Trần Thiện / Qoder: đã sửa các lỗi khiến recipe fail và chạy pass toàn bộ `smoke`, `auth-roles`, `module-a..d`, `auth-role-matrix`, `junit`, `backend-java` trên stack cô lập `selftest3` (1 test Spring S3 skip do thiếu `RMS_MINIO_TESTS`); chưa commit/push.
 
-**A-PR-PUBLISH IN_REVIEW** — Tô Quang Trường / Codex, nhánh feat/module-a-spring-boot-labs-final. Đang kiểm tra và xuất bản toàn bộ thay đổi A theo yêu cầu, tạo PR rồi merge khi CI đạt.
+**A-LAB-MANUAL DONE** — [Hướng dẫn tự kiểm Lab 1–4](../Docs/tu-kiem-tra-lab-A.md). Đã kiểm JUnit offline, chưa chạy lại live.
+
+**A-PR-PUBLISH DONE** — Tô Quang Trường / Codex, nhánh feat/module-a-spring-boot-labs-final. Đang kiểm tra và xuất bản toàn bộ thay đổi A theo yêu cầu, tạo PR rồi merge khi CI đạt.
 
 **PR21-MERGE-MAIN DONE** — PR #21 đã merge lên main GitHub tại 5eda14c, CI trước merge đạt.
 
@@ -362,6 +368,7 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 | CLOUD-DEMO-DATA | Seed dữ liệu demo cloud UC01–UC16 và lưu PDF cloud / Codex | DONE (phạm vi dữ liệu) | Neon có đủ trạng thái hồ sơ/lịch, data/role/tenant liên kết, PDF bytea và URL ký. Kiểm tra API 22/22, browser smoke 27/27, Jest 518/518, lint/typecheck và seed lặp đạt. Thay đổi local chưa commit, chưa gộp main. Worker/SMTP/Jitsi thực tế nằm ngoài bằng chứng dữ liệu. [Hướng dẫn](../Docs/cloud-demo-data.md). |
 | JAVA-MIGRATION | Chuyển backend API + Worker sang Spring Boot, UC01–16 / Codex hỗ trợ | IN_PROGRESS | Các module Java đã có code ở nhiều mức hoàn thiện, gồm đọc, đề xuất và join lịch. Verify sau R72 đạt 55 test và skip 1 test MinIO. Test riêng thêm ca lịch hủy đạt. S3 đạt 1/1 với image MinIO cộng đồng thay thế. Còn thiếu lifecycle phỏng vấn, đánh giá, hủy bảo mật và kiểm thử parity, vận hành, cutover. Coverage toàn migration chưa đo. [Kế hoạch](../Docs/spring-boot-migration.md), [87 route](../Docs/spring-boot-routes.md). |
 | JAVA-MIGRATION-P3-A-20261221 | Port company/membership, jobs và admin Java theo P3 / Codex | IN_PROGRESS | Đã ghi phạm vi R01–R10, R27–R35, R73–R80 trước khi code. Maven verify nền auth/skills đạt 8/8. Đang đọc/đối chiếu Nest runtime, DTO, SQL constraints và ca BB-A; chưa có route P3 Java, chưa gộp main. |
+| A-LAB-MANUAL | Tô Quang Trường / QA / Codex | DONE | Đã soạn hướng dẫn và script cấu hình QA. Chưa xác nhận thực thi live ngày 26/12. |
 | A-JAVA-QA | Tô Quang Trường / BE1, FE1, QA / Codex — UC01/04/05/10/11, EXT-01..03, BB-A01..14, Fn1–2, CR-DEF-07/08/10 | DONE | QA cá nhân A đạt BB 14/14 theo Lab cá nhân, Playwright A 18/18 và auth-roles 9/9. Đóng DEF-A-12, ST-A-J03. Chưa tích hợp main. |
 | MODULE-A-DELIVERY-20261221 | Hoàn thiện kế hoạch Phân hệ A / Codex | IN_PROGRESS | `pr/module-a` tại `2a1ba6e` cùng thay đổi local, E2E A 13/13, 12 ca Lab đạt theo phạm vi ghi nhận, A01 lệch 201/202 và A04 chờ link email. [Kế hoạch](../progress.md). |
 | LOCAL-PR-INTEGRATION-20261221 | Tích hợp cục bộ PR #16–#19 / Codex | DONE (local integration) | `integration/pr-16-19-local` từ `origin/main` `a4be985`, HEAD `8f45259`; PRs vẫn mở, chưa push/merge GitHub. Các log Phân hệ A–D được giữ trong sổ. |
@@ -459,6 +466,51 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ## Nhật ký báo cáo
 
+### 2026-12-27 23:27 (Asia/Saigon) — Phân hệ A — Chạy JUnit chung và chốt báo cáo Lab
+
+- Mã báo cáo: 20261227-2327-A-lab-final-run
+- Người thực hiện / AI hỗ trợ: Tô Quang Trường / Claude Code
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Lab 3 JUnit của A, B, C, D, Playwright B và D, mục 4 báo cáo Lab 4.
+- Trạng thái: IN_REVIEW
+- Nhánh / commit / PR / tích hợp main: `feat/module-a-spring-boot-labs-final` tại 7d6ecee. Tài liệu và bằng chứng chưa commit, chưa push.
+- Đã hoàn thành: Thay kết quả JUnit chung 85/92 bằng lượt mới 96/96. Ghi trưởng nhóm Lê Trần Quang Thắng đã xác nhận nghiệm thu, theo thông báo của Tô Quang Trường. Sửa đường dẫn bằng chứng B và D trong Lab 3.
+- File / bằng chứng: `outputs/Evidence_Lab3_20261227/`, `Lab3_Automation_JUnit_Guide_RMS.docx`, `Lab4_Test_Report_And_RTM_RMS.docx`.
+- Kiểm tra đã chạy: `verify-rms drive junit` trên NestJS đạt 96/96. `mvn -B -f tests/junit/pom.xml test -Drms.api.enabled=true` với API Spring Boot đạt 96/96. Playwright NestJS: module-b 4/4, module-d HIRED 6/6 và REJECTED 6/6. Dữ liệu D và C tạo bằng seed-module-d.mjs trên PostgreSQL tạm.
+- Kiểm tra chưa chạy / coverage: Chưa chạy lại Playwright A, C và Playwright trên Spring Boot. Chưa đo coverage.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh.
+- Phần còn thiếu / blocker: C chưa kiểm media hai chiều trên Jitsi riêng. Log gốc của B và D vẫn ở máy từng người, repo dùng lượt chạy lại.
+- Bước tiếp theo: Commit và push khi được yêu cầu.
+
+### 2026-12-27 23:16 (Asia/Saigon) — Phân hệ A — Điền kết luận nghiệm thu Lab 4
+
+- Mã báo cáo: 20261227-2316-A-lab4-ket-luan
+- Người thực hiện / AI hỗ trợ: Tô Quang Trường / Claude Code
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Mục 4 của báo cáo Lab 4.
+- Trạng thái: IN_REVIEW
+- Nhánh / commit / PR / tích hợp main: `feat/module-a-spring-boot-labs-final`, chưa commit, chưa gộp main.
+- Đã hoàn thành: Điền Exit Criteria, ý kiến tổng kết và giới hạn còn lại theo kết quả đã ghi của A, B, C, D.
+- File / bằng chứng: `Docs/Docs&Guides&Tasks_latest/03_Labs/Lab4_Test_Report_And_RTM_RMS.docx`.
+- Kiểm tra đã chạy: Đối chiếu số liệu với 7 file Lab và báo cáo từng phân hệ, mở file bằng Word.
+- Kiểm tra chưa chạy / coverage: Không chạy lại test. Chưa đo coverage.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không phát sinh.
+- Phần còn thiếu / blocker: Chờ trưởng nhóm Lê Trần Quang Thắng xác nhận. Thiếu log gốc của B và D.
+- Bước tiếp theo: Trưởng nhóm xem và xác nhận.
+
+### 2026-12-27 23:07 (Asia/Saigon) — Phân hệ A — Lấy PR #26 và gộp Lab phân hệ D
+
+- Mã báo cáo: 20261227-2307-A-lab-merge-pr26
+- Người thực hiện / AI hỗ trợ: Tô Quang Trường / Claude Code
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Tích hợp Git local, Lab 1–4, BB-D01–D12, BB-C09, Function7–8.
+- Trạng thái: IN_REVIEW
+- Nhánh / commit / PR / tích hợp main: `feat/module-a-spring-boot-labs-final`, merge commit local 7d6ecee gồm main 1606757 và PR #26 e631d4a. Chưa push. PR #26 chưa gộp main.
+- Đã hoàn thành: Giữ cả hai bên ở 4 file xung đột. Bộ Lab gộp có Lab 1 48/48 Pass, Lab 2 80/80 Pass, code review 32 mục không còn Open. D chạy đủ 12 ca Lab 1 trên NestJS, lượt Spring chỉ kiểm UI22–25 và BB-D08.
+- File / bằng chứng: `Docs/Docs&Guides&Tasks_latest/03_Labs/`. Kết quả A, B, D trong bộ Lab gộp chưa commit.
+- Kiểm tra đã chạy: So từng ô Excel 172/172 đúng kế hoạch. `npm run typecheck` đạt. Vitest 13/13 (2 file liên quan). Maven Testcontainers 20/20 (ApplicationApiIntegrationTest, InterviewJoinWindowApiIntegrationTest, EmailDeliverySenderTest, EventConsumerRegistryTest).
+- Kiểm tra chưa chạy / coverage: Chưa chạy toàn bộ suite và Playwright. Chưa đo coverage.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không có thay đổi ngoài nội dung PR #26 và #27. PR #26 còn xung đột với main ở Lab 1, báo cáo Lab 4, TEAM_WORK_PLAN và sổ này.
+- Phần còn thiếu / blocker: Lab 2 đã thay bằng bản gộp sau khi đóng WPS. Bằng chứng gốc của B và D chưa có trong repo.
+- Bước tiếp theo: Xem lại rồi commit khi được yêu cầu.
+
 ### 2026-12-27 21:17 (Asia/Saigon) — Hồ Đình Phước Thịnh / BE3 + Codex — D-VANDAP DONE
 
 - Mã báo cáo 20261227-2117-BE3-D-VANDAP. Bắt đầu 21:10 IN_PROGRESS trên feat/module-d. Soạn theo mẫu C cho UC09/13/15/16, BR13, UI22–25, BB-D01–12, E2E-D01–04. Phân biệt số liệu NestJS và Spring tại 090d206, không kết luận về thay đổi sau đó.
@@ -528,6 +580,26 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - verify-rms.mjs launch, doctor, seed-module-d.mjs từng lượt, drive junit 25/25, drive module-d desktop HIRED và REJECTED mỗi lượt 6/6, cleanup d27121716. Jest chọn lọc 43/43 và Vitest 19/19. Đã kiểm thư, thu hồi quyền và preview. Script bổ sung bị timeout và sai version, chạy lại với version hiện tại đạt. Bằng chứng local reports/full-d/. git diff --check đạt.
 - Chưa đo coverage, chưa chạy Spring Boot và chưa kiểm tay toàn bộ do kiểm luồng NestJS tự động. Cần B tích hợp preview UI23 rồi chạy lại BB-D06.
 
+### 2026-12-27 20:17 (Asia/Saigon) — Phân hệ A — Gộp kết quả Lab 1–4 của A và B
+
+- Mã báo cáo: 20261227-2017-A-lab-merge-a-b
+- Người thực hiện / AI hỗ trợ: Tô Quang Trường / Claude Code
+- Phạm vi / mã UC, UI, FR, BR, TC, EC hoặc hạ tầng: Tài liệu Lab 1–4, BB-A01–A14, BB-B01–B12, Function1–4, defect log và code review của A, B.
+- Trạng thái: IN_REVIEW
+- Nhánh / commit / PR / tích hợp main: `feat/module-a-spring-boot-labs-final`; chưa commit, chưa gộp main.
+- Đã hoàn thành: Gộp kết quả A và B vào 7 file chung, giữ nguyên kết quả C và phần D chưa điền. Lab 1 có 35 Pass, 13 Untested (1 của C, 12 của D). Lab 2 có 60 Pass, 20 Untested của D. Code review có 27 mục, còn 2 mục Open của D. BB-A01 ô D10 đổi 202 thành 201 theo đặc tả.
+- File / bằng chứng: `Docs/Docs&Guides&Tasks_latest/03_Labs/Lab*.xlsx`, `Lab*.docx`; nguồn A ở `outputs/Module_A_24521900_SpringBoot_Final`, nguồn B do Phan Viết Thiện gửi (ngoài repo).
+- Kiểm tra đã chạy: So từng ô bằng openpyxl với bản trước khi gộp — 358/358 ô đúng kế hoạch, không có ô khác bị đổi, không lỗi công thức, giữ đủ hình và biểu đồ. Mở được bằng Excel và Word trên Windows.
+- Kiểm tra chưa chạy / coverage: Không chạy lại test, chỉ gộp kết quả đã ghi. Chưa đo coverage.
+- Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi. Người dùng yêu cầu sửa trực tiếp file chung, nên thành viên khác cần lấy bản này trước khi sửa Excel/Word.
+- Phần còn thiếu / blocker: Kết quả D chưa gộp vào file chung. Đường dẫn `evidence/...` của B không có trong repo.
+- Bước tiếp theo: A và B xem lại nội dung, gộp D khi có yêu cầu.
+
+### 2026-12-27 19:41 (Asia/Saigon) — Tô Quang Trường / Claude Code — GIT-SYNC-MAIN DONE
+
+- Hạ tầng Git, không đổi API/DB. Fast-forward local feat/module-a-spring-boot-labs-final từ 8677d8e và nhánh main local lên origin/main a8df222 (gồm PR #21, #22, #23, #25).
+- File sửa tay: progress/README.md, giữ nhật ký của cả hai bên khi giải quyết 3 conflict. Thay đổi local chưa commit/push.
+- Kiểm tra: ba file Java interview chưa track trùng nội dung bản main; đối chiếu HEAD với origin/main. Chưa chạy build/test vì chỉ đồng bộ mã nguồn, coverage chưa đo. Không có blocker.
 
 ### 2026-12-27 17:05 (Asia/Saigon) — Phân hệ D — Hướng dẫn điểm danh và phản hồi thao tác
 
@@ -650,6 +722,22 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Thay đổi DB / API / contract và ảnh hưởng đến người khác: Không đổi DB. NestJS hỗ trợ POST /api/applications/:id/publish-result theo UI23 hiện hành, ánh xạ message/reason, giữ /result và /result/preview. Cần cập nhật đặc tả chung ngoài phạm vi D.
 - Phần còn thiếu / blocker: Dialog B chưa gọi preview, Spring Boot thiếu API công bố tương ứng. Chưa xác minh email và BB-D10 sau thu hồi quyền.
 - Bước tiếp theo: Kiểm CI PR #22, phối hợp B và nhóm Java xử lý phần còn lại trước khi nghiệm thu.
+
+### 2026-12-26 10:02 (Asia/Saigon) — Tô Quang Trường / QA / Codex — A-LAB-MANUAL DONE
+
+- Mã 20261226-1002-QA-A-LAB-MANUAL. Nhánh feat/module-a-spring-boot-labs-final, thay đổi local. Docs/tu-kiem-tra-lab-A.md và scripts/module-a-local.ps1 hướng dẫn BB-A01..14, Function1/2, Lab 3–4. Không đổi API.
+- mvn -B -f tests/junit/pom.xml test -Dtest=JobPublicationRulesTest,AuthRulesTest đạt 20/20, chạy riêng utc02 của Job và utc09 của Auth đạt 2/2. PowerShell parser hợp lệ, 14 liên kết tồn tại. Playwright --list cần biến môi trường, có cấu hình liệt kê 27 ca. Đã phục hồi HTML/XML tạm trong reports/e2e từ bản Final sau lần liệt kê thiếu cấu hình. Kiểm XML và CSV của bộ Final ngày 24/12, chưa đo mới coverage.
+- Không còn vướng mắc khi soạn. Docker Desktop đang tắt nên chưa chạy lại script với dịch vụ thật, JUnit live và E2E. Tiếp theo người học tự thao tác và lưu quan sát riêng.
+
+### 2026-12-26 09:58 (Asia/Saigon) — Tô Quang Trường / QA / Codex — A-LAB-MANUAL IN_PROGRESS
+
+- BB-A01..14, Function1/2, Lab 3–4. Nhánh feat/module-a-spring-boot-labs-final. Đối chiếu mã test và bản Final, Docker đang tắt. Tiếp theo kiểm tra JUnit offline. Chưa đo coverage.
+
+### 2026-12-24 22:40 (Asia/Saigon) — Tô Quang Trường / Codex — A-PR-PUBLISH DONE
+
+- Theo yêu cầu người dùng, đã tạo nhánh feat/module-a-final-pr, push toàn bộ source/test/tài liệu và outputs, tạo PR #23 rồi merge main GitHub. https://github.com/Truong102006/recruitment-management-system/pull/23
+- Head được duyệt 7d434a200f34b93f6b5b6f180ca892590e7929bd. Cả 6 check backend, java-backend, quality-gate SUCCESS trên push và pull_request. Merge commit 8dc61d39730198474432e7d6416fb9e056fbf25d, mergedAt 2026-12-24T15:40:16Z. gh pr view xác nhận MERGED và git fetch cập nhật origin/main.
+- Không còn blocker xuất bản. Nhánh main GitHub đã chứa thay đổi A và PR #21. Chưa đo coverage mới sau CI, dùng số liệu A đã lưu. Bản ghi xác nhận sau merge này lưu local. Bước tiếp theo theo yêu cầu mới.
 
 ### 2026-12-24 22:37 (Asia/Saigon) — Tô Quang Trường / Codex — A-PR-PUBLISH IN_REVIEW
 
@@ -2677,6 +2765,12 @@ Kiểm bàn giao bổ sung14:27:42 link local mới hợp lệ, diff check đạ
 - Bước kế tiếp của BE1: nhận và bind runtime ports BE2/BE3; chạy actual cross-owner/provider/HTTPS acceptance, CI GitHub/negative controls/load/restore/runtime DB permissions và xử lý dependency audit theo owner. Source và gate local đã có bằng chứng; chưa gộp main.
 
 ## Nhật ký báo cáo
+
+### 2026-12-24 22:40 (Asia/Saigon) — Tô Quang Trường / Codex — A-PR-PUBLISH DONE
+
+- Theo yêu cầu người dùng, đã tạo nhánh feat/module-a-final-pr, push toàn bộ source/test/tài liệu và outputs, tạo PR #23 rồi merge main GitHub. https://github.com/Truong102006/recruitment-management-system/pull/23
+- Head được duyệt 7d434a200f34b93f6b5b6f180ca892590e7929bd. Cả 6 check backend, java-backend, quality-gate SUCCESS trên push và pull_request. Merge commit 8dc61d39730198474432e7d6416fb9e056fbf25d, mergedAt 2026-12-24T15:40:16Z. gh pr view xác nhận MERGED và git fetch cập nhật origin/main.
+- Không còn blocker xuất bản. Nhánh main GitHub đã chứa thay đổi A và PR #21. Chưa đo coverage mới sau CI, dùng số liệu A đã lưu. Bản ghi xác nhận sau merge này lưu local. Bước tiếp theo theo yêu cầu mới.
 
 ### 2026-12-24 22:37 (Asia/Saigon) — Tô Quang Trường / Codex — A-PR-PUBLISH IN_REVIEW
 

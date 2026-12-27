@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites id="" name="" tests="4" failures="0" skipped="0" errors="0" time="28.688693999999998">
+<testsuite name="module-b.spec.ts" timestamp="2026-12-27T16:22:42.953Z" hostname="desktop" tests="4" failures="0" skipped="0" time="16.605" errors="0">
+<testcase name="Lab 3B — Module B Playwright E2E (VITE_ENABLE_DEMO_MOCKS=false) › E2E-B01: Upload valid PDF and block invalid format / oversized (&gt;10 MiB) file" classname="module-b.spec.ts" time="3.442">
+</testcase>
+<testcase name="Lab 3B — Module B Playwright E2E (VITE_ENABLE_DEMO_MOCKS=false) › E2E-B02: Apply for a published job with real CV and prevent duplicate submission" classname="module-b.spec.ts" time="2.575">
+</testcase>
+<testcase name="Lab 3B — Module B Playwright E2E (VITE_ENABLE_DEMO_MOCKS=false) › E2E-B03: Direct CV replace in SUBMITTED and pending request in SCREENING" classname="module-b.spec.ts" time="6.551">
+</testcase>
+<testcase name="Lab 3B — Module B Playwright E2E (VITE_ENABLE_DEMO_MOCKS=false) › E2E-B04: Recruiter review, candidate withdraw, and save/unsave a job" classname="module-b.spec.ts" time="4.037">
+</testcase>
+</testsuite>
+</testsuites>
