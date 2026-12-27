@@ -193,7 +193,7 @@ class ModuleDApiTest {
         var api = new RmsApiClient(BASE);
         String password = System.getenv("SEED_DEMO_PASSWORD");
         assertNotNull(password, "Set SEED_DEMO_PASSWORD for the seeded local user");
-        var response = api.postJson("/auth/login", Map.of("email", role + ".demo@example.test", "password", password));
+        var response = api.loginWithRetry(role + ".demo@example.test", password);
         assertEquals(200, response.statusCode(), "Login failed for " + role);
         var session = api.get("/auth/session");
         assertEquals(200, session.statusCode(), "Could not read session for " + role);

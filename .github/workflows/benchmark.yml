@@ -1,0 +1,224 @@
+name: Performance Benchmark CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      requests:
+        description: 'Requests per API scenario (excluding CV upload)'
+        required: false
+        default: '60'
+        type: string
+      concurrency:
+        description: 'Concurrent workers per API scenario'
+        required: false
+        default: '5'
+        type: string
+      p95_limit_ms:
+        description: 'Maximum allowed p95 latency (ms) for standard API scenarios'
+        required: false
+        default: '1500'
+        type: string
+      run_web_vitals:
+        description: 'Run Playwright real-browser Web Vitals benchmark'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: postgresql://rms_bench:ci_fixture_only@127.0.0.1:5432/rms_bench?schema=public
+  SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/rms_bench
+  DATABASE_USER: rms_bench
+  DATABASE_PASSWORD: ci_fixture_only
+  SEED_DEMO_PASSWORD: BenchFixturePass!2026
+  RMS_FLYWAY_ENABLED: 'false'
+  PORT: '3000'
+  WEB_ORIGIN: http://127.0.0.1:5173
+  RMS_ENV: test
+  CV_STORAGE_DRIVER: local
+  SCANNER_ENABLED: 'false'
+
+jobs:
+  api-benchmark-spring-boot:
+    name: API Benchmark (Spring Boot)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_USER: rms_bench
+          POSTGRES_PASSWORD: ci_fixture_only
+          POSTGRES_DB: rms_bench
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rms_bench -d rms_bench"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.15.0
+          cache: npm
+      - name: Install dependencies and verify benchmark harness
+        run: |
+          npm ci
+          npm run test:benchmark
+      - name: Migrate and seed benchmark database
+        run: |
+          npm run db:generate
+          npm run db:migrate:deploy
+          npm run db:seed
+      - name: Package Spring Boot API
+        run: ./backend/mvnw -B -f backend/pom.xml -pl api -am -DskipTests package
+      - name: Run API performance and latency benchmark
+        env:
+          PERF_BASE_URL: http://127.0.0.1:3000/api
+          PERF_ORIGIN: http://127.0.0.1:5173
+          PERF_RUNTIME_LABEL: java-spring-boot
+          PERF_INPUT_REQUESTS: ${{ inputs.requests }}
+          PERF_INPUT_CONCURRENCY: ${{ inputs.concurrency }}
+          PERF_INPUT_P95_MS: ${{ inputs.p95_limit_ms }}
+          PERF_REPORT_PATH: reports/performance/api-benchmark.json
+          PERF_SUMMARY_PATH: reports/performance/api-benchmark.md
+        run: |
+          mkdir -p reports/performance
+          java -jar backend/api/target/rms-api-1.0.0-SNAPSHOT.jar > reports/performance/spring-api.log 2>&1 &
+          API_PID=$!
+          cleanup() {
+            kill "$API_PID" 2>/dev/null || true
+            wait "$API_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          PERF_REQUESTS="${PERF_INPUT_REQUESTS:-60}" \
+          PERF_CONCURRENCY="${PERF_INPUT_CONCURRENCY:-5}" \
+          PERF_P95_MS="${PERF_INPUT_P95_MS:-1500}" \
+          npm run benchmark:api
+      - name: Publish API benchmark summary
+        if: always()
+        run: |
+          if [ -f reports/performance/api-benchmark.md ]; then
+            cat reports/performance/api-benchmark.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## API Performance Benchmark: report not generated" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload API benchmark artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: api-benchmark-${{ github.sha }}
+          path: reports/performance/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  web-vitals-benchmark:
+    name: End-User UX Benchmark (Playwright Web Vitals)
+    if: github.event_name != 'workflow_dispatch' || inputs.run_web_vitals
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_USER: rms_bench
+          POSTGRES_PASSWORD: ci_fixture_only
+          POSTGRES_DB: rms_bench
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rms_bench -d rms_bench"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.15.0
+          cache: npm
+      - name: Install dependencies and Playwright Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Migrate and seed benchmark database
+        run: |
+          npm run db:generate
+          npm run db:migrate:deploy
+          npm run db:seed
+      - name: Package Spring Boot API
+        run: ./backend/mvnw -B -f backend/pom.xml -pl api -am -DskipTests package
+      - name: Build React production bundle
+        env:
+          VITE_ENABLE_DEMO_MOCKS: 'false'
+          VITE_API_BASE_URL: http://127.0.0.1:3000
+        run: npm run build --workspace @rms/web
+      - name: Run Playwright Web Vitals benchmark
+        env:
+          PERF_WEB_URL: http://127.0.0.1:5173
+          PERF_WEB_REPORT_PATH: reports/performance/web-vitals.json
+          PERF_WEB_SUMMARY_PATH: reports/performance/web-vitals.md
+        run: |
+          mkdir -p reports/performance
+          java -jar backend/api/target/rms-api-1.0.0-SNAPSHOT.jar > reports/performance/spring-api.log 2>&1 &
+          API_PID=$!
+          npx --workspace @rms/web vite preview --host 127.0.0.1 --port 5173 --strictPort > reports/performance/web-preview.log 2>&1 &
+          WEB_PID=$!
+          cleanup() {
+            kill "$WEB_PID" "$API_PID" 2>/dev/null || true
+            wait "$WEB_PID" "$API_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 120); do
+            if curl -sf http://127.0.0.1:3000/api/skills > /dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          npm run benchmark:web
+      - name: Publish Web Vitals benchmark summary
+        if: always()
+        run: |
+          if [ -f reports/performance/web-vitals.md ]; then
+            cat reports/performance/web-vitals.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## Web Vitals Benchmark: report not generated" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload Web Vitals benchmark artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: web-vitals-benchmark-${{ github.sha }}
+          path: reports/performance/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  benchmark-gate:
+    name: Benchmark Threshold Gate
+    if: always()
+    needs: [api-benchmark-spring-boot, web-vitals-benchmark]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require benchmark jobs to pass minimum thresholds
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node -e 'const r=JSON.parse(process.env.RESULTS); const api=r["api-benchmark-spring-boot"]?.result; const web=r["web-vitals-benchmark"]?.result; console.log({api,web}); if(api!=="success" || (web!=="success" && web!=="skipped")) process.exit(1);'

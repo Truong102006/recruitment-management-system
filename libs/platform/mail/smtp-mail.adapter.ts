@@ -24,6 +24,7 @@ export class SmtpMailAdapter implements MailPort {
           ? 'Xác minh tài khoản của bạn'
           : 'Đặt lại mật khẩu của bạn';
       body = `Mã xác thực của bạn là: ${input.content.tokenMaterial.token}`;
+      if (input.content.link) body += `\nLiên kết thực hiện: ${input.content.link}`;
     } else {
       subject = input.content.subject || 'Thông báo tuyển dụng';
       body = Object.entries(input.content.variables)

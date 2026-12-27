@@ -1,3 +1,4 @@
+import { PrismaOutboxRepository } from '../../../api/src/modules/notification/repositories/prisma-outbox.repository';
 import type { Prisma } from '@prisma/client';
 import { ManagedUnitOfWork } from '../../../../libs/platform/database/unit-of-work';
 import { PrismaEmailRepository } from '../../../api/src/modules/notification/repositories/prisma-email.repository';
@@ -21,7 +22,7 @@ function fixture(templateCode: string) {
   });
   const send = jest.fn().mockResolvedValue({ providerMessageId: 'message' });
   const repo = new PrismaEmailRepository(uow);
-  const job = new EmailDeliveryJob(uow, repo, { send });
+  const job = new EmailDeliveryJob(uow, repo, new PrismaOutboxRepository(uow), { send });
   return { query, send, repo, job };
 }
 

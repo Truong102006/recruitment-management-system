@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { loginWithRetry, retryAfterSeconds } from './support/login';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 
@@ -15,15 +16,7 @@ const prefix = `browser-${randomUUID()}`;
 test.use({ trace: 'off' });
 
 async function login(page: Page, key: string, target: string) {
-  await page.goto(`/login?returnTo=${encodeURIComponent(target)}`);
-  await page.getByLabel('Địa chỉ email').fill(`${key}.demo@example.test`);
-  await page.locator('#login-password').fill(password!);
-  const response = page.waitForResponse(
-    (r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST',
-  );
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  expect((await response).status()).toBe(200);
-  await expect(page).toHaveURL(new RegExp(`${target.replaceAll('/', '\\/')}$`));
+  await loginWithRetry(page, `${key}.demo@example.test`, password!, target);
 }
 
 test.afterAll(async () => {
@@ -78,7 +71,13 @@ for (const role of [
     await login(page, role.key, role.path);
     await expect(page.getByTestId(role.pageId)).toBeVisible();
     if (role.key === 'owner' || role.key === 'recruiter') {
-      await expect(page.getByText('Local Demo Recruitment: Software Engineer')).toBeVisible();
+      // Other suites add jobs to this company, so the seeded job is not always on page one.
+      await page.goto('/recruiter/jobs/51000000-0000-4000-8000-000000000001/edit');
+      await expect(page.getByTestId('job-title-input')).toHaveValue(
+        'Local Demo Recruitment: Software Engineer',
+      );
+      await page.goto(role.path);
+      await expect(page.getByTestId(role.pageId)).toBeVisible();
     }
     const sessionResponse = await page.request.get('/api/auth/session');
     expect(sessionResponse.status()).toBe(200);
@@ -138,14 +137,23 @@ test('wrong password and locked account are rejected without a session', async (
     ['outsider', 'Wrong-Password-123!'],
     ['locked', password!],
   ] as const) {
-    await page.goto('/login');
-    await page.getByLabel('Địa chỉ email').fill(`${key}.demo@example.test`);
-    await page.locator('#login-password').fill(attempt);
-    const response = page.waitForResponse(
-      (r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST',
-    );
-    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-    expect((await response).status()).toBe(401);
+    for (let retry = 0; ; retry += 1) {
+      await page.goto('/login');
+      await page.getByLabel('Địa chỉ email').fill(`${key}.demo@example.test`);
+      await page.locator('#login-password').fill(attempt);
+      const response = page.waitForResponse(
+        (r) => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST',
+      );
+      await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+      const result = await response;
+      if (result.status() === 429 && retry < 4) {
+        const body = await result.json().catch(() => undefined);
+        await page.waitForTimeout((retryAfterSeconds(body) + 1) * 1000);
+        continue;
+      }
+      expect(result.status()).toBe(401);
+      break;
+    }
     await expect(page.getByRole('alert')).toContainText('Email hoặc mật khẩu không chính xác');
     expect((await page.request.get('/api/auth/session')).status()).toBe(401);
   }

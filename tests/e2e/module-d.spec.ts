@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { loginWithRetry } from './support/login';
 
 function fixture(key: string): string {
   const value = process.env[key];
@@ -7,15 +8,12 @@ function fixture(key: string): string {
 }
 
 async function login(page: Page, account: string, target: string) {
-  await page.goto(`/login?returnTo=${encodeURIComponent(target)}`);
-  await page.getByLabel('Địa chỉ email').fill(`${account}.demo@example.test`);
-  await page.locator('#login-password').fill(fixture('SEED_DEMO_PASSWORD'));
-  const response = page.waitForResponse(
-    (result) => result.url().endsWith('/api/auth/login') && result.request().method() === 'POST',
+  await loginWithRetry(
+    page,
+    `${account}.demo@example.test`,
+    fixture('SEED_DEMO_PASSWORD'),
+    target,
   );
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  expect((await response).status()).toBe(200);
-  await expect(page).toHaveURL((url) => url.pathname === target);
 }
 
 test.beforeAll(() => {

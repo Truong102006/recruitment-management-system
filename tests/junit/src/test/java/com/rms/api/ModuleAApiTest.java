@@ -22,7 +22,7 @@ class ModuleAApiTest {
         String password = System.getenv("SEED_DEMO_PASSWORD");
         assertNotNull(password, "Set SEED_DEMO_PASSWORD for the isolated local fixture");
         RmsApiClient client = new RmsApiClient();
-        var login = client.postJson("/auth/login", Map.of("email", "candidate.demo@example.test", "password", password));
+        var login = client.loginWithRetry("candidate.demo@example.test", password);
         assertEquals(200, login.statusCode(), login.body());
         var loginData = client.parseJson(login.body()).path("data");
         assertEquals("candidate.demo@example.test", loginData.path("email").asText());
@@ -36,7 +36,7 @@ class ModuleAApiTest {
     @Test
     @DisplayName("Wrong credentials are rejected")
     void wrongPassword() throws Exception {
-        var response = new RmsApiClient().postJson("/auth/login", Map.of("email", "candidate.demo@example.test", "password", "wrong-password"));
+        var response = new RmsApiClient().postWithRateLimitRetry("/auth/login", Map.of("email", "candidate.demo@example.test", "password", "wrong-password"));
         assertEquals(401, response.statusCode(), response.body());
     }
 

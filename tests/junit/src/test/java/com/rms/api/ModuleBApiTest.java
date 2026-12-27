@@ -92,6 +92,10 @@ class ModuleBApiTest {
 
         void login(String email, String password) throws IOException, InterruptedException {
             HttpResponse<String> loginRes = postJson("/auth/login", Map.of("email", email, "password", password), null);
+            for (int attempt = 0; loginRes.statusCode() == 429 && attempt < 4; attempt++) {
+                RmsApiClient.sleepRetryAfter(loginRes.body());
+                loginRes = postJson("/auth/login", Map.of("email", email, "password", password), null);
+            }
             assertEquals(200, loginRes.statusCode(), "Login failed for " + email + ": " + loginRes.body());
             HttpResponse<String> sessionRes = get("/auth/session");
             assertEquals(200, sessionRes.statusCode(), "Session check failed: " + sessionRes.body());

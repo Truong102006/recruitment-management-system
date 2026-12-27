@@ -67,6 +67,36 @@ public final class RmsApiClient {
         return MAPPER.readTree(raw);
     }
 
+    /** Retries when the in-memory login limiter (5/min per IP+email) answers 429. */
+    public HttpResponse<String> postWithRateLimitRetry(String path, Object payload)
+            throws IOException, InterruptedException {
+        HttpResponse<String> res = postJson(path, payload);
+        for (int attempt = 0; res.statusCode() == 429 && attempt < 4; attempt++) {
+            sleepRetryAfter(res.body());
+            res = postJson(path, payload);
+        }
+        return res;
+    }
+
+    public HttpResponse<String> loginWithRetry(String email, String password)
+            throws IOException, InterruptedException {
+        return postWithRateLimitRetry("/auth/login", Map.of("email", email, "password", password));
+    }
+
+    public static void sleepRetryAfter(String body) throws InterruptedException {
+        java.util.regex.Matcher matcher =
+                java.util.regex.Pattern.compile("(\\d+)\\s*seconds?").matcher(body == null ? "" : body);
+        long seconds = 15;
+        if (matcher.find()) {
+            try {
+                seconds = Long.parseLong(matcher.group(1));
+            } catch (NumberFormatException ignored) {
+                seconds = 15;
+            }
+        }
+        Thread.sleep((seconds + 1) * 1000L);
+    }
+
     public int login(String email, String password) throws IOException, InterruptedException {
         HttpResponse<String> res = postJson("/auth/login", Map.of("email", email, "password", password));
         if (res.statusCode() >= 200 && res.statusCode() < 300) {
