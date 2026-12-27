@@ -54,7 +54,9 @@ export function RecruiterStatisticsPage() {
             companyId: currentCompanyId,
             range,
             error:
-              error instanceof ApiException ? error.message : 'Không thể tải số liệu thống kê.',
+              error instanceof ApiException && error.status === 403
+                ? 'Bạn không có quyền xem báo cáo này.'
+                : 'Không thể tải số liệu thống kê. Kiểm tra khoảng ngày rồi thử lại.',
           });
       },
     );
@@ -108,7 +110,7 @@ export function RecruiterStatisticsPage() {
   if (!currentCompanyId) {
     return (
       <section data-testid="ui25-statistics">
-        <h1 className="page-title">Thống kê Tuyển dụng (UI25)</h1>
+        <h1 className="page-title">Thống kê tuyển dụng</h1>
         <p className="page-sub">Chọn doanh nghiệp để xem báo cáo.</p>
       </section>
     );
@@ -122,7 +124,7 @@ export function RecruiterStatisticsPage() {
     >
       <div className="page-head">
         <div>
-          <h1 className="page-title">Thống kê Tuyển dụng (UI25)</h1>
+          <h1 className="page-title">Thống kê tuyển dụng</h1>
           <p className="page-sub">
             Theo dõi phễu tuyển dụng, tỷ lệ chuyển đổi và hiệu suất xử lý hồ sơ theo khoảng thời
             gian.
@@ -264,9 +266,7 @@ export function RecruiterStatisticsPage() {
                     <tr key={stage.status}>
                       <th scope="row">{STAGE_LABELS[stage.status] ?? stage.status}</th>
                       <td data-testid={`count-${stage.status.toLowerCase()}`}>{stage.count}</td>
-                      <td
-                        data-testid={stage.status === 'HIRED' ? 'overall-hired-rate' : undefined}
-                      >
+                      <td data-testid={stage.status === 'HIRED' ? 'overall-hired-rate' : undefined}>
                         {rateText(stage.rate)}
                       </td>
                     </tr>

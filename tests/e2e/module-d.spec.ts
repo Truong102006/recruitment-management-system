@@ -8,12 +8,7 @@ function fixture(key: string): string {
 }
 
 async function login(page: Page, account: string, target: string) {
-  await loginWithRetry(
-    page,
-    `${account}.demo@example.test`,
-    fixture('SEED_DEMO_PASSWORD'),
-    target,
-  );
+  await loginWithRetry(page, `${account}.demo@example.test`, fixture('SEED_DEMO_PASSWORD'), target);
 }
 
 test.beforeAll(() => {
@@ -36,9 +31,11 @@ test.describe.serial('UI22 → UI23', () => {
       expect((await saved).status()).toBe(200);
       expect((await refresh).status()).toBe(200);
     }
-    const premature = page.waitForResponse((r) => r.url().endsWith(path + '/complete'));
-    await card.getByRole('button', { name: 'Hoàn tất phỏng vấn' }).click();
-    expect((await premature).status()).toBe(409);
+    await expect(card.getByText('Đã điểm danh 2/2')).toBeVisible();
+    await expect(card.getByText('Đã nhận 0/1 phiếu đánh giá')).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Hoàn tất phỏng vấn' })).toBeDisabled();
+    await expect(card.getByLabel('Lý do vắng')).toHaveCount(0);
+    await expect(card.getByRole('button', { name: 'Chốt vắng mặt' })).toHaveCount(0);
     const interviewer = await browser.newPage();
     try {
       await login(interviewer, 'interviewer', path + '/evaluation');
@@ -52,12 +49,12 @@ test.describe.serial('UI22 → UI23', () => {
     } finally {
       await interviewer.close();
     }
-    await page.reload();
+    await card.getByRole('button', { name: 'Cập nhật', exact: true }).click();
     await expect(card.getByText('Đã có phiếu đánh giá')).toBeVisible();
     const complete = page.waitForResponse((r) => r.url().endsWith(path + '/complete'));
     await card.getByRole('button', { name: 'Hoàn tất phỏng vấn' }).click();
     expect((await complete).status()).toBe(200);
-    await expect(card.getByText('Trạng thái COMPLETED')).toBeVisible();
+    await expect(card.getByText('Đã hoàn tất', { exact: true })).toBeVisible();
   });
 
   test('E2E-D02 — công bố kết quả và kiểm tra dữ liệu ứng viên', async ({ page, browser }) => {
@@ -105,23 +102,24 @@ test('E2E-D01 — ABSENT cần lý do, NO_SHOW phải đợi 30 phút', async ({
   for (const path of [early, late]) {
     if (path === late) await page.goto(path);
     const card = page.getByTestId('interview-attendance-card');
-    const candidate = card.getByRole('group', { name: /CANDIDATE/ });
+    const candidate = card.getByRole('group', { name: /Ứng viên/ });
     await candidate.getByRole('combobox').selectOption('ABSENT');
     const save = candidate.getByRole('button', { name: 'Lưu điểm danh' });
-    const invalid = page.waitForResponse((r) => r.url().endsWith(path + '/attendance'));
-    await save.click();
-    expect((await invalid).status()).toBe(400);
+    await expect(save).toBeDisabled();
     await candidate.getByLabel('Lý do vắng').fill('Không tham dự');
     const refresh = page.waitForResponse((r) => r.url().endsWith(path + '/evaluation-context'));
     await save.click();
     expect((await refresh).status()).toBe(200);
+    if (path === early) {
+      await expect(card.getByRole('button', { name: 'Chốt vắng mặt' })).toBeDisabled();
+      await expect(card.getByText(/sau khi kết thúc 30 phút/)).toBeVisible();
+      continue;
+    }
     await card.getByLabel('Lý do chốt vắng mặt').fill('Không tham dự');
     const finish = page.waitForResponse((r) => r.url().endsWith(path + '/no-show'));
     await card.getByRole('button', { name: 'Chốt vắng mặt' }).click();
-    expect((await finish).status()).toBe(path === early ? 409 : 200);
-    await expect(
-      card.getByText(path === early ? 'Trạng thái CONFIRMED' : 'Trạng thái NO_SHOW'),
-    ).toBeVisible();
+    expect((await finish).status()).toBe(200);
+    await expect(card.getByRole('status').filter({ hasText: 'Vắng mặt' })).toBeVisible();
   }
 });
 

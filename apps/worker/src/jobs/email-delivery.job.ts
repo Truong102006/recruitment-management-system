@@ -29,6 +29,23 @@ export class EmailDeliveryJob {
   ) {}
 
   private async buildContent(delivery: EmailDeliveryRecord): Promise<MailContent> {
+    if (
+      delivery.templateCode === 'APPLICATION_RESULT_HIRED' ||
+      delivery.templateCode === 'APPLICATION_RESULT_REJECTED'
+    ) {
+      const message = await this.uow.run((tx) => this.emailRepo.publicResultMessage(delivery, tx));
+      return {
+        kind: 'public',
+        templateCode: delivery.templateCode,
+        recipient: delivery.recipientEmail,
+        subject: 'Kết quả ứng tuyển',
+        variables: {
+          'Kết quả': delivery.templateCode === 'APPLICATION_RESULT_HIRED' ? 'HIRED' : 'REJECTED',
+          // Escape leading dots for the plain-text SMTP DATA stream.
+          'Thông điệp': message.replace(/\r\n?|\n/g, '\r\n').replace(/^\./gm, '..'),
+        },
+      };
+    }
     if (!AUTH_TEMPLATES.has(delivery.templateCode)) {
       return {
         kind: 'public',

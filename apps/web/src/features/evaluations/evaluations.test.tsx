@@ -10,7 +10,8 @@ afterEach(() => vi.restoreAllMocks());
 describe('UI22 InterviewAttendance and EvaluationScorecard', () => {
   it('saves attendance, completes interview and calls onFinalized', async () => {
     const onFinalized = vi.fn();
-    vi.spyOn(apiClient, 'get').mockResolvedValue({
+    let saved = false;
+    vi.spyOn(apiClient, 'get').mockImplementation(async () => ({
       id: 'int-1',
       version: 2,
       status: 'CONFIRMED',
@@ -20,14 +21,28 @@ describe('UI22 InterviewAttendance and EvaluationScorecard', () => {
         {
           userId: 'cand-1',
           participantRole: 'CANDIDATE',
-          attendance: 'UNKNOWN',
+          attendance: saved ? 'ATTENDED' : 'UNKNOWN',
           attendanceReason: null,
           version: 1,
           hasScorecard: false,
         },
+        ...(saved
+          ? [
+              {
+                userId: 'reviewer',
+                participantRole: 'INTERVIEWER',
+                attendance: 'ATTENDED',
+                version: 2,
+                hasScorecard: true,
+              },
+            ]
+          : []),
       ],
+    }));
+    const patch = vi.spyOn(apiClient, 'patch').mockImplementation(async () => {
+      saved = true;
+      return {};
     });
-    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({});
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({});
 
     render(
@@ -38,10 +53,16 @@ describe('UI22 InterviewAttendance and EvaluationScorecard', () => {
       />,
     );
 
-    await waitFor(() =>
-      expect(screen.getByText('Nguyễn Văn Ứng Viên (CANDIDATE)')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText('Nguyễn Văn Ứng Viên')).toBeInTheDocument());
 
+    expect(screen.queryByLabelText('Lý do vắng')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Điểm danh'), { target: { value: 'ABSENT' } });
+    expect(screen.getByLabelText('Lý do vắng')).toBeRequired();
+    expect(screen.getByRole('button', { name: 'Lưu điểm danh' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy thay đổi' }));
+    expect(screen.getByLabelText('Điểm danh')).toHaveValue('UNKNOWN');
+    expect(patch).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Hoàn tất phỏng vấn' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Điểm danh'), { target: { value: 'ATTENDED' } });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu điểm danh' }));
 
@@ -54,11 +75,39 @@ describe('UI22 InterviewAttendance and EvaluationScorecard', () => {
       }),
     );
 
+    expect(await screen.findByText(/Đã lưu điểm danh cho/)).toBeInTheDocument();
+    expect(screen.queryByText('Chốt vắng mặt')).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Hoàn tất phỏng vấn' })).toBeEnabled(),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Hoàn tất phỏng vấn' }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith('/interviews/int-1/complete', { version: 2 }),
     );
     expect(onFinalized).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no-show when every interviewer is absent even if the candidate attended', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      id: 'all-absent',
+      version: 1,
+      status: 'CONFIRMED',
+      endAt: '2026-12-16T10:00:00Z',
+      serverTime: '2026-12-16T10:30:00Z',
+      participants: [
+        { userId: 'c', participantRole: 'CANDIDATE', attendance: 'ATTENDED', version: 1 },
+        {
+          userId: 'i',
+          participantRole: 'INTERVIEWER',
+          attendance: 'ABSENT',
+          attendanceReason: 'Bận',
+          version: 1,
+        },
+      ],
+    });
+    render(<InterviewAttendance interviewId="all-absent" />);
+    expect(await screen.findByRole('button', { name: 'Chốt vắng mặt' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Hoàn tất phỏng vấn' })).toBeDisabled();
   });
 
   it('submits no-show with reason and disables edits before endAt', async () => {
@@ -70,7 +119,16 @@ describe('UI22 InterviewAttendance and EvaluationScorecard', () => {
           status: 'CONFIRMED',
           endAt: '2026-12-16T10:00:00Z',
           serverTime: '2026-12-16T10:35:00Z',
-          participants: [],
+          participants: [
+            {
+              userId: 'c',
+              participantRole: 'CANDIDATE',
+              attendance: 'ABSENT',
+              attendanceReason: 'Bận',
+              version: 1,
+              hasScorecard: false,
+            },
+          ],
         });
       }
       return Promise.resolve({
@@ -110,7 +168,7 @@ describe('UI22 InterviewAttendance and EvaluationScorecard', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Hoàn tất phỏng vấn' })).toBeDisabled(),
     );
-    expect(screen.getByRole('button', { name: 'Chốt vắng mặt' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Chốt vắng mặt' })).toBeNull();
   });
 
   it('submits scorecard with existing version and locks non-editable scorecards', async () => {

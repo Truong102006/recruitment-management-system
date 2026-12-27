@@ -25,6 +25,7 @@ export function NotificationsPage() {
   const [reload, setReload] = useState(0);
   const [response, setResponse] = useState<NotificationsPageResponse>();
   const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -47,6 +48,7 @@ export function NotificationsPage() {
 
   async function markRead(notifications: NotificationDto[]) {
     setBusy(true);
+    setFeedback('');
     setError('');
     const updates = await Promise.allSettled(
       notifications.map(({ id }) =>
@@ -59,12 +61,14 @@ export function NotificationsPage() {
       setError('Không thể cập nhật thông báo. Vui lòng kiểm tra quyền truy cập.');
       return false;
     }
+    setFeedback('Đã đánh dấu ' + notifications.length + ' thông báo là đã đọc.');
     return true;
   }
 
   async function openNotification(notification: NotificationDto) {
     const id = encodeURIComponent(notification.targetId);
     const target = TARGET_PATHS[notification.targetType];
+    setFeedback('');
     setError('');
     try {
       await apiClient.get(TARGET_API_PATHS[notification.targetType] + id);
@@ -78,6 +82,7 @@ export function NotificationsPage() {
 
   function changePage(next: number) {
     setResponse(undefined);
+    setFeedback('');
     setError('');
     setPage(next);
   }
@@ -87,9 +92,16 @@ export function NotificationsPage() {
   return (
     <section
       data-testid="notifications-page"
-      style={{ maxWidth: 800, margin: '0 auto', padding: '1.5rem' }}
+      style={{
+        maxWidth: 800,
+        margin: '0 auto',
+        padding: '1.5rem',
+        display: 'grid',
+        gap: '1rem',
+        overflowWrap: 'anywhere',
+      }}
     >
-      <h1>Thông báo hệ thống (UI24)</h1>
+      <h1 className="page-title">Thông báo hệ thống</h1>
       {response && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <p role="status" data-testid="notifications-unread-count">
@@ -107,6 +119,11 @@ export function NotificationsPage() {
           )}
         </div>
       )}
+      {feedback && (
+        <p role="status" style={{ color: 'var(--p2f)' }}>
+          {feedback}
+        </p>
+      )}
       {error && <Alert variant="error">{error}</Alert>}
       {!response && !error && <p role="status">Đang tải thông báo…</p>}
       {response &&
@@ -121,6 +138,10 @@ export function NotificationsPage() {
                 data-testid={`notification-${notification.id}`}
                 style={{
                   padding: '1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '12px',
                   borderColor: notification.readAt ? undefined : 'var(--color-primary)',
                 }}
               >
@@ -129,7 +150,11 @@ export function NotificationsPage() {
                   disabled={busy}
                   onClick={() => void openNotification(notification)}
                   style={{
-                    display: 'block',
+                    display: 'grid',
+                    flex: '1 1 100%',
+                    minWidth: 0,
+                    gap: 6,
+                    color: 'var(--ink)',
                     padding: 0,
                     background: 'none',
                     border: 0,
@@ -138,9 +163,12 @@ export function NotificationsPage() {
                   }}
                 >
                   <strong>{notification.title}</strong>
-                  <span style={{ display: 'block' }}>{notification.content}</span>
+                  <span style={{ color: 'var(--ink2)', fontSize: 14 }}>{notification.content}</span>
                 </button>
-                <time dateTime={notification.createdAt}>
+                <time
+                  style={{ fontSize: 13, color: 'var(--muted)', marginRight: 'auto' }}
+                  dateTime={notification.createdAt}
+                >
                   {new Date(notification.createdAt).toLocaleString('vi-VN', {
                     timeZone: 'Asia/Ho_Chi_Minh',
                   })}

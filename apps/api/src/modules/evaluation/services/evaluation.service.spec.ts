@@ -139,6 +139,17 @@ function fixture() {
 }
 
 describe('EvaluationService', () => {
+  it('rejects recruiter writes before resolving an interview or loading its scorecard', async () => {
+    const { service, repository } = fixture();
+    for (const id of [room.id, 'missing']) {
+      await expect(service.saveScorecard(recruiter, id, score)).rejects.toMatchObject({
+        status: 403,
+      });
+    }
+    expect(repository.interview).not.toHaveBeenCalled();
+    expect(repository.lockScope).not.toHaveBeenCalled();
+  });
+
   it("scopes recruiter context and returns the interviewer's own normalized scorecard", async () => {
     const { service, client, policy } = fixture();
     const context = await service.evaluationContext(recruiter, room.id);

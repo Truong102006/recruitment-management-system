@@ -449,6 +449,8 @@ Mỗi mutation bao gồm kiểm tra quyền hiện tại, validation và transac
 
 5\. Trả kết quả đã công bố; worker gửi nội dung công khai, không đính phiếu hoặc note.
 
+**Làm rõ BB-D08 trên NestJS (27/12/2026).** Email kết quả chỉ chứa trạng thái HIRED hoặc REJECTED và thông điệp công khai đầy đủ. Worker đối chiếu sự kiện công bố, ứng viên, địa chỉ nhận và trạng thái trước khi gửi. Nếu không khớp, áp dụng cơ chế thử lại, không gửi nội dung thay thế bằng ID. Đây là chi tiết thực thi BR13, không thay đổi nghiệp vụ của báo cáo gốc.
+
 **Luồng thay thế và ngoại lệ:** Thiếu message/lý do trả 400; HIRED sớm hoặc còn lịch chưa xử lý trả 409. Retry cùng key/payload trả resource không tạo event mới. Withdraw hay result đồng thời kiểm version dưới cùng khóa. Email lỗi không rollback kết quả. Sau công bố không sửa kết quả hoặc phiếu trong phiên bản này; cần thay đổi nghiệp vụ phải mở yêu cầu tính năng riêng.
 
 **Hậu điều kiện:** HIRED/REJECTED luôn có published_at và message; không tồn tại kết quả cuối ẩn mà candidate vẫn thấy trạng thái cũ.
@@ -572,6 +574,10 @@ Mỗi mutation bao gồm kiểm tra quyền hiện tại, validation và transac
 6\. Mark INTERVIEWED chỉ khi có vòng COMPLETED, đủ phiếu và không còn PROPOSED/CONFIRMED; hồ sơ NO_SHOW đơn thuần chỉ được đặt lại/rút/từ chối.
 
 **Luồng thay thế và ngoại lệ:** Sai điểm/note 400; không được phân công hoặc candidate cố truy cập trả 403/404; thiếu attendance/phiếu hoặc chưa tới giờ trả 409. Hai phiếu tạo đồng thời chỉ một row, request còn lại đọc version hoặc conflict. Lịch COMPLETED đóng phiếu; thay đổi sau đó ngoài phạm vi. NO_SHOW không cần phiếu của người vắng.
+
+**Kiểm thử UI22 (27/12/2026).** Giao diện chỉ đếm điểm danh đã lưu. Khi còn thay đổi chưa lưu, thiếu điểm danh hoặc phiếu bắt buộc, nút hoàn tất bị khóa và giao diện giải thích bước tiếp theo. Chỉ hiện phần chốt vắng khi ứng viên hoặc toàn bộ người phỏng vấn đã được ghi vắng, cho phép chốt từ 30 phút sau giờ kết thúc. Playwright kiểm trạng thái nút thay cho gửi yêu cầu sai từ UI. JUnit vẫn kiểm HTTP 400/409 theo quy tắc gốc.
+
+**Làm rõ BB-D03 trên NestJS (27/12/2026).** Với PUT `/api/interviews/:id/evaluation`, tài khoản thiếu vai trò INTERVIEWER nhận 403 trước khi tra lịch, kể cả Recruiter. Interviewer không được phân công vẫn nhận 404. Interviewer được phân công sửa sau COMPLETED nhận 409. So với báo cáo gốc, quy định này xác định rõ mã lỗi theo từng trường hợp, giữ nguyên quyền ghi phiếu.
 
 **Hậu điều kiện:** Phiếu riêng tư, trạng thái/attendance nhất quán, không ép tạo phiếu giả để đi tiếp.
 

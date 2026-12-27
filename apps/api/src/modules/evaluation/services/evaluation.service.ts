@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import type { Evaluation, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import {
@@ -167,6 +167,13 @@ export class EvaluationService {
   }
 
   async saveScorecard(actor: Actor, id: string, input: ScorecardDto) {
+    // Reject by role before looking up the interview, even for an unknown ID.
+    if (!actor.roles.includes('INTERVIEWER')) {
+      throw new ForbiddenException({
+        code: 'ACTION_FORBIDDEN',
+        message: 'Only interviewers can submit a scorecard',
+      });
+    }
     return this.uow.run(async (tx) => {
       const scope = await this.lockInterview(tx, actor, id);
       await this.policy.assertInterviewer(actor, scope.companyId, id, tx);

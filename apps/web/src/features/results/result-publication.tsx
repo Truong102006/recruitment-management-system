@@ -1,3 +1,4 @@
+import '../evaluations/interview-forms.css';
 import { useState, type FormEvent } from 'react';
 import { apiClient, ApiException } from '../../lib/http/api-client';
 
@@ -56,7 +57,9 @@ export function ResultPublication({
       setPreview({ input, publicMessage: next.publicMessage, key: crypto.randomUUID(), endpoint });
     } catch (exception) {
       setError(
-        exception instanceof ApiException ? exception.message : 'Không thể xem trước kết quả.',
+        exception instanceof ApiException && exception.status === 409
+          ? 'Hồ sơ chưa hoàn tất phỏng vấn. Nếu đã hoàn tất, hãy tải lại để kiểm tra trạng thái mới.'
+          : 'Không thể xem trước kết quả.',
       );
     } finally {
       setBusy(false);
@@ -76,7 +79,9 @@ export function ResultPublication({
       onPublished(response);
     } catch (exception) {
       setError(
-        exception instanceof ApiException ? exception.message : 'Không thể công bố kết quả.',
+        exception instanceof ApiException && exception.status === 409
+          ? 'Hồ sơ chưa hoàn tất phỏng vấn. Nếu đã hoàn tất, hãy tải lại để kiểm tra trạng thái mới.'
+          : 'Không thể công bố kết quả.',
       );
     } finally {
       setBusy(false);
@@ -84,11 +89,17 @@ export function ResultPublication({
   }
 
   return (
-    <section>
+    <section className="interview-form">
       <h2>Công bố kết quả tuyển dụng</h2>
       {error && <p role="alert">{error}</p>}
       {published && <p role="status">Đã công bố kết quả.</p>}
-      <form onChange={() => setPreview(undefined)} onSubmit={(event) => void previewResult(event)}>
+      <form
+        onChange={() => {
+          setPreview(undefined);
+          setError('');
+        }}
+        onSubmit={(event) => void previewResult(event)}
+      >
         <fieldset disabled={busy || published}>
           <label>
             Kết quả
@@ -101,21 +112,31 @@ export function ResultPublication({
             </select>
           </label>
           <label>
-            Thông điệp công khai <textarea name="publicMessage" required />
+            Thông điệp công khai <textarea rows={3} name="publicMessage" required />
           </label>
           {result === 'REJECTED' && (
             <label>
-              Lý do nội bộ <textarea name="internalReason" required />
+              Lý do nội bộ <textarea rows={3} name="internalReason" required />
             </label>
           )}
-          <button type="submit">Xem trước kết quả</button>
+          <button className="btn" type="submit">
+            {busy && !current ? 'Đang xử lý…' : 'Xem trước kết quả'}
+          </button>
         </fieldset>
       </form>
       {current && (
-        <section aria-label="Nội dung ứng viên sẽ nhận">
+        <section className="result-preview" aria-label="Nội dung ứng viên sẽ nhận">
+          <strong>Nội dung ứng viên sẽ nhận</strong>
+          <p>{current.input.result === 'HIRED' ? 'Trúng tuyển' : 'Từ chối'}</p>
           <p>{current.publicMessage}</p>
-          <button type="button" disabled={busy} onClick={() => void publish()}>
-            Công bố kết quả
+          <small>Đây là bản xem trước. Ứng viên chưa nhận được kết quả.</small>
+          <button
+            className="btn primary"
+            type="button"
+            disabled={busy}
+            onClick={() => void publish()}
+          >
+            {busy ? 'Đang công bố…' : 'Công bố kết quả'}
           </button>
         </section>
       )}

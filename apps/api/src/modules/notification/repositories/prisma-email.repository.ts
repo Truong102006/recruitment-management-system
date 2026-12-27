@@ -109,6 +109,22 @@ export class PrismaEmailRepository {
     return { deliveries: rows, leaseToken };
   }
 
+  async publicResultMessage(delivery: EmailDeliveryRecord, tx: Tx): Promise<string> {
+    const client = this.uow.clientFor(tx);
+    const [result] = await client.$queryRaw<Array<{ message: string }>>`
+      SELECT a.result_message AS message
+      FROM outbox_event e
+      JOIN application a ON a.id = e.aggregate_id
+      JOIN user_account u ON u.id = a.candidate_id
+      WHERE e.id = ${delivery.eventId}::uuid AND e.event_type = 'application.result_published'
+        AND a.candidate_id = ${delivery.userId}::uuid AND u.email = ${delivery.recipientEmail}
+        AND a.result_published_at IS NOT NULL
+        AND 'APPLICATION_RESULT_' || a.status = ${delivery.templateCode}
+    `;
+    if (!result?.message?.trim()) throw new Error('PUBLIC_RESULT_UNAVAILABLE');
+    return result.message;
+  }
+
   async markSent(
     id: string,
     leaseToken: string,

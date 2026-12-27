@@ -1,8 +1,10 @@
 # Kết quả Kiểm thử — Phân hệ D (Hồ Đình Phước Thịnh — MSSV: 24521679)
 
-- **Ngày kiểm** 14–15/12/2026 (Asia/Saigon). Nhánh `feat/module-d` từ `a4be985`, chưa tích hợp main.
+- **Lab 1 sau kiểm lại 27/12/2026** Đạt 11/12 trên nhánh D. Còn BB-D06 do thiếu xem trước trên UI23. Chi tiết ở mục 1.
+- **Đợt đầu** 14–15/12/2026 (Asia/Saigon). Nhánh `feat/module-d` từ `a4be985`, chưa tích hợp main.
+- **Đối chiếu trước khi kiểm lại ngày 27/12/2026** tại `f890472` với bản ZIP cá nhân ngày 24/12. Lab 1 giữ 2 Pass, 7 Blocked và 3 Blocked một phần. Lab 2 và 3A khớp XML Surefire (20 ca quy tắc và 5 ca API đều đạt). Lab 3B thay kết quả 3/3 cũ bằng 6/6 mỗi lượt HIRED và REJECTED theo nhật ký 09:55. XML Playwright chỉ lưu lượt HIRED cuối. Lab 4 giữ ST-DEF-03 ở trạng thái Pending trong sổ cá nhân vì đã sửa trên NestJS nhưng chưa xác minh Spring Boot.
 - **Phạm vi** UC09, UC13, UC15, UC16 và UI22–UI25. API và UI24/UI25 Recruiter đã được kiểm trên PostgreSQL 17.12 cục bộ với đủ 6 migration. Webapp chạy tại `http://127.0.0.1:5173` với `VITE_ENABLE_DEMO_MOCKS=false`.
-- **Trạng thái sau đồng bộ 8dc61d3, PR #22** `IN_PROGRESS`. UI22–25 đã chạy trên NestJS + PostgreSQL. Còn thiếu preview trong dialog B, xác minh email thực và API công bố tương ứng trên Spring Boot.
+- **Trạng thái sau đồng bộ 8dc61d3, PR #22** `IN_PROGRESS`. UI22–25 đã chạy trên NestJS + PostgreSQL. Xem mục 1 để biết kết quả kiểm lại UI23, email và Spring Boot.
 - **Cổng chất lượng** `npm run db:generate` sinh Prisma 6.19.0. `npm run typecheck`, `npm run lint` và `npm run build` đã thoát mã 0. Vite báo cảnh báo kích thước bundle. Jest Notification + Application Transition đạt 40/40. Vitest UI24, UI25 và FE2 flows đạt 13/13.
 - **Retest CI ngày 15/12/2026** Bổ sung 25 ca Jest Evaluation/Reporting, đạt 25/25. Coverage backend đạt 83,87% dòng và 72,77% nhánh, qua ngưỡng 80%/70%. Bộ kiểm kê test đạt. Jest toàn repo đạt 438/439. Ca còn lỗi nằm ở fixture công bố tin Phân hệ A với hạn nộp cố định 20/11/2026. Chi tiết tại `reports/backend/module-d-ci-retest.log` và `reports/backend/coverage/coverage-summary.json`.
 - **Cập nhật hoàn thiện 16/12/2026** Sửa fixture deadline Phân hệ A (`apps/api/src/modules/job/tests/services.spec.ts`) theo PR #17 để mở khóa CI nhánh `feat/module-d`. Bổ sung tạo `email_delivery` trong worker cho `application.result_published` (`APPLICATION_RESULT_HIRED`/`APPLICATION_RESULT_REJECTED`, kiểm unit 3 ca qua `event-consumer.registry.spec.ts`; chưa chạy lại Mailpit live), test biên 1000/1001/3000 code point cho `PrismaNotificationRepository` (`prisma-notification.repository.spec.ts`), Vitest component test cho UI22/UI23 (`evaluations.test.tsx`, `result-publication.test.tsx`) và trang/API thống kê toàn hệ thống cho Admin (`AdminStatisticsPage` + `admin-statistics-page.test.tsx`, chưa gắn vào `admin.routes.tsx` để tránh xung đột trước khi merge). Kết quả thực chạy: `npm run typecheck`, `npm run lint` (0 warning), `npm run build` PASS; Jest toàn repo **57/57 suites, 445/445 tests PASS**, coverage **84,69% dòng / 73,30% nhánh**; Vitest nhóm D (`results`, `evaluations`, `statistics`, `notifications`) **5/5 files, 16/16 tests PASS**. Các ca `BB-D01..BB-D07` và `E2E-D01`, `E2E-D02 (Recruiter)` vẫn giữ `Blocked` / `Chờ tích hợp` do chờ PR #17 (Phân hệ B) và Phân hệ C merge `main`.
@@ -11,7 +13,38 @@
 
 ## 1. Lab 1 — Black-Box Manual trên Webapp chính
 
-Bảng dưới lưu đợt thủ công 15/12. Kết quả tự động mới ở mục 3 đã kiểm các đường dẫn UI22–UI25, gồm Admin. Chưa chạy lại toàn bộ 12 ca thủ công nên giữ nguyên kết quả lịch sử.
+### Kết quả hiện tại trên feat/module-d
+
+**11 Pass, 1 Fail** theo tiêu chí Excel. BB-D09 và BB-D11 giữ kết quả thủ công 15/12. Mười ca còn lại đã chạy qua Chromium, API NestJS, PostgreSQL và Mailpit ngày 27/12. Sau khi sửa, chỉ BB-D06 chưa đạt do hộp thoại UI23 của B thiếu bước xem trước.
+
+| TC ID | Result | Ngày test | Diễn biến và bằng chứng |
+| --- | --- | --- | --- |
+| BB-D01 | Pass | 27/12/2026 | Hai lần lưu ATTENDED trả 200. ABSENT thiếu lý do trả 400, thêm lý do trả 200. |
+| BB-D02 | Pass | 27/12/2026 | API từ chối điểm 0 và 6 với HTTP 400. Interviewer lưu 4/5/4, HIRE và nhận xét trên UI. PostgreSQL lưu đúng ba điểm. |
+| BB-D03 | Pass | 27/12/2026 | 16:25, Recruiter ghi phiếu trước và sau COMPLETED đều nhận 403. Interviewer sửa sau khi chốt nhận 409. PostgreSQL vẫn lưu đúng điểm 4/5/4. |
+| BB-D04 | Pass | 27/12/2026 | Còn UNKNOWN hoặc thiếu phiếu đều trả 409. Sau khi đủ phiếu, hoàn tất trả 200, hồ sơ chuyển INTERVIEWED. |
+| BB-D05 | Pass | 27/12/2026 | Hai lịch vắng sau giờ kết thúc khoảng 3 và 45 phút lần lượt trả 409 và 200. Lịch sau giải phóng cả 2 chỗ và không tạo phiếu. Chưa đo đúng giây thứ 1800. |
+| BB-D06 | Fail | 27/12/2026 | 16:25, UI23 của B vẫn thiếu bước xem trước. API preview của D trả 200 và đúng thông điệp, giữ INTERVIEWED và thời điểm công bố trống. Công bố qua UI trả 200, lưu HIRED lúc 16:25:19 (Asia/Saigon), tạo đúng 1 OutboxEvent. |
+| BB-D07 | Pass | 27/12/2026 | Qua API trên hồ sơ SCREENING, HIRED trả 409, REJECTED thiếu lý do trả 400, bổ sung lý do trả 200. |
+| BB-D08 | Pass | 27/12/2026 | 16:25, hai thư Mailpit có trạng thái HIRED hoặc REJECTED và đúng thông điệp công khai, không còn deliveryId, userId. UI và API chi tiết, lịch sử cùng email không lộ điểm, khuyến nghị, ghi chú hoặc lý do nội bộ. |
+| BB-D09 | Pass | 15/12/2026 | Trên UI24 mở thông báo HIRED, số chưa đọc giảm 3 → 2. Mở lại cùng thông báo vẫn là 2. JUnit HTTP kiểm `readAt` lần đọc đầu được giữ nguyên. |
+| BB-D10 | Pass | 27/12/2026 | Đánh dấu thông báo của người khác trả 404. Trước thu hồi, mở lịch trả 200. Sau thu hồi, bấm thông báo cũ trả 404, UI báo mất quyền và ở lại /notifications. Đã kích hoạt lại membership thử. |
+| BB-D11 | Pass | 15/12/2026 | Recruiter chọn từ 01/01/2020 đến trước 01/02/2020. UI hiển thị 2 hồ sơ, 2 đạt mốc xếp lịch dù mỗi hồ sơ có mốc này hai lần. Khoảng không có hồ sơ cho thấy mẫu số 0 và tỷ lệ hiển thị dấu gạch. |
+| BB-D12 | Pass | 27/12/2026 | API chấp nhận 366 ngày, trả 400 cho 367 ngày, ngày bằng nhau hoặc đảo ngược. UI Recruiter cảnh báo 367 ngày và ngày đảo. Admin xem bảng tổng hợp 4 hồ sơ, truy cập phiếu trả 404 và tải CV trả 403. |
+
+**Kiểm tra riêng Spring Boot lúc 14:45.** Trên cổng 3100, đăng nhập, đọc session và hồ sơ đều trả 200. Cùng hồ sơ, POST tới ba đường dẫn dưới /api/applications/{id} gồm `/publish-result`, `/result/preview` và `/result` đều trả 404. Không tính thêm ca này vào 12 ca Lab 1.
+
+Bằng chứng local trong `reports/labd-2712/` gồm `live.log` (Chromium, API, PostgreSQL và Mailpit), `spring-build.log` và `spring-live.log`. Các file này không được Git theo dõi.
+
+### Kiểm lại sau sửa lúc 16:25–16:26 ngày 27/12/2026
+
+Đã kiểm lại BB-D03, BB-D06 và BB-D08 trên hồ sơ mới. Hai ca chuyển từ Fail sang Pass. JUnit ModuleDApiTest đạt 5/5, không bỏ qua ca nào. Jest đạt 525/525 trong 64 bộ test, xem `reports/labd-fix/jest.log`. Bằng chứng local trong `reports/labd-fix/live.log` và `reports/labd-fix/junit.log`. Mailpit lưu thư HIRED `Rv36qzyVieRzruvvk7poiV` và REJECTED `JwBwwReXPzcq5yo6hrSeMg`. Kết quả chỉ áp dụng cho NestJS trên nhánh D, chưa xác nhận trên main hay Spring Boot.
+
+### Chạy lại lúc 15:23–15:24 ngày 27/12/2026
+
+Chạy lại 10 ca trên dữ liệu mới. Kết quả vẫn là 7 Pass và 3 Fail trong lượt này. BB-D03 vẫn trả 404 cho Recruiter, BB-D06 có preview API nhưng UI thiếu nút, BB-D08 nhận hai thư mới chỉ chứa ID. Spring Boot đang chạy ở cổng 3100 trả 200 cho đăng nhập, phiên và chi tiết hồ sơ, trả 404 cho cả ba POST. Bằng chứng local tại `reports/labd-1523/live.log` và `reports/labd-1523/spring-live.log`. Bộ dữ liệu riêng trong `reports/labd-1523/manual.env` dành cho thao tác tay, chưa tính vào kết quả.
+
+### Lịch sử chạy tay ngày 15/12/2026
 
 | TC ID | Result | Ngày test | Diễn biến và bằng chứng |
 | --- | --- | --- | --- |
@@ -60,7 +93,7 @@ Chạy `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` với 
 | --- | --- | --- | --- | --- |
 | UT-DEF-03 | Unit / Missing implementation | API Evaluation và Result chạy qua NestJS với PostgreSQL, JUnit Function7 và API xanh. | Critical / High | Closed trong phạm vi backend |
 | UT-DEF-04 | Unit / Missing implementation | API cohort chạy SQL thật, kiểm 366/367 ngày, phạm vi Recruiter/Admin, DISTINCT và null. | Major / High | Closed |
-| ST-DEF-03 | System / UI22–25 | Kiểm trên các route thật với mock tắt, xem mục 3. | Critical / High | Fixed trên NestJS, chưa xác minh Spring Boot |
+| ST-DEF-03 | System / UI22–25 | Kiểm trên các route thật với mock tắt, xem mục 3. | Critical / High | Đã nối API NestJS. UI23 thiếu preview và Spring Boot trả 404 ngày 27/12 |
 
 ## 5. Static Testing, Code Review & Clean Code
 
@@ -79,7 +112,7 @@ Chạy `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` với 
 - UC13 dùng `GET /api/interviews/:id/evaluation-context` cho Recruiter, `PATCH /api/interviews/:id/attendance` với `participantId, attendance, version, reason?`. `GET/PUT /api/interviews/:id/evaluation` dùng cho interviewer được phân công. Payload phiếu gồm `technicalScore, communicationScore, fitScore, recommendation, note, version?`. Lệnh chốt `POST /complete` hoặc `POST /no-show` nhận version lịch, với `reason` bắt buộc khi NO_SHOW.
 - UC09 dùng `POST /api/applications/:id/result/preview` và `POST /api/applications/:id/result` với `result, publicMessage, internalReason?, version`. Lệnh công bố yêu cầu `Idempotency-Key`. REJECTED chặn khi còn CONFIRMED và chỉ hủy PROPOSED trong cùng transaction theo UC09. Mọi phiếu nội bộ do `GET /api/applications/:id/evaluations` giới hạn Recruiter đúng công ty.
 - UC16 dùng `GET /api/statistics?from=…&to=…&companyId=…&jobId=…`. Recruiter phải chọn company trong membership còn hiệu lực. Admin có thể bỏ company để lấy tổng hợp. Response gồm `from, to, companyId, jobId, asOf, publishedJobs, denominator, stages`, mỗi stage có `status, count, rate`.
-- UI23 của B gọi `POST /api/applications/:id/publish-result` với `result, message, reason?, version`. Adapter NestJS của D ánh xạ vào cùng service công bố, tạo khóa ổn định theo actor, hồ sơ, phiên bản và nội dung nếu client không gửi khóa. Không thay đổi API /result gốc. Cần nhóm cập nhật đặc tả chung, gắn preview trong B, bổ sung đường dẫn này trên Spring Boot và kiểm Mailpit. UI22 và route /admin/statistics đã có trên main.
+- UI23 của B gọi `POST /api/applications/:id/publish-result` với `result, message, reason?, version`. Adapter NestJS của D ánh xạ vào cùng service công bố, tạo khóa ổn định theo actor, hồ sơ, phiên bản và nội dung nếu client không gửi khóa. Không thay đổi API /result gốc. Cần nhóm cập nhật đặc tả chung, gắn preview trong B, bổ sung đường dẫn này trên Spring Boot. UI22 và route /admin/statistics đã có trên main.
 
 ## 6. Đối chiếu chức năng — hàm test — file — lệnh chạy (yêu cầu nhóm trưởng)
 
