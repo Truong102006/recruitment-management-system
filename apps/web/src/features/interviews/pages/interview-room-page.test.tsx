@@ -52,6 +52,6 @@ describe('InterviewRoomPage (UI15, FE25)', () => {
     fireEvent.click(screen.getByTestId('leave-room-btn'));
     await waitFor(() => expect(screen.getByText('Chi tiết phỏng vấn')).toBeInTheDocument());
     expect(interviewsApi.respond).not.toHaveBeenCalled();
-    expect(interviewsApi.recordAttendance).not.toHaveBeenCalled();
+    expect(interviewsApi.getRoomToken).toHaveBeenCalledTimes(1);
   });
 });

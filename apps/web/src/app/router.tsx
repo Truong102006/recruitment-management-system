@@ -36,6 +36,7 @@ import {
   interviewStandaloneRoutes,
 } from '../features/interviews/interview.routes';
 import { adminRoutes } from '../features/admin/admin.routes';
+import { RecruiterDashboardPage } from '../features/dashboard/recruiter-dashboard-page';
 import { PublicHomePage } from '../features/home/public-home-page';
 import { CareerHandbookPage } from '../features/blog/career-handbook-page';
 import { InterviewQuestionsPage } from '../features/tools/interview-questions-page';
@@ -120,7 +121,7 @@ export const routes: RouteObject[] = [
       {
         path: '/recruiter',
         children: [
-          { index: true, element: <Navigate to="/recruiter/jobs" replace /> },
+          { index: true, element: <RecruiterDashboardPage /> },
           ...recruiterCompanyRoutes,
           ...recruiterJobsRoutes,
           ...recruiterApplicationsRoutes,

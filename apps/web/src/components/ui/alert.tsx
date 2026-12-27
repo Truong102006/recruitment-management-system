@@ -44,6 +44,7 @@ export function Alert({ children, variant = 'info', title, style }: AlertProps) 
     <div
       role={role}
       aria-live="polite"
+      className={`alert alert-${variant}`}
       style={{
         padding: 'var(--space-3) var(--space-4)',
         borderRadius: 'var(--radius-md)',
@@ -54,12 +55,22 @@ export function Alert({ children, variant = 'info', title, style }: AlertProps) 
         ...style,
       }}
     >
-      {title && (
-        <div style={{ fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-1)' }}>
-          {title}
-        </div>
+      {variant === 'success' && (
+        <span className="alert-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+        </span>
       )}
-      <div>{children}</div>
+      <div className="alert-body">
+        {title && (
+          <div style={{ fontWeight: 'var(--font-weight-semibold)', marginBottom: 'var(--space-1)' }}>
+            {title}
+          </div>
+        )}
+        <div>{children}</div>
+      </div>
+      {variant === 'success' && <span className="alert-spark" aria-hidden="true" />}
     </div>
   );
 }

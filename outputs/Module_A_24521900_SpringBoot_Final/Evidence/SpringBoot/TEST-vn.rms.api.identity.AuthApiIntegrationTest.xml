@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="vn.rms.api.identity.AuthApiIntegrationTest" time="13.139" tests="7" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="forgotAndResetPasswordUseOneTimeTokenAndKeepResponsesGeneric" classname="vn.rms.api.identity.AuthApiIntegrationTest" time="0.772">
+    </testcase>
+  <testcase name="bearerTokenCanReadSessionAndLogoutRequiresCsrfThenRevokesSession" classname="vn.rms.api.identity.AuthApiIntegrationTest" time="0.424">
+    </testcase>
+  <testcase name="registrationCreatesCandidateProfileHashedTokenAndEncryptedOutboxEvent" classname="vn.rms.api.identity.AuthApiIntegrationTest" time="0.644">
+    </testcase>
+  <testcase name="loginSetsHttpOnlySessionCookieAndSessionEndpointReturnsCsrfToken" classname="vn.rms.api.identity.AuthApiIntegrationTest" time="0.477">
+    </testcase>
+  <testcase name="resendVerificationInvalidatesOlderToken" classname="vn.rms.api.identity.AuthApiIntegrationTest" time="0.61">
+    </testcase>
+  <testcase name="verifyEmailConsumesTokenAndRejectsReplay" classname="vn.rms.api.identity.AuthApiIntegrationTest" time="0.472">
+    </testcase>
+  <testcase name="invalidCredentialsReturnUnauthorizedAndUntrustedOriginIsBlocked" classname="vn.rms.api.identity.AuthApiIntegrationTest" time="0.328">
+    </testcase>
+</testsuite>

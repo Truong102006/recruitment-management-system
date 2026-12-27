@@ -22,12 +22,115 @@ test.beforeAll(() => {
   expect(process.env.VITE_ENABLE_DEMO_MOCKS).toBe('false');
 });
 
-test('E2E-D02 — phần ứng viên đọc kết quả đã công bố qua API', async ({ page }) => {
-  const id = fixture('RMS_D_APPLICATION_ID');
-  await login(page, 'candidate', `/candidate/applications/${id}`);
-  await expect(page.getByText('Kết quả tuyển dụng API D', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('secret-scorecard-fixture')).toHaveCount(0);
-  await expect(page.getByText('secret-rejection-fixture')).toHaveCount(0);
+// Both steps use the same fresh CONFIRMED interview and its application.
+test.describe.serial('UI22 → UI23', () => {
+  test('E2E-D01 — điểm danh, nộp phiếu và chốt COMPLETED', async ({ page, browser }) => {
+    const path = '/interviews/' + fixture('RMS_D_INTERVIEW_ID');
+    await login(page, 'recruiter', path);
+    const card = page.getByTestId('interview-attendance-card');
+    const selects = card.locator('select[name=attendance]');
+    await expect(selects).toHaveCount(2);
+    for (let index = 0; index < 2; index++) {
+      await selects.nth(index).selectOption('ATTENDED');
+      const refresh = page.waitForResponse((r) => r.url().endsWith(path + '/evaluation-context'));
+      const saved = page.waitForResponse((r) => r.url().endsWith(path + '/attendance'));
+      await card.getByRole('button', { name: 'Lưu điểm danh' }).nth(index).click();
+      expect((await saved).status()).toBe(200);
+      expect((await refresh).status()).toBe(200);
+    }
+    const premature = page.waitForResponse((r) => r.url().endsWith(path + '/complete'));
+    await card.getByRole('button', { name: 'Hoàn tất phỏng vấn' }).click();
+    expect((await premature).status()).toBe(409);
+    const interviewer = await browser.newPage();
+    try {
+      await login(interviewer, 'interviewer', path + '/evaluation');
+      await interviewer.getByLabel('Kỹ thuật').fill('5');
+      await interviewer.getByLabel('Giao tiếp').fill('3');
+      await interviewer.getByLabel('Phù hợp').fill('1');
+      await interviewer.getByLabel('Khuyến nghị').selectOption('HIRE');
+      await interviewer.getByLabel('Nhận xét nội bộ').fill('secret-scorecard-fixture');
+      await interviewer.getByRole('button', { name: 'Lưu phiếu đánh giá' }).click();
+      await expect(interviewer.getByText('Đã lưu phiếu đánh giá.')).toBeVisible();
+    } finally {
+      await interviewer.close();
+    }
+    await page.reload();
+    await expect(card.getByText('Đã có phiếu đánh giá')).toBeVisible();
+    const complete = page.waitForResponse((r) => r.url().endsWith(path + '/complete'));
+    await card.getByRole('button', { name: 'Hoàn tất phỏng vấn' }).click();
+    expect((await complete).status()).toBe(200);
+    await expect(card.getByText('Trạng thái COMPLETED')).toBeVisible();
+  });
+
+  test('E2E-D02 — công bố kết quả và kiểm tra dữ liệu ứng viên', async ({ page, browser }) => {
+    const id = fixture('RMS_D_APPLICATION_ID');
+    const recruiter = await browser.newPage();
+    const rejected = process.env.RMS_D_RESULT === 'REJECTED';
+    const message = 'Kết quả tuyển dụng API D';
+    try {
+      await login(recruiter, 'recruiter', '/recruiter/applications/' + id);
+      await recruiter.getByTestId('publish-result-modal-btn').click();
+      await recruiter
+        .getByTestId(rejected ? 'result-rejected-radio' : 'result-hired-radio')
+        .check();
+      await recruiter.getByTestId('result-message-input').fill(message);
+      if (rejected) {
+        await recruiter.getByTestId('confirm-publish-result-btn').click();
+        await expect(recruiter.getByText(/Bắt buộc nhập lý do từ chối nội bộ/)).toBeVisible();
+        await recruiter.getByTestId('reject-reason-input').fill('secret-rejection-fixture');
+      }
+      const published = recruiter.waitForResponse((r) =>
+        r.url().endsWith('/applications/' + id + '/publish-result'),
+      );
+      await recruiter.getByTestId('confirm-publish-result-btn').click();
+      expect((await published).status()).toBe(200);
+    } finally {
+      await recruiter.close();
+    }
+    const detail = page.waitForResponse((r) => r.url().endsWith('/api/applications/' + id));
+    await login(page, 'candidate', `/candidate/applications/${id}`);
+    const response = await detail;
+    expect((await response.json()).data.status).toBe(rejected ? 'REJECTED' : 'HIRED');
+    expect(await response.text()).not.toMatch(
+      /technicalScore|communicationScore|fitScore|internalReason|secret-scorecard|secret-rejection/,
+    );
+    await expect(page.getByText(message, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('secret-scorecard-fixture')).toHaveCount(0);
+    await expect(page.getByText('secret-rejection-fixture')).toHaveCount(0);
+  });
+});
+
+test('E2E-D01 — ABSENT cần lý do, NO_SHOW phải đợi 30 phút', async ({ page }) => {
+  const early = '/interviews/' + fixture('RMS_D_EARLY_NO_SHOW_ID');
+  const late = '/interviews/' + fixture('RMS_D_NO_SHOW_ID');
+  await login(page, 'recruiter', early);
+  for (const path of [early, late]) {
+    if (path === late) await page.goto(path);
+    const card = page.getByTestId('interview-attendance-card');
+    const candidate = card.getByRole('group', { name: /CANDIDATE/ });
+    await candidate.getByRole('combobox').selectOption('ABSENT');
+    const save = candidate.getByRole('button', { name: 'Lưu điểm danh' });
+    const invalid = page.waitForResponse((r) => r.url().endsWith(path + '/attendance'));
+    await save.click();
+    expect((await invalid).status()).toBe(400);
+    await candidate.getByLabel('Lý do vắng').fill('Không tham dự');
+    const refresh = page.waitForResponse((r) => r.url().endsWith(path + '/evaluation-context'));
+    await save.click();
+    expect((await refresh).status()).toBe(200);
+    await card.getByLabel('Lý do chốt vắng mặt').fill('Không tham dự');
+    const finish = page.waitForResponse((r) => r.url().endsWith(path + '/no-show'));
+    await card.getByRole('button', { name: 'Chốt vắng mặt' }).click();
+    expect((await finish).status()).toBe(path === early ? 409 : 200);
+    await expect(
+      card.getByText(path === early ? 'Trạng thái CONFIRMED' : 'Trạng thái NO_SHOW'),
+    ).toBeVisible();
+  }
+});
+
+test('E2E-D04 Admin — xem thống kê toàn hệ thống', async ({ page }) => {
+  await login(page, 'admin', '/admin/statistics');
+  await expect(page.getByTestId('admin-statistics-html-table')).toBeVisible();
+  await expect(page.getByTestId('admin-count-submitted')).toHaveText(/^\d+$/);
 });
 
 test('E2E-D03 — đọc và đánh dấu đã đọc thông báo thật', async ({ page }) => {

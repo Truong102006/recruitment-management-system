@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   Body,
   Controller,
@@ -16,6 +17,7 @@ import {
   AttendanceDto,
   NoShowDto,
   PublishResultDto,
+  RecruiterResultDto,
   ScorecardDto,
   VersionDto,
 } from '../dto/evaluation.dto';
@@ -96,6 +98,29 @@ export class EvaluationsController {
     @Body() input: PublishResultDto,
   ) {
     return this.service.previewResult(actor, id, input);
+  }
+
+  // UI23 sends the application version but no Idempotency-Key.
+  @Post('applications/:id/publish-result')
+  @HttpCode(200)
+  publishFromRecruiter(
+    @CurrentActor() actor: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: RecruiterResultDto,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    const { result, version, message, reason } = input;
+    const requestKey =
+      key ??
+      createHash('sha256')
+        .update(JSON.stringify([actor.userId, id, version, result, message, reason]))
+        .digest('hex');
+    return this.service.publishResult(
+      actor,
+      id,
+      { result, version, publicMessage: message, internalReason: reason },
+      requestKey,
+    );
   }
 
   @Post('applications/:id/result')

@@ -12,6 +12,13 @@ public final class JobRules {
     private static final Set<String> WORKPLACE_MODES = Set.of("ON_SITE", "HYBRID", "REMOTE");
     private static final Set<String> CURRENCIES = Set.of("VND", "USD");
 
+    private static final int TITLE_MIN = 10;
+    private static final int TITLE_MAX = 150;
+    private static final int DESCRIPTION_MIN = 100;
+    private static final int DESCRIPTION_MAX = 10_000;
+    private static final int LOCATION_MAX = 255;
+    private static final int CLOSE_REASON_MAX = 500;
+
     private JobRules() {
     }
 
@@ -20,9 +27,9 @@ public final class JobRules {
     }
 
     public static void validateCreate(JobRepository.CreateValues values, Instant now) {
-        validateText(values.title(), false, "title", "Job title", 10, 150);
-        validateText(values.description(), false, "description", "Job description", 100, 10_000);
-        validateText(values.location(), false, "location", "Job location", 1, 255);
+        validateText(values.title(), false, "title", "Job title", TITLE_MIN, TITLE_MAX);
+        validateText(values.description(), false, "description", "Job description", DESCRIPTION_MIN, DESCRIPTION_MAX);
+        validateText(values.location(), false, "location", "Job location", 1, LOCATION_MAX);
         validateHeadcount(values.headcount(), false);
         validateEnum(values.jobType(), JOB_TYPES, false, "jobType", "Job type");
         validateEnum(values.workplaceMode(), WORKPLACE_MODES, false, "workplaceMode", "Workplace mode");
@@ -51,8 +58,8 @@ public final class JobRules {
             if (values.workplaceModeSet() && !java.util.Objects.equals(values.workplaceMode(), current.workplaceMode())) {
                 throw JobException.conflict("Cannot change the workplace mode of a published job.");
             }
-            if (values.descriptionSet()) validateText(values.description(), true, "description", "Job description", 100, 10_000);
-            if (values.locationSet()) validateText(values.location(), true, "location", "Job location", 1, 255);
+            if (values.descriptionSet()) validateText(values.description(), true, "description", "Job description", DESCRIPTION_MIN, DESCRIPTION_MAX);
+            if (values.locationSet()) validateText(values.location(), true, "location", "Job location", 1, LOCATION_MAX);
             if (values.deadlineSet()) validateDeadline(values.deadline(), now, true);
             if (values.salaryMinSet() || values.salaryMaxSet() || values.currencySet()) {
                 validateSalary(effectiveMin, effectiveMax, effectiveCurrency);
@@ -60,9 +67,9 @@ public final class JobRules {
             return;
         }
 
-        if (values.titleSet() && values.title() != null) validateText(values.title(), false, "title", "Job title", 10, 150);
-        if (values.descriptionSet() && values.description() != null) validateText(values.description(), false, "description", "Job description", 100, 10_000);
-        if (values.locationSet() && values.location() != null) validateText(values.location(), false, "location", "Job location", 1, 255);
+        if (values.titleSet() && values.title() != null) validateText(values.title(), false, "title", "Job title", TITLE_MIN, TITLE_MAX);
+        if (values.descriptionSet() && values.description() != null) validateText(values.description(), false, "description", "Job description", DESCRIPTION_MIN, DESCRIPTION_MAX);
+        if (values.locationSet() && values.location() != null) validateText(values.location(), false, "location", "Job location", 1, LOCATION_MAX);
         if (values.headcountSet() && values.headcount() != null) validateHeadcount(values.headcount(), false);
         if (values.jobTypeSet() && values.jobType() != null) validateEnum(values.jobType(), JOB_TYPES, false, "jobType", "Job type");
         if (values.workplaceModeSet() && values.workplaceMode() != null) validateEnum(values.workplaceMode(), WORKPLACE_MODES, false, "workplaceMode", "Workplace mode");
@@ -73,9 +80,9 @@ public final class JobRules {
     }
 
     public static void validatePublish(JobPost job, Instant deadline, Instant now) {
-        validateText(job.title(), true, "title", "Job title", 10, 150);
-        validateText(job.description(), true, "description", "Job description", 100, 10_000);
-        validateText(job.location(), true, "location", "Job location", 1, 255);
+        validateText(job.title(), true, "title", "Job title", TITLE_MIN, TITLE_MAX);
+        validateText(job.description(), true, "description", "Job description", DESCRIPTION_MIN, DESCRIPTION_MAX);
+        validateText(job.location(), true, "location", "Job location", 1, LOCATION_MAX);
         validateHeadcount(job.headcount(), true);
         validateEnum(job.jobType(), JOB_TYPES, true, "jobType", "Job type");
         validateEnum(job.workplaceMode(), WORKPLACE_MODES, true, "workplaceMode", "Workplace mode");
@@ -87,8 +94,9 @@ public final class JobRules {
         if (reason == null || reason.isBlank()) {
             throw JobException.validation("Close reason is required.", "reason", "Close reason cannot be empty");
         }
-        if (reason.codePointCount(0, reason.length()) > 500) {
-            throw JobException.validation("Close reason is required.", "reason", "Close reason cannot be empty");
+        if (reason.codePointCount(0, reason.length()) > CLOSE_REASON_MAX) {
+            throw JobException.validation("Close reason is too long.", "reason",
+                    "Close reason must not exceed " + CLOSE_REASON_MAX + " characters");
         }
     }
 

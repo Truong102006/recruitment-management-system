@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="vn.rms.api.identity.IdentityInputRulesTest" time="0.041" tests="3" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="passwordKeepsSpacesAndEnforcesByteLimit" classname="vn.rms.api.identity.IdentityInputRulesTest" time="0.018" />
+  <testcase name="fullNameUsesNormalizedCodePoints" classname="vn.rms.api.identity.IdentityInputRulesTest" time="0.012" />
+  <testcase name="emailTrimsUnicodeAndChecksLength" classname="vn.rms.api.identity.IdentityInputRulesTest" time="0.005" />
+</testsuite>

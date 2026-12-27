@@ -1,18 +1,20 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { interviewsApi, type InterviewItem } from '../api/interviews.api';
 import { StatusBadge } from '../../../components/ui/status-badge';
 import { ApiException } from '../../../lib/http/api-client';
+import { InterviewAttendance } from '../../evaluations/interview-attendance';
+import { AuthContext } from '../../auth/context/auth-context';
 
 export const InterviewDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const auth = useContext(AuthContext);
+  const isInterviewer = auth?.session?.roles.includes('INTERVIEWER') ?? false;
 
   const [interview, setInterview] = useState<InterviewItem | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [updatingAttendance, setUpdatingAttendance] = useState<boolean>(false);
 
   // Time state for countdown & room window check (FE24)
   const [currentTime, setCurrentTime] = useState<number>(Date.now());
@@ -125,30 +127,6 @@ export const InterviewDetailPage: React.FC = () => {
     }
     return { isAllowed: true, reason: 'Phòng họp đang mở. Bạn có thể vào phòng ngay.' };
   }, [interview, currentTime]);
-
-  // Handle Record Attendance
-  const handleRecordAttendance = async (
-    participantId: string,
-    status: 'ATTENDED' | 'ABSENT' | 'NO_SHOW',
-  ) => {
-    if (!id) return;
-    setUpdatingAttendance(true);
-    setError(null);
-    try {
-      const updated = await interviewsApi.recordAttendance(id, participantId, status);
-      setInterview(updated);
-      setSuccessMessage(`Đã cập nhật điểm danh: ${status}`);
-      setTimeout(() => setSuccessMessage(null), 3000);
-    } catch (err: unknown) {
-      if (err instanceof ApiException) {
-        setError(err.message || 'Lỗi cập nhật điểm danh');
-      } else {
-        setError('Không thể cập nhật điểm danh');
-      }
-    } finally {
-      setUpdatingAttendance(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -432,22 +410,6 @@ export const InterviewDetailPage: React.FC = () => {
       )}
 
       {/* Notifications */}
-      {successMessage && (
-        <div
-          data-testid="success-alert"
-          style={{
-            padding: '0.85rem 1.25rem',
-            background: 'var(--p2b)',
-            border: '1px solid var(--green)',
-            borderRadius: '12px',
-            marginBottom: '1.25rem',
-            color: 'var(--p2f)',
-          }}
-        >
-          {successMessage}
-        </div>
-      )}
-
       {error && (
         <div
           data-testid="error-alert"
@@ -609,7 +571,7 @@ export const InterviewDetailPage: React.FC = () => {
             fontFamily: 'var(--font-d)',
           }}
         >
-          Danh sách Người tham gia & Điểm danh
+          Danh sách Người tham gia & Phản hồi
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {(interview.participants || []).map((p) => (
@@ -660,86 +622,43 @@ export const InterviewDetailPage: React.FC = () => {
                   )}
                 </div>
               </div>
-
-              {/* Attendance action buttons */}
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button
-                  type="button"
-                  className="btn sm"
-                  data-testid={`mark-attended-${p.userId}`}
-                  disabled={updatingAttendance}
-                  onClick={() => void handleRecordAttendance(p.userId, 'ATTENDED')}
-                  style={{
-                    padding: '0.35rem 0.65rem',
-                    borderRadius: '8px',
-                    border: '1px solid var(--green)',
-                    background: p.attendanceStatus === 'ATTENDED' ? 'var(--green)' : 'transparent',
-                    color: p.attendanceStatus === 'ATTENDED' ? '#fff' : 'var(--green)',
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                  }}
-                >
-                  Có mặt
-                </button>
-                <button
-                  type="button"
-                  className="btn sm"
-                  data-testid={`mark-absent-${p.userId}`}
-                  disabled={updatingAttendance}
-                  onClick={() => void handleRecordAttendance(p.userId, 'ABSENT')}
-                  style={{
-                    padding: '0.35rem 0.65rem',
-                    borderRadius: '8px',
-                    border: '1px solid var(--amber)',
-                    background: p.attendanceStatus === 'ABSENT' ? 'var(--amber)' : 'transparent',
-                    color: p.attendanceStatus === 'ABSENT' ? '#fff' : 'var(--amber)',
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                  }}
-                >
-                  Vắng mặt
-                </button>
-                <button
-                  type="button"
-                  className="btn sm"
-                  data-testid={`mark-noshow-${p.userId}`}
-                  disabled={updatingAttendance}
-                  onClick={() => void handleRecordAttendance(p.userId, 'NO_SHOW')}
-                  style={{
-                    padding: '0.35rem 0.65rem',
-                    borderRadius: '8px',
-                    border: '1px solid var(--red)',
-                    background: p.attendanceStatus === 'NO_SHOW' ? 'var(--red)' : 'transparent',
-                    color: p.attendanceStatus === 'NO_SHOW' ? '#fff' : 'var(--red)',
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                  }}
-                >
-                  No-show
-                </button>
-              </div>
             </div>
           ))}
         </div>
       </div>
 
+      {/* UI22 Attendance & completion (real evaluation-context API, recruiter/owner only) */}
+      {interview.canManage && (
+        <div className="card" data-testid="interview-attendance-card" style={{ padding: '1.4rem', marginBottom: '1.5rem' }}>
+          <InterviewAttendance
+            interviewId={interview.id}
+            participantNames={Object.fromEntries(
+              (interview.participants ?? []).map((participant) => [
+                participant.userId,
+                participant.fullName,
+              ]),
+            )}
+            onFinalized={() => void loadData()}
+          />
+        </div>
+      )}
+
       {/* Evaluation Link Button */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
-        <button
-          type="button"
-          className="btn primary"
-          data-testid="go-to-evaluation-btn"
-          onClick={() => navigate(`/interviews/${interview.id}/evaluation`)}
-          style={{
-            fontWeight: 600,
-          }}
-        >
-          📝 Điền phiếu đánh giá phỏng vấn (UI22) →
-        </button>
-      </div>
+      {isInterviewer && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+          <button
+            type="button"
+            className="btn primary"
+            data-testid="go-to-evaluation-btn"
+            onClick={() => navigate(`/interviews/${interview.id}/evaluation`)}
+            style={{
+              fontWeight: 600,
+            }}
+          >
+            📝 Điền phiếu đánh giá phỏng vấn (UI22) →
+          </button>
+        </div>
+      )}
     </div>
   );
 };

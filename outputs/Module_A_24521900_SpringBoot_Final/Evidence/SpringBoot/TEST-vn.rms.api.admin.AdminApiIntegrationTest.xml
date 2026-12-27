@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="vn.rms.api.admin.AdminApiIntegrationTest" time="36.603" tests="6" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="adminCanLockUserAndTheSameTransactionWritesAuditAndOutbox" classname="vn.rms.api.admin.AdminApiIntegrationTest" time="3.311">
+    </testcase>
+  <testcase name="lockingTheLastVerifiedAdminIsRejected" classname="vn.rms.api.admin.AdminApiIntegrationTest" time="0.257">
+    </testcase>
+  <testcase name="securityCancelReleasesReservationsAndFencesStaleUpdates(String)[1]" classname="vn.rms.api.admin.AdminApiIntegrationTest" time="0.384">
+    </testcase>
+  <testcase name="securityCancelReleasesReservationsAndFencesStaleUpdates(String)[2]" classname="vn.rms.api.admin.AdminApiIntegrationTest" time="0.355">
+    </testcase>
+  <testcase name="listUsersRequiresActiveVerifiedAdminAndReturnsPagedRoles" classname="vn.rms.api.admin.AdminApiIntegrationTest" time="0.248">
+    </testcase>
+  <testcase name="nonAdminCannotReadModerationData" classname="vn.rms.api.admin.AdminApiIntegrationTest" time="0.094">
+    </testcase>
+</testsuite>

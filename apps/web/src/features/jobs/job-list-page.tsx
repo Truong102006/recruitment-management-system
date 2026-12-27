@@ -476,7 +476,12 @@ export function JobListPage() {
                   >
                     <Link
                       to={`/jobs/${job.id}`}
-                      style={{ color: 'var(--color-foreground)', textDecoration: 'none' }}
+                      viewTransition
+                      style={{
+                        color: 'var(--color-foreground)',
+                        textDecoration: 'none',
+                        viewTransitionName: `job-title-${job.id}`,
+                      }}
                       onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--color-primary)')}
                       onMouseLeave={(e) =>
                         (e.currentTarget.style.color = 'var(--color-foreground)')
@@ -559,7 +564,7 @@ export function JobListPage() {
               <div
                 style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}
               >
-                <Link to={`/jobs/${job.id}`}>
+                <Link to={`/jobs/${job.id}`} viewTransition>
                   <Button variant="outline" size="sm">
                     {t('jobs.viewDetails')}
                   </Button>

@@ -87,6 +87,14 @@ public class AdminController {
         return new ApiEnvelope<>(service.closeJob(actor(request), id, mutation));
     }
 
+    @PostMapping("interviews/{id}/security-cancel")
+    public ApiEnvelope<Map<String, Object>> securityCancelInterview(
+            HttpServletRequest request,
+            @PathVariable UUID id,
+            @Valid @RequestBody AdminRequests.Mutation mutation) {
+        return new ApiEnvelope<>(service.securityCancelInterview(actor(request), id, mutation));
+    }
+
     private SessionAuthContext actor(HttpServletRequest request) {
         Object value = request.getAttribute(SessionAuthenticationFilter.SESSION_CONTEXT_ATTRIBUTE);
         if (value instanceof SessionAuthContext context) return context;

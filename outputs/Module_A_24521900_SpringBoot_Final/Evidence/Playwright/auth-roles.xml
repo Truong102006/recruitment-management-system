@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites id="" name="" tests="9" failures="0" skipped="0" errors="0" time="61.520208999999994">
+<testsuite name="auth-roles.spec.ts" timestamp="2026-12-24T13:55:47.612Z" hostname="desktop" tests="9" failures="0" skipped="0" time="56.584" errors="0">
+<testcase name="guest cannot open candidate, recruiter, admin or interview routes" classname="auth-roles.spec.ts" time="11.088">
+</testcase>
+<testcase name="admin: browser login, allowed screen, denied route and logout" classname="auth-roles.spec.ts" time="10.11">
+</testcase>
+<testcase name="owner: browser login, allowed screen, denied route and logout" classname="auth-roles.spec.ts" time="8.518">
+</testcase>
+<testcase name="recruiter: browser login, allowed screen, denied route and logout" classname="auth-roles.spec.ts" time="8.343">
+</testcase>
+<testcase name="interviewer: browser login, allowed screen, denied route and logout" classname="auth-roles.spec.ts" time="5.178">
+</testcase>
+<testcase name="candidate: browser login, allowed screen, denied route and logout" classname="auth-roles.spec.ts" time="7.1">
+</testcase>
+<testcase name="wrong password and locked account are rejected without a session" classname="auth-roles.spec.ts" time="2.681">
+</testcase>
+<testcase name="browser registration CANDIDATE creates only allowed roles" classname="auth-roles.spec.ts" time="1.799">
+</testcase>
+<testcase name="browser registration RECRUITER creates only allowed roles" classname="auth-roles.spec.ts" time="1.767">
+</testcase>
+</testsuite>
+</testsuites>

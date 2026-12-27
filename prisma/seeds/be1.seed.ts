@@ -94,6 +94,21 @@ export async function seedBe1(prisma: PrismaClient): Promise<void> {
     },
   });
 
+  // Registration creates the candidate profile row; the demo seed must do the same
+  // because CV, application and profile endpoints require it.
+  await prisma.candidateProfile.upsert({
+    where: { userId: candidate1.id },
+    update: {},
+    create: {
+      userId: candidate1.id,
+      phone: '0900000005',
+      headline: 'Backend Engineer (NestJS / PostgreSQL)',
+      summary:
+        'Candidate demo profile seeded for local development. Update this information in the personal profile page.',
+      location: 'Ho Chi Minh City',
+    },
+  });
+
   const lockedUser = await prisma.userAccount.upsert({
     where: { email: 'locked@example.com' },
     update: {},

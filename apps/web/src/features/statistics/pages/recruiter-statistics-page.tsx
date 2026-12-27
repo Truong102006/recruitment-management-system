@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useCompanyContext } from '../../companies/context/company-context';
 import { ApiException } from '../../../lib/http/api-client';
 import { statisticsApi, type RecruitmentFunnel } from '../api/statistics.api';
+import { FunnelVisuals } from '../components/funnel-visuals';
 
 const DAY_MS = 86_400_000;
 const PRESETS = [7, 30, 90, 365];
@@ -28,6 +29,7 @@ function rateText(rate: number | null) {
 export function RecruiterStatisticsPage() {
   const { currentCompanyId } = useCompanyContext();
   const [range, setRange] = useState(() => recentRange(30));
+  const [activePreset, setActivePreset] = useState<number | null>(30);
   const [custom, setCustom] = useState(false);
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -73,6 +75,7 @@ export function RecruiterStatisticsPage() {
       return;
     }
     setRangeError('');
+    setActivePreset(null);
     setRange({ from, to });
   }
 
@@ -105,8 +108,8 @@ export function RecruiterStatisticsPage() {
   if (!currentCompanyId) {
     return (
       <section data-testid="ui25-statistics">
-        <h1>Thống kê Tuyển dụng (UI25)</h1>
-        <p>Chọn doanh nghiệp để xem báo cáo.</p>
+        <h1 className="page-title">Thống kê Tuyển dụng (UI25)</h1>
+        <p className="page-sub">Chọn doanh nghiệp để xem báo cáo.</p>
       </section>
     );
   }
@@ -115,45 +118,57 @@ export function RecruiterStatisticsPage() {
     <section
       className="recruiter-statistics-page"
       data-testid="ui25-statistics"
-      style={{ maxWidth: 1240, margin: '0 auto', padding: '1.5rem' }}
+      style={{ maxWidth: 1240, margin: '0 auto' }}
     >
-      <h1>Thống kê Tuyển dụng (UI25)</h1>
-      <fieldset style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Thống kê Tuyển dụng (UI25)</h1>
+          <p className="page-sub">
+            Theo dõi phễu tuyển dụng, tỷ lệ chuyển đổi và hiệu suất xử lý hồ sơ theo khoảng thời
+            gian.
+          </p>
+        </div>
+      </div>
+
+      <fieldset className="stats-filter">
         <legend>Khoảng thời gian</legend>
-        {PRESETS.map((days) => (
+        <div className="stats-filter-controls">
+          <div className="seg">
+            {PRESETS.map((days) => (
+              <button
+                key={days}
+                type="button"
+                className={`btn sm ${activePreset === days ? 'primary' : ''}`}
+                aria-pressed={activePreset === days}
+                data-testid={`preset-filter-${days}`}
+                onClick={() => {
+                  setCustom(false);
+                  setRangeError('');
+                  setActivePreset(days);
+                  setRange(recentRange(days));
+                }}
+              >
+                {days} ngày qua
+              </button>
+            ))}
+          </div>
           <button
-            key={days}
             type="button"
-            data-testid={`preset-filter-${days}`}
-            onClick={() => {
-              setCustom(false);
-              setRangeError('');
-              setRange(recentRange(days));
-            }}
+            className={`btn sm ${custom ? 'primary' : ''}`}
+            data-testid="toggle-custom-range-btn"
+            aria-expanded={custom}
+            onClick={() => setCustom(!custom)}
           >
-            {days} ngày qua
+            Chọn ngày cụ thể
           </button>
-        ))}
-        <button
-          type="button"
-          data-testid="toggle-custom-range-btn"
-          aria-expanded={custom}
-          onClick={() => setCustom(!custom)}
-        >
-          Chọn ngày cụ thể
-        </button>
+        </div>
       </fieldset>
+
       {custom && (
         <form
           onSubmit={applyCustomRange}
           data-testid="custom-date-range-form"
-          style={{
-            display: 'flex',
-            alignItems: 'end',
-            flexWrap: 'wrap',
-            gap: '1rem',
-            marginBlock: '1rem',
-          }}
+          className="custom-range-form"
         >
           <label>
             Từ ngày{' '}
@@ -175,61 +190,97 @@ export function RecruiterStatisticsPage() {
               onChange={(event) => setToDate(event.target.value)}
             />
           </label>
-          <button type="submit" data-testid="apply-custom-range-btn">
+          <button type="submit" className="btn primary sm" data-testid="apply-custom-range-btn">
             Áp dụng bộ lọc
           </button>
         </form>
       )}
+
       {rangeError && (
-        <p role="alert" data-testid="date-range-error-alert">
+        <p role="alert" data-testid="date-range-error-alert" className="stats-alert">
           {rangeError}
         </p>
       )}
-      {!current && <p role="status">Đang tải số liệu thống kê…</p>}
+
+      {!current && (
+        <div role="status" aria-label="Đang tải số liệu thống kê" aria-busy="true">
+          <div className="stat-grid">
+            {[0, 1, 2, 3].map((i) => (
+              <div className="stat-card glass" key={i}>
+                <span className="skeleton skeleton-line" style={{ width: '42%' }} />
+                <span className="skeleton skeleton-line skeleton-lg" style={{ width: '58%' }} />
+                <span className="skeleton skeleton-line" style={{ width: '72%' }} />
+              </div>
+            ))}
+          </div>
+          <div className="dash-grid">
+            <div className="panel skeleton-panel" style={{ height: 260 }} />
+            <div className="panel skeleton-panel" style={{ height: 260 }} />
+          </div>
+        </div>
+      )}
+
       {current?.error && (
-        <p role="alert" data-testid="statistics-error-alert">
+        <p role="alert" data-testid="statistics-error-alert" className="stats-alert">
           {current.error}
         </p>
       )}
+
       {data && (
-        <div className="card" style={{ padding: '1.25rem', marginTop: '1rem', overflowX: 'auto' }}>
-          <p data-testid="statistics-asof">
-            Chốt số liệu{' '}
-            {new Date(data.asOf).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
-          </p>
-          {data.publishedJobs !== undefined && (
-            <p>
-              Tin đã công bố <strong>{data.publishedJobs}</strong>
-            </p>
-          )}
-          <table data-testid="statistics-html-table" style={{ width: '100%', textAlign: 'left' }}>
-            <caption>Hồ sơ theo từng mốc tuyển dụng</caption>
-            <thead>
-              <tr>
-                <th scope="col">Giai đoạn</th>
-                <th scope="col">Số hồ sơ</th>
-                <th scope="col">Tỷ lệ trên tổng số đã nộp</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">{STAGE_LABELS.SUBMITTED}</th>
-                <td data-testid="count-submitted">{data.submitted}</td>
-                <td>{data.submitted ? '100.0%' : '—'}</td>
-              </tr>
-              {stages.map((stage) => (
-                <tr key={stage.status}>
-                  <th scope="row">{STAGE_LABELS[stage.status] ?? stage.status}</th>
-                  <td data-testid={`count-${stage.status.toLowerCase()}`}>{stage.count}</td>
-                  <td data-testid={stage.status === 'HIRED' ? 'overall-hired-rate' : undefined}>
-                    {rateText(stage.rate)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {data.submitted === 0 && <p>Không có hồ sơ trong khoảng đã chọn. Tỷ lệ chưa xác định.</p>}
-        </div>
+        <>
+          <FunnelVisuals data={data} />
+          <div className="panel">
+            <div className="panel-h">
+              <div>
+                <h2 className="panel-title">Bảng số liệu chi tiết</h2>
+                <p className="panel-sub" data-testid="statistics-asof">
+                  Chốt số liệu{' '}
+                  {new Date(data.asOf).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+                </p>
+              </div>
+              {data.publishedJobs !== undefined && (
+                <span className="pill" style={{ ['--c' as string]: 'var(--blue)' }}>
+                  Tin đã công bố <b style={{ marginLeft: 4 }}>{data.publishedJobs}</b>
+                </span>
+              )}
+            </div>
+            <div className="table-wrapper">
+              <table data-testid="statistics-html-table" className="stats-table">
+                <caption>Hồ sơ theo từng mốc tuyển dụng</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Giai đoạn</th>
+                    <th scope="col">Số hồ sơ</th>
+                    <th scope="col">Tỷ lệ trên tổng số đã nộp</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">{STAGE_LABELS.SUBMITTED}</th>
+                    <td data-testid="count-submitted">{data.submitted}</td>
+                    <td>{data.submitted ? '100.0%' : '—'}</td>
+                  </tr>
+                  {stages.map((stage) => (
+                    <tr key={stage.status}>
+                      <th scope="row">{STAGE_LABELS[stage.status] ?? stage.status}</th>
+                      <td data-testid={`count-${stage.status.toLowerCase()}`}>{stage.count}</td>
+                      <td
+                        data-testid={stage.status === 'HIRED' ? 'overall-hired-rate' : undefined}
+                      >
+                        {rateText(stage.rate)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {data.submitted === 0 && (
+              <p style={{ marginTop: 12, fontSize: 13, color: 'var(--muted)' }}>
+                Không có hồ sơ trong khoảng đã chọn. Tỷ lệ chưa xác định.
+              </p>
+            )}
+          </div>
+        </>
       )}
     </section>
   );

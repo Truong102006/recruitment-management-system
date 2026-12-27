@@ -39,6 +39,9 @@ class InterviewRulesTest {
                 .isInstanceOf(IdentityAuthException.class);
         assertThatThrownBy(() -> InterviewRules.joinTtlSeconds(start, end, "CONFIRMED", end.plusMillis(1_799_001)))
                 .isInstanceOf(IdentityAuthException.class);
+        assertThatThrownBy(() -> InterviewRules.joinTtlSeconds(start, end, "CONFIRMED", end.plusSeconds(1800)))
+                .isInstanceOfSatisfying(IdentityAuthException.class, failure ->
+                        assertThat(failure.code()).isEqualTo("TIME_CONFLICT"));
         assertThatThrownBy(() -> InterviewRules.joinTtlSeconds(start, end, "PROPOSED", NOW))
                 .isInstanceOf(IdentityAuthException.class);
     }

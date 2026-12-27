@@ -202,11 +202,21 @@ export function DataTable<T>({
           <tbody>
             {loading ? (
               <tr>
-                <td
-                  colSpan={columns.length + (selectable ? 1 : 0)}
-                  style={{ padding: '36px', textAlign: 'center', color: 'var(--muted)' }}
-                >
-                  Đang tải dữ liệu...
+                <td colSpan={columns.length + (selectable ? 1 : 0)} style={{ padding: '18px 14px' }}>
+                  <div className="table-skeleton" role="status" aria-busy="true">
+                    {[0, 1, 2, 3].map((row) => (
+                      <div className="skeleton-table-row" key={row} style={{ ['--i' as string]: row }}>
+                        {columns.map((col, colIndex) => (
+                          <span
+                            key={col.key}
+                            className="skeleton skeleton-line"
+                            style={{ width: `${colIndex === 0 ? 72 : 48}%` }}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                    <span className="table-skeleton-caption">Đang tải dữ liệu...</span>
+                  </div>
                 </td>
               </tr>
             ) : filteredData.length === 0 ? (
@@ -226,10 +236,12 @@ export function DataTable<T>({
                 return (
                   <tr
                     key={key}
+                    className="stagger-in"
                     style={{
                       borderBottom: '1px solid var(--hair2)',
                       background: isSelected ? 'var(--tint-bg)' : 'transparent',
                       transition: 'background 0.1s',
+                      ['--i' as string]: Math.min(idx, 8),
                     }}
                   >
                     {selectable && (

@@ -5,6 +5,60 @@ import { useAuthContext } from '../../features/auth/context/auth-context';
 import { toggleTheme, getTheme } from '../../lib/talento-effects';
 import { useLanguage } from '../../lib/i18n';
 
+const NAV_ICONS = {
+  overview: (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="7" height="9" rx="2" />
+      <rect x="14" y="3" width="7" height="5" rx="2" />
+      <rect x="14" y="12" width="7" height="9" rx="2" />
+      <rect x="3" y="16" width="7" height="5" rx="2" />
+    </svg>
+  ),
+  jobs: (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="7" width="18" height="13" rx="3" />
+      <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12h18" />
+    </svg>
+  ),
+  applications: (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 010 6M18 14.3c1.8.8 3 2.6 3 4.7" />
+    </svg>
+  ),
+  interviews: (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </svg>
+  ),
+  company: (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 21V8l8-5 8 5v13" />
+      <path d="M9 21v-6h6v6M9 11h.01M15 11h.01" />
+    </svg>
+  ),
+  statistics: (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 20V10M12 20V4M6 20v-6" />
+    </svg>
+  ),
+};
+
+function todayLabel() {
+  try {
+    const text = new Date().toLocaleDateString('vi-VN', {
+      weekday: 'long',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  } catch {
+    return '';
+  }
+}
+
 export const RecruiterLayout: React.FC = () => {
   const navigate = useNavigate();
   const { currentCompany, currentRole, memberships, switchCompany } = useCompanyContext();
@@ -23,24 +77,12 @@ export const RecruiterLayout: React.FC = () => {
 
   return (
     <div
-      className="recruiter-shell"
-      style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg)' }}
+      className="recruiter-shell shell"
     >
       {/* Sidebar */}
-      <aside
-        style={{
-          width: '240px',
-          borderRight: '1px solid var(--hair2)',
-          background: 'var(--side-bg)',
-          padding: '20px 14px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 8px 12px' }}>
-          <Link to="/" className="logo" style={{ fontSize: '20px' }} aria-label="Về trang chủ Talento">
+      <aside className="shell-side">
+        <div className="shell-brand">
+          <Link to="/" className="logo" style={{ fontSize: '21px' }} aria-label="Về trang chủ Talento">
             <span className="dots">
               <i />
               <i />
@@ -49,19 +91,7 @@ export const RecruiterLayout: React.FC = () => {
             </span>
             <span>Talento</span>
           </Link>
-          <span
-            style={{
-              fontSize: '11px',
-              padding: '2px 6px',
-              borderRadius: '999px',
-              background: 'var(--tint-bg)',
-              color: 'var(--tint-fg)',
-              fontWeight: 600,
-              letterSpacing: '0.04em',
-            }}
-          >
-            RECRUITER
-          </span>
+          <span className="shell-badge">RECRUITER</span>
         </div>
 
         {/* Create new button */}
@@ -70,7 +100,7 @@ export const RecruiterLayout: React.FC = () => {
           className="side-create"
           onClick={() => navigate('/recruiter/jobs/new')}
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
             <path d="M12 5v14M5 12h14" />
           </svg>
           {t('recruiterNav.postJob')}
@@ -78,76 +108,64 @@ export const RecruiterLayout: React.FC = () => {
 
         <div className="side-label">{t('common.all').toUpperCase()}</div>
 
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1 }}>
+        <nav className="shell-nav">
+          <NavLink
+            to="/recruiter"
+            end
+            className={({ isActive }) => `nv ${isActive ? 'on active' : ''}`}
+          >
+            {NAV_ICONS.overview}
+            <span className="t">{t('recruiterNav.overview')}</span>
+          </NavLink>
           <NavLink
             to="/recruiter/jobs"
             className={({ isActive }) => `nv ${isActive ? 'on active' : ''}`}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <path d="M3 8h18v12H3zM9 8V5h6v3" />
-            </svg>
+            {NAV_ICONS.jobs}
             <span className="t">{t('recruiterNav.jobs')}</span>
           </NavLink>
           <NavLink
             to="/recruiter/applications"
             className={({ isActive }) => `nv ${isActive ? 'on active' : ''}`}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <circle cx="9" cy="8" r="3.2" />
-              <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 010 6M18 14.3c1.8.8 3 2.6 3 4.7" />
-            </svg>
+            {NAV_ICONS.applications}
             <span className="t">{t('recruiterNav.applications')}</span>
           </NavLink>
           <NavLink
             to="/interviews"
             className={({ isActive }) => `nv ${isActive ? 'on active' : ''}`}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />
-            </svg>
+            {NAV_ICONS.interviews}
             <span className="t">{t('recruiterNav.interviews')}</span>
           </NavLink>
           <NavLink
             to="/recruiter/members"
             className={({ isActive }) => `nv ${isActive ? 'on active' : ''}`}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
+            {NAV_ICONS.company}
             <span className="t">{t('recruiterNav.company')}</span>
           </NavLink>
           <NavLink
             to="/recruiter/statistics"
             className={({ isActive }) => `nv ${isActive ? 'on active' : ''}`}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <path d="M18 20V10M12 20V4M6 20v-6" />
-            </svg>
+            {NAV_ICONS.statistics}
             <span className="t">{t('recruiterNav.statistics')}</span>
           </NavLink>
         </nav>
 
         {/* Company Switcher */}
         {memberships.length > 0 && (
-          <div style={{ borderTop: '1px solid var(--hair2)', paddingTop: '10px' }}>
-            <div className="side-label" style={{ padding: '0 0 4px' }}>
+          <div style={{ marginTop: '4px' }}>
+            <div className="side-label" style={{ padding: '4px 8px 6px' }}>
               DOANH NGHIỆP
             </div>
             <select
               id="company-select"
               aria-label="Chọn doanh nghiệp"
+              className="shell-select"
               value={currentCompany?.id ?? ''}
               onChange={(e) => switchCompany(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                borderRadius: '8px',
-                border: '1px solid var(--line)',
-                background: 'var(--card)',
-                fontSize: '13px',
-                color: 'var(--ink)',
-              }}
             >
               {memberships.map((m) => (
                 <option key={m.company.id} value={m.company.id}>
@@ -159,67 +177,48 @@ export const RecruiterLayout: React.FC = () => {
         )}
 
         {/* Footer in sidebar */}
-        <div style={{ borderTop: '1px solid var(--hair2)', paddingTop: '12px', fontSize: '13px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <span className="av p1" style={{ width: '28px', height: '28px' }}>
+        <div className="shell-side-foot">
+          <div className="shell-user">
+            <span className="av p1" style={{ width: '34px', height: '34px' }}>
               {initials}
             </span>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div
-                style={{
-                  fontWeight: 600,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {session?.fullName ?? 'Recruiter'}
-              </div>
-              <div style={{ color: 'var(--muted)', fontSize: '11px' }}>
-                {currentRole ?? 'Member'}
-              </div>
+              <div className="shell-user-name">{session?.fullName ?? 'Recruiter'}</div>
+              <div className="shell-user-role">{currentRole ?? 'Member'}</div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => void logout()}
-            className="btn sm danger"
-            style={{ width: '100%' }}
+            className="shell-logout"
           >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
             {t('nav.logout')}
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
+      <div className="shell-body">
         {/* Recruiter Topbar */}
-        <header
-          style={{
-            height: '64px',
-            borderBottom: '1px solid var(--hair2)',
-            background: 'var(--card)',
-            padding: '0 24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '16px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--ink2)' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-              <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />
+        <header className="shell-top">
+          <div className="shell-crumb">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
             </svg>
-            <span>
-              Thứ Bảy, {new Date().getDate()}/{new Date().getMonth() + 1}/{new Date().getFullYear()}
-            </span>
+            <span>{todayLabel()}</span>
+            <span style={{ color: 'var(--line2)' }}>/</span>
+            <b>{currentCompany?.name ?? 'Talento Workspace'}</b>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <label className="search" style={{ width: '240px' }}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                <circle cx="11" cy="11" r="6" />
-                <path d="M20 20l-4-4" />
+          <div className="shell-top-actions">
+            <label className="search shell-search" style={{ width: '230px' }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="M20 20l-4.2-4.2" />
               </svg>
               <input
                 type="search"
@@ -267,10 +266,10 @@ export const RecruiterLayout: React.FC = () => {
                 onClick={() => setUserMenuOpen((prev) => !prev)}
                 aria-label="Tài khoản cá nhân"
               >
-                <span className="av p1" style={{ width: '28px', height: '28px' }}>
+                <span className="av p1">
                   {initials}
                 </span>
-                <span style={{ fontWeight: 500 }}>Tài khoản</span>
+                <span style={{ fontWeight: 600 }}>Tài khoản</span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M6 9l6 6 6-6" />
                 </svg>
@@ -302,11 +301,10 @@ export const RecruiterLayout: React.FC = () => {
         </header>
 
         {/* Content body */}
-        <main style={{ flex: 1, padding: '24px 32px', overflow: 'auto' }}>
+        <main className="shell-main">
           <Outlet />
         </main>
       </div>
     </div>
   );
 };
-

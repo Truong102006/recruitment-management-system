@@ -1,0 +1,315 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="vitest tests" tests="136" failures="0" errors="0" time="56.4192794">
+    <testsuite name="src/app/router.test.tsx" timestamp="2026-12-24T10:53:13.410Z" hostname="LAPTOP-B4MH0EQP" tests="8" failures="0" errors="0" skipped="0" time="7.188663">
+        <testcase classname="src/app/router.test.tsx" name="Modular Router &gt; renders home page on root path" time="2.8303926">
+        </testcase>
+        <testcase classname="src/app/router.test.tsx" name="Modular Router &gt; renders 404 page on unknown route" time="0.781406">
+        </testcase>
+        <testcase classname="src/app/router.test.tsx" name="Modular Router &gt; renders public jobs routes properly" time="0.4005807">
+        </testcase>
+        <testcase classname="src/app/router.test.tsx" name="Modular Router &gt; renders public authentication routes for unauthenticated users" time="0.5784727">
+        </testcase>
+        <testcase classname="src/app/router.test.tsx" name="Modular Router &gt; renders candidate protected routes properly" time="0.4732887">
+        </testcase>
+        <testcase classname="src/app/router.test.tsx" name="Modular Router &gt; renders recruiter routes properly" time="1.2387879">
+        </testcase>
+        <testcase classname="src/app/router.test.tsx" name="Modular Router &gt; renders interview routes properly" time="0.2391743">
+        </testcase>
+        <testcase classname="src/app/router.test.tsx" name="Modular Router &gt; renders admin routes properly" time="0.6393861">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/blog/career-handbook-page.test.tsx" timestamp="2026-12-24T10:53:13.423Z" hostname="LAPTOP-B4MH0EQP" tests="8" failures="0" errors="0" skipped="0" time="2.5720755">
+        <testcase classname="src/features/blog/career-handbook-page.test.tsx" name="CareerHandbookPage (Matching Hình 3) &gt; shows only articles in 'Định hướng nghề nghiệp'" time="0.5001838">
+        </testcase>
+        <testcase classname="src/features/blog/career-handbook-page.test.tsx" name="CareerHandbookPage (Matching Hình 3) &gt; shows only articles in 'Bí kíp tìm việc'" time="0.1032515">
+        </testcase>
+        <testcase classname="src/features/blog/career-handbook-page.test.tsx" name="CareerHandbookPage (Matching Hình 3) &gt; shows only articles in 'Chế độ lương thưởng'" time="0.1456018">
+        </testcase>
+        <testcase classname="src/features/blog/career-handbook-page.test.tsx" name="CareerHandbookPage (Matching Hình 3) &gt; shows only articles in 'Kiến thức chuyên ngành'" time="0.1302526">
+        </testcase>
+        <testcase classname="src/features/blog/career-handbook-page.test.tsx" name="CareerHandbookPage (Matching Hình 3) &gt; shows only articles in 'Hành trang nghề nghiệp'" time="0.112143">
+        </testcase>
+        <testcase classname="src/features/blog/career-handbook-page.test.tsx" name="CareerHandbookPage (Matching Hình 3) &gt; shows only articles in 'Thị trường &amp; xu hướng tuyển dụng'" time="0.0967111">
+        </testcase>
+        <testcase classname="src/features/blog/career-handbook-page.test.tsx" name="CareerHandbookPage (Matching Hình 3) &gt; renders default category &quot;Định hướng nghề nghiệp&quot; with hero, pills, and breadcrumbs" time="0.9844245">
+        </testcase>
+        <testcase classname="src/features/blog/career-handbook-page.test.tsx" name="CareerHandbookPage (Matching Hình 3) &gt; opens article reader modal when clicking on an article card" time="0.4936583">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/jobs/salary-adapter.test.ts" timestamp="2026-12-24T10:53:13.430Z" hostname="LAPTOP-B4MH0EQP" tests="2" failures="0" errors="0" skipped="0" time="0.0150017">
+        <testcase classname="src/features/jobs/salary-adapter.test.ts" name="normalizeJobSalary &gt; maps the flat API salary including zero" time="0.0079561">
+        </testcase>
+        <testcase classname="src/features/jobs/salary-adapter.test.ts" name="normalizeJobSalary &gt; keeps a nested salary from existing clients and recognizes negotiable salary" time="0.0010587">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/tools/tools-pages.test.tsx" timestamp="2026-12-24T10:53:13.433Z" hostname="LAPTOP-B4MH0EQP" tests="19" failures="0" errors="0" skipped="0" time="13.4010462">
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; renders InterviewQuestionsPage and filters by category" time="1.5897866">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; renders MbtiTestPage and computes result after answering quiz" time="0.8402912">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ISTJ" time="0.6761017">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ISFJ" time="0.704668">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for INFJ" time="0.9204516">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for INTJ" time="0.7243757">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ISTP" time="0.5155357">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ISFP" time="0.5026383">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for INFP" time="0.5799345">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for INTP" time="0.5672279">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ESTP" time="0.4979251">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ESFP" time="0.5062679">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ENFP" time="0.9924669">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ENTP" time="1.058837">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ESTJ" time="0.6047785">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ESFJ" time="0.6660175">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ENFJ" time="0.4621695">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; displays the matching profile for ENTJ" time="0.5335779">
+        </testcase>
+        <testcase classname="src/features/tools/tools-pages.test.tsx" name="Tools Pages Suite &gt; renders SkillsPage and switches role roadmap" time="0.4515782">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/admin/pages/admin-audit-page.test.tsx" timestamp="2026-12-24T10:53:13.449Z" hostname="LAPTOP-B4MH0EQP" tests="2" failures="0" errors="0" skipped="0" time="0.9952563">
+        <testcase classname="src/features/admin/pages/admin-audit-page.test.tsx" name="AdminAuditPage (UI28) &gt; renders audit log table with actors, entities, and actions" time="0.350312">
+        </testcase>
+        <testcase classname="src/features/admin/pages/admin-audit-page.test.tsx" name="AdminAuditPage (UI28) &gt; opens and closes metadata detail modal" time="0.6418486">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/admin/pages/admin-companies-page.test.tsx" timestamp="2026-12-24T10:53:13.451Z" hostname="LAPTOP-B4MH0EQP" tests="4" failures="0" errors="0" skipped="0" time="0.9187194">
+        <testcase classname="src/features/admin/pages/admin-companies-page.test.tsx" name="AdminCompaniesPage (UI26, FE39, UC10) &gt; renders company list and headers properly" time="0.3729587">
+        </testcase>
+        <testcase classname="src/features/admin/pages/admin-companies-page.test.tsx" name="AdminCompaniesPage (UI26, FE39, UC10) &gt; approves a pending company successfully" time="0.1546949">
+        </testcase>
+        <testcase classname="src/features/admin/pages/admin-companies-page.test.tsx" name="AdminCompaniesPage (UI26, FE39, UC10) &gt; FE39: validates rejection reason requirement (blocks empty reason and shows error)" time="0.2167302">
+        </testcase>
+        <testcase classname="src/features/admin/pages/admin-companies-page.test.tsx" name="AdminCompaniesPage (UI26, FE39, UC10) &gt; UC10: recovers company owner by selecting eligible member and entering reason" time="0.1711603">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/admin/pages/admin-events-page.test.tsx" timestamp="2026-12-24T10:53:13.454Z" hostname="LAPTOP-B4MH0EQP" tests="3" failures="0" errors="0" skipped="0" time="1.2396928">
+        <testcase classname="src/features/admin/pages/admin-events-page.test.tsx" name="AdminEventsPage (UI28, FE41) &gt; renders outbox events list with statuses and retry counts" time="0.3846988">
+        </testcase>
+        <testcase classname="src/features/admin/pages/admin-events-page.test.tsx" name="AdminEventsPage (UI28, FE41) &gt; FE41: shows Retry button only for FAILED events and triggers retry on confirm" time="0.197554">
+        </testcase>
+        <testcase classname="src/features/admin/pages/admin-events-page.test.tsx" name="AdminEventsPage (UI28, FE41) &gt; FE41: sanitizes sensitive keys like tokens/secrets in payload detail view" time="0.6532565">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/admin/pages/admin-jobs-page.test.tsx" timestamp="2026-12-24T10:53:13.459Z" hostname="LAPTOP-B4MH0EQP" tests="2" failures="0" errors="0" skipped="0" time="0.5304538">
+        <testcase classname="src/features/admin/pages/admin-jobs-page.test.tsx" name="AdminJobsPage (UI27) &gt; renders job moderation table and displays jobs" time="0.3131589">
+        </testcase>
+        <testcase classname="src/features/admin/pages/admin-jobs-page.test.tsx" name="AdminJobsPage (UI27) &gt; closes a violating job with mandatory reason" time="0.2135245">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/admin/pages/admin-users-page.test.tsx" timestamp="2026-12-24T10:53:13.462Z" hostname="LAPTOP-B4MH0EQP" tests="4" failures="0" errors="0" skipped="0" time="1.2713618">
+        <testcase classname="src/features/admin/pages/admin-users-page.test.tsx" name="AdminUsersPage (UI27, FE40) &gt; renders user list and columns correctly" time="0.5586473">
+        </testcase>
+        <testcase classname="src/features/admin/pages/admin-users-page.test.tsx" name="AdminUsersPage (UI27, FE40) &gt; locks a normal user with valid reason successfully" time="0.3424754">
+        </testcase>
+        <testcase classname="src/features/admin/pages/admin-users-page.test.tsx" name="AdminUsersPage (UI27, FE40) &gt; unlocks a locked user directly" time="0.1453303">
+        </testcase>
+        <testcase classname="src/features/admin/pages/admin-users-page.test.tsx" name="AdminUsersPage (UI27, FE40) &gt; FE40: prevents locking the last ADMIN account and displays error" time="0.2208042">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/admin/api/admin.api.test.ts" timestamp="2026-12-24T10:53:13.468Z" hostname="LAPTOP-B4MH0EQP" tests="7" failures="0" errors="0" skipped="0" time="0.0217656">
+        <testcase classname="src/features/admin/api/admin.api.test.ts" name="Admin API against backend response contracts &gt; maps audit reasons and filters records from the API" time="0.0062323">
+        </testcase>
+        <testcase classname="src/features/admin/api/admin.api.test.ts" name="Admin API against backend response contracts &gt; searches across all server pages without sending the unsupported q parameter" time="0.0053698">
+        </testcase>
+        <testcase classname="src/features/admin/api/admin.api.test.ts" name="Admin API against backend response contracts &gt; sends the required suspended status and audit reason" time="0.0009572">
+        </testcase>
+        <testcase classname="src/features/admin/api/admin.api.test.ts" name="Admin API against backend response contracts &gt; sends approval status and audit reason when lifting a suspension" time="0.0007486">
+        </testcase>
+        <testcase classname="src/features/admin/api/admin.api.test.ts" name="Admin API against backend response contracts &gt; maps the backend user list to real user IDs and preserves ADMIN in a multi-role account" time="0.003874">
+        </testcase>
+        <testcase classname="src/features/admin/api/admin.api.test.ts" name="Admin API against backend response contracts &gt; adapts getCompanies from items/total without losing list data" time="0.0011067">
+        </testcase>
+        <testcase classname="src/features/admin/api/admin.api.test.ts" name="Admin API against backend response contracts &gt; adapts getJobs from items/total without losing list data" time="0.000473">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/auth/context/auth-context.test.tsx" timestamp="2026-12-24T10:53:13.478Z" hostname="LAPTOP-B4MH0EQP" tests="3" failures="0" errors="0" skipped="0" time="0.1497157">
+        <testcase classname="src/features/auth/context/auth-context.test.tsx" name="AuthContext &gt; throws error when used outside AuthProvider" time="0.0525897">
+        </testcase>
+        <testcase classname="src/features/auth/context/auth-context.test.tsx" name="AuthContext &gt; provides initial session and checks user roles" time="0.0430281">
+        </testcase>
+        <testcase classname="src/features/auth/context/auth-context.test.tsx" name="AuthContext &gt; handles logout and clears CSRF token" time="0.0509368">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/auth/__tests__/auth-pages.test.tsx" timestamp="2026-12-24T10:53:13.482Z" hostname="LAPTOP-B4MH0EQP" tests="14" failures="0" errors="0" skipped="0" time="5.629678">
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="Authentication input boundaries &gt; counts Unicode code points for names and passwords" time="0.0603682">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="Authentication input boundaries &gt; falls back safely for malformed encoded return paths" time="0.0025424">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE08 - UI03 Đăng ký tài khoản &gt; hiển thị lỗi cạnh trường khi email sai, mật khẩu quá ngắn hoặc không khớp" time="1.7787478">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE08 - UI03 Đăng ký tài khoản &gt; từ chối mật khẩu vượt quá 72 byte UTF-8 theo quy tắc BCrypt" time="0.4702845">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE08 - UI03 Đăng ký tài khoản &gt; giao diện chỉ cho phép chọn CANDIDATE hoặc RECRUITER, không có tùy chọn ADMIN" time="0.0851439">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE08 - UI03 Đăng ký tài khoản &gt; hiển thị màn hình thành công hướng dẫn xác minh khi đăng ký hợp lệ" time="0.4191186">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE09 - UI04 Đăng nhập tài khoản &gt; hiển thị lỗi chung khi thông tin đăng nhập sai (401)" time="0.5050837">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE09 - UI04 Đăng nhập tài khoản &gt; chống open-redirect: lọc bỏ các URL nguy hiểm như //evil.com và quay về mặc định" time="0.4344591">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE10 &amp; FE11 - UI05 Xác thực Email &gt; FE10 - kích hoạt tài khoản thành công khi token hợp lệ" time="0.269654">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE10 &amp; FE11 - UI05 Xác thực Email &gt; FE10 - hiển thị lỗi và nút gửi lại khi token không hợp lệ hoặc hết hạn" time="0.2632289">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE10 &amp; FE11 - UI05 Xác thực Email &gt; FE11 - tự động dọn token khỏi URL address bar để tránh rò rỉ qua Referer" time="0.094621">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE12 - UI06 Quên và Đặt lại mật khẩu &gt; chống dò quét tài khoản (anti-enumeration): hiển thị thông báo trung tính giống nhau" time="0.3699099">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE12 - UI06 Quên và Đặt lại mật khẩu &gt; đặt lại mật khẩu thành công thông báo thu hồi toàn bộ phiên cũ" time="0.5630812">
+        </testcase>
+        <testcase classname="src/features/auth/__tests__/auth-pages.test.tsx" name="FE1 Authentication (UI03, UI04, UI05, UI06) &gt; FE12 - UI06 Quên và Đặt lại mật khẩu &gt; từ chối token hết hạn hoặc đã sử dụng khi đổi mật khẩu (409)" time="0.3023951">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/companies/pages/company-detail-page.test.tsx" timestamp="2026-12-24T10:53:13.497Z" hostname="LAPTOP-B4MH0EQP" tests="9" failures="0" errors="0" skipped="0" time="1.4089362">
+        <testcase classname="src/features/companies/pages/company-detail-page.test.tsx" name="CompanyDetailPage (UI16) &gt; renders loading state initially" time="0.1106919">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-detail-page.test.tsx" name="CompanyDetailPage (UI16) &gt; offers company creation when there is no membership" time="0.0554089">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-detail-page.test.tsx" name="CompanyDetailPage (UI16) &gt; creates a company and refreshes memberships" time="0.7852033">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-detail-page.test.tsx" name="CompanyDetailPage (UI16) &gt; loads and populates company information successfully" time="0.0682763">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-detail-page.test.tsx" name="CompanyDetailPage (UI16) &gt; FE26: displays warning banner when company status is PENDING (BR02)" time="0.053383">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-detail-page.test.tsx" name="CompanyDetailPage (UI16) &gt; displays rejection banner when company status is REJECTED" time="0.0495595">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-detail-page.test.tsx" name="CompanyDetailPage (UI16) &gt; validates required fields before submitting" time="0.0851992">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-detail-page.test.tsx" name="CompanyDetailPage (UI16) &gt; submits updated company details and shows success alert" time="0.0734036">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-detail-page.test.tsx" name="CompanyDetailPage (UI16) &gt; FE29 &amp; BR01: handles 409 Conflict by preserving user input and offering reload" time="0.1235833">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/companies/pages/company-members-page.test.tsx" timestamp="2026-12-24T10:53:13.505Z" hostname="LAPTOP-B4MH0EQP" tests="6" failures="0" errors="0" skipped="0" time="1.4618644">
+        <testcase classname="src/features/companies/pages/company-members-page.test.tsx" name="CompanyMembersPage (UI16) &gt; renders members list in DataTable" time="0.5580694">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-members-page.test.tsx" name="CompanyMembersPage (UI16) &gt; does not show owner actions to a recruiter" time="0.1150917">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-members-page.test.tsx" name="CompanyMembersPage (UI16) &gt; FE26 &amp; BR15: disables deactivating the last active owner and displays error if attempted" time="0.1064306">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-members-page.test.tsx" name="CompanyMembersPage (UI16) &gt; allows toggling status for non-owner member" time="0.1348736">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-members-page.test.tsx" name="CompanyMembersPage (UI16) &gt; opens add member dialog and submits successfully" time="0.2917085">
+        </testcase>
+        <testcase classname="src/features/companies/pages/company-members-page.test.tsx" name="CompanyMembersPage (UI16) &gt; opens transfer OWNER modal and confirms transfer (BR15)" time="0.2518248">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/companies/context/company-context.test.tsx" timestamp="2026-12-24T10:53:13.511Z" hostname="LAPTOP-B4MH0EQP" tests="2" failures="0" errors="0" skipped="0" time="0.1353765">
+        <testcase classname="src/features/companies/context/company-context.test.tsx" name="CompanyContext &gt; throws error when used outside CompanyProvider" time="0.0463513">
+        </testcase>
+        <testcase classname="src/features/companies/context/company-context.test.tsx" name="CompanyContext &gt; initializes with first membership and switches company while purging queries" time="0.0849575">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" timestamp="2026-12-24T10:53:13.513Z" hostname="LAPTOP-B4MH0EQP" tests="13" failures="0" errors="0" skipped="0" time="4.4962284">
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="Vietnam Locations Utility &amp; Matching &gt; chứa danh sách các tỉnh thành phố có dấu chuẩn tiếng Việt" time="0.0135036">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="Vietnam Locations Utility &amp; Matching &gt; bỏ dấu tiếng Việt chính xác với removeVietnameseDiacritics" time="0.0028068">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="Vietnam Locations Utility &amp; Matching &gt; khi lọc &quot;Hồ Chí Minh&quot;, match thành công công việc ghi &quot;Ho Chi Minh City&quot; hoặc &quot;TP.HCM&quot;" time="0.0045111">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="Vietnam Locations Utility &amp; Matching &gt; khi lọc &quot;Hà Nội&quot;, match thành công công việc ghi &quot;Ha Noi&quot; hoặc &quot;Hanoi City&quot;" time="0.0024529">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="Vietnam Locations Utility &amp; Matching &gt; hỗ trợ lọc nhiều tỉnh thành (multi-select: Hồ Chí Minh, Hà Nội)" time="0.002451">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="Vietnam Locations Utility &amp; Matching &gt; expandLocationSearchTerms sinh đầy đủ biến thể có dấu, không dấu và alias" time="0.0027783">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="LocationFilterPopover Component &gt; opens the location picker with Enter" time="0.7355216">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="LocationFilterPopover Component &gt; hiển thị input trigger và mở popover khi click" time="0.8940209">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="LocationFilterPopover Component &gt; cho phép gõ tên tỉnh/thành phố để tìm nhanh và tích chọn vào checkbox" time="0.6250023">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="LocationFilterPopover Component &gt; cho phép chọn nhiều tỉnh thành phố trong 1 lượt lọc (multi-select)" time="0.7022305">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="LocationFilterPopover Component &gt; nút Bỏ chọn tất cả xóa toàn bộ selection" time="0.527757">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="CustomSelect Component (Bo góc tròn như Hình 4) &gt; selects an option with the keyboard" time="0.5649605">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/location-filter-and-custom-select.test.tsx" name="CustomSelect Component (Bo góc tròn như Hình 4) &gt; render trigger với label và hiển thị menu dropdown khi click" time="0.409793">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/jobs/__tests__/public-jobs.test.tsx" timestamp="2026-12-24T10:53:13.527Z" hostname="LAPTOP-B4MH0EQP" tests="11" failures="0" errors="0" skipped="0" time="10.2811049">
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; FE01: đổi từ khóa và địa điểm rồi tìm kiếm gọi API đúng tham số" time="2.8110269">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; FE02: đổi bộ lọc khi đang ở trang khác thì reset về trang 1" time="0.9212063">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; UC05: lọc theo lương và tiền tệ, giữ 0, chọn page size và phân trang" time="1.8383341">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; UC05: không gửi request khi mức tối thiểu vượt mức tối đa" time="0.9344398">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; UC05: khôi phục filter từ query khi tải trang và dùng được back/forward" time="1.2381689">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; FE03: danh sách rỗng hiển thị nút Xóa bộ lọc" time="0.5607122">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; FE03: lỗi API 500 hiển thị thông báo lỗi và nút Thử lại" time="0.5866232">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; FE04: bộ lọc có nhãn rõ ràng kết nối với input cho công nghệ hỗ trợ" time="0.5867469">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; FE05: khách chưa đăng nhập bấm Ứng tuyển chuyển hướng về /login với returnTo an toàn" time="0.3259984">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; FE06: tin hết hạn hiển thị trạng thái và vô hiệu hóa nút Ứng tuyển" time="0.1811841">
+        </testcase>
+        <testcase classname="src/features/jobs/__tests__/public-jobs.test.tsx" name="FE1 Public Jobs (UI01, UI02, FE01 - FE07) &gt; FE07: lưu và bỏ lưu tin tuyển dụng gọi PUT và DELETE /api/saved-jobs/:id" time="0.2916945">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/lib/i18n/__tests__/language-context.test.tsx" timestamp="2026-12-24T10:53:13.537Z" hostname="LAPTOP-B4MH0EQP" tests="6" failures="0" errors="0" skipped="0" time="0.6558236">
+        <testcase classname="src/lib/i18n/__tests__/language-context.test.tsx" name="LanguageContext and i18n system &gt; defaults to Vietnamese (&quot;vi&quot;) when no preference is stored" time="0.0814812">
+        </testcase>
+        <testcase classname="src/lib/i18n/__tests__/language-context.test.tsx" name="LanguageContext and i18n system &gt; switches to English (&quot;en&quot;) and updates translations and document.lang" time="0.4069444">
+        </testcase>
+        <testcase classname="src/lib/i18n/__tests__/language-context.test.tsx" name="LanguageContext and i18n system &gt; toggles language between &quot;vi&quot; and &quot;en&quot;" time="0.1353261">
+        </testcase>
+        <testcase classname="src/lib/i18n/__tests__/language-context.test.tsx" name="LanguageContext and i18n system &gt; restores language from localStorage on initial render" time="0.0086297">
+        </testcase>
+        <testcase classname="src/lib/i18n/__tests__/language-context.test.tsx" name="LanguageContext and i18n system &gt; returns keyPath fallback when key is not found in dictionary" time="0.0091657">
+        </testcase>
+        <testcase classname="src/lib/i18n/__tests__/language-context.test.tsx" name="LanguageContext and i18n system &gt; renders safely outside LanguageProvider with default Vietnamese fallback" time="0.0094867">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/jobs/recruiter/pages/job-form-page.test.tsx" timestamp="2026-12-24T10:53:13.544Z" hostname="LAPTOP-B4MH0EQP" tests="8" failures="0" errors="0" skipped="0" time="2.8645909">
+        <testcase classname="src/features/jobs/recruiter/pages/job-form-page.test.tsx" name="JobFormPage (UI18) &gt; FE28: Lưu nháp cho phép thiếu trường bắt buộc" time="0.9661568">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/job-form-page.test.tsx" name="JobFormPage (UI18) &gt; FE28: Công bố ngay kiểm tra bắt buộc tất cả các trường còn thiếu" time="0.3163984">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/job-form-page.test.tsx" name="JobFormPage (UI18) &gt; FE29: deadline quá khứ báo lỗi; lương min &gt; max báo lỗi" time="0.3766947">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/job-form-page.test.tsx" name="JobFormPage (UI18) &gt; giữ khoảng lương 0–0 khi mở tin để sửa" time="0.1587675">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/job-form-page.test.tsx" name="JobFormPage (UI18) &gt; FE29 &amp; BR01: phản hồi 409 Conflict giữ nguyên nội dung người dùng đang nhập dở" time="0.2863378">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/job-form-page.test.tsx" name="JobFormPage (UI18) &gt; shows dirty form confirm dialog when clicking Cancel after modifying inputs" time="0.2448178">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/job-form-page.test.tsx" name="JobFormPage (UI18) &gt; hiển thị bộ đếm ký tự và cảnh báo dưới 100 ký tự khi người dùng nhập mô tả ngắn (ví dụ &quot;123&quot;)" time="0.1452322">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/job-form-page.test.tsx" name="JobFormPage (UI18) &gt; công bố ngay thành công khi mô tả &gt;= 100 ký tự và gửi payload salaryMin/salaryMax chính xác" time="0.3655627">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/jobs/recruiter/pages/recruiter-jobs-list-page.test.tsx" timestamp="2026-12-24T10:53:13.554Z" hostname="LAPTOP-B4MH0EQP" tests="5" failures="0" errors="0" skipped="0" time="1.1819247">
+        <testcase classname="src/features/jobs/recruiter/pages/recruiter-jobs-list-page.test.tsx" name="RecruiterJobsListPage (UI17) &gt; renders jobs list with data from API" time="0.4899479">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/recruiter-jobs-list-page.test.tsx" name="RecruiterJobsListPage (UI17) &gt; FE27 &amp; BR04: verifies CLOSED job does NOT have any re-open button and edit is disabled" time="0.1404277">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/recruiter-jobs-list-page.test.tsx" name="RecruiterJobsListPage (UI17) &gt; FE27: closes a published job with reason and updates list" time="0.2652489">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/recruiter-jobs-list-page.test.tsx" name="RecruiterJobsListPage (UI17) &gt; publishes draft job when company is APPROVED" time="0.1732642">
+        </testcase>
+        <testcase classname="src/features/jobs/recruiter/pages/recruiter-jobs-list-page.test.tsx" name="RecruiterJobsListPage (UI17) &gt; filters jobs by status when clicking status tabs" time="0.1089065">
+        </testcase>
+    </testsuite>
+</testsuites>

@@ -177,7 +177,9 @@ export const InterviewListPage: React.FC = () => {
         data-testid="ui13-interviews"
         style={{ padding: '2rem' }}
       >
-        <p>Đang tải lịch phỏng vấn...</p>
+        <div className="panel" style={{ textAlign: 'center', color: 'var(--muted)' }}>
+          Đang tải lịch phỏng vấn...
+        </div>
       </div>
     );
   }
@@ -186,32 +188,12 @@ export const InterviewListPage: React.FC = () => {
     <div
       className="interview-list-page"
       data-testid="ui13-interviews"
-      style={{ maxWidth: '1280px', margin: '0 auto', padding: '1.5rem' }}
+      style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 0 1.5rem' }}
     >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '1.5rem',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
+      <div className="page-head">
         <div>
-          <h1
-            style={{
-              fontSize: '28px',
-              fontWeight: 600,
-              fontFamily: 'var(--font-d)',
-              letterSpacing: '-0.02em',
-              color: 'var(--ink)',
-              margin: 0,
-            }}
-          >
-            Lịch phỏng vấn (UI13)
-          </h1>
-          <p style={{ color: 'var(--muted)', fontSize: '14px', margin: '4px 0 0' }}>
+          <h1 className="page-title">Lịch phỏng vấn (UI13)</h1>
+          <p className="page-sub">
             Xem toàn bộ lịch theo định dạng Lịch tháng (Month Calendar) hoặc Dòng thời gian
             (Agenda).
           </p>
@@ -221,7 +203,7 @@ export const InterviewListPage: React.FC = () => {
           <button
             type="button"
             data-testid="open-schedule-modal-btn"
-            className="btn primary sm"
+            className="btn primary"
             onClick={() => setShowScheduleModal(true)}
           >
             + Xếp lịch phỏng vấn (UI21)
@@ -233,16 +215,24 @@ export const InterviewListPage: React.FC = () => {
       {successMessage && (
         <div
           data-testid="success-alert"
+          role="status"
+          className="success-banner fly-toast"
           style={{
             padding: '0.85rem 1.25rem',
             background: 'var(--color-success-subtle)',
-            border: '1px solid var(--color-success)',
-            borderRadius: '8px',
+            border: '1px solid rgba(18,183,106,.35)',
+            borderRadius: '14px',
             marginBottom: '1.25rem',
             color: 'var(--color-success)',
+            fontWeight: 500,
           }}
         >
-          {successMessage}
+          <span className="alert-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+          </span>
+          <span className="alert-body">{successMessage}</span>
         </div>
       )}
 
@@ -252,10 +242,11 @@ export const InterviewListPage: React.FC = () => {
           style={{
             padding: '0.85rem 1.25rem',
             background: 'var(--color-danger-subtle)',
-            border: '1px solid var(--color-danger)',
-            borderRadius: '8px',
+            border: '1px solid rgba(240,68,56,.35)',
+            borderRadius: '14px',
             marginBottom: '1.25rem',
             color: 'var(--color-danger)',
+            fontWeight: 500,
           }}
         >
           {error}
@@ -280,12 +271,13 @@ export const InterviewListPage: React.FC = () => {
             <div
               data-testid="schedule-error-alert"
               style={{
-                padding: '0.6rem 0.8rem',
+                padding: '0.7rem 1rem',
                 background: 'var(--color-danger-subtle)',
                 color: 'var(--color-danger)',
-                borderRadius: '6px',
+                borderRadius: '12px',
                 marginBottom: '1rem',
-                fontSize: '0.85rem',
+                fontSize: '0.88rem',
+                fontWeight: 500,
               }}
             >
               {scheduleError}
@@ -296,7 +288,7 @@ export const InterviewListPage: React.FC = () => {
           <div style={{ marginBottom: '1rem' }}>
             <label
               htmlFor="select-candidate"
-              style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}
+              style={{ display: 'block', fontWeight: 600, fontSize: '13.5px', color: 'var(--ink2)', marginBottom: '0.45rem' }}
             >
               Ứng viên & Vị trí ứng tuyển <span style={{ color: 'var(--color-danger)' }}>*</span>
             </label>
@@ -307,10 +299,13 @@ export const InterviewListPage: React.FC = () => {
               onChange={(e) => setSelectedAppId(e.target.value)}
               style={{
                 width: '100%',
-                padding: '0.55rem 0.75rem',
-                borderRadius: '6px',
-                border: '1px solid var(--color-border)',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '12px',
+                border: '1px solid var(--line2)',
+                background: 'var(--soft2)',
+                color: 'var(--ink)',
                 fontSize: '0.9rem',
+                outline: 'none',
               }}
             >
               {applications.map((app) => (
@@ -325,7 +320,7 @@ export const InterviewListPage: React.FC = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: '1fr 140px',
+              gridTemplateColumns: '1fr 150px',
               gap: '1rem',
               marginBottom: '1rem',
             }}
@@ -333,7 +328,7 @@ export const InterviewListPage: React.FC = () => {
             <div>
               <label
                 htmlFor="schedule-start-at"
-                style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}
+                style={{ display: 'block', fontWeight: 600, fontSize: '13.5px', color: 'var(--ink2)', marginBottom: '0.45rem' }}
               >
                 Thời gian bắt đầu (giờ Việt Nam){' '}
                 <span style={{ color: 'var(--color-danger)' }}>*</span>
@@ -346,10 +341,13 @@ export const InterviewListPage: React.FC = () => {
                 onChange={(e) => setStartAt(e.target.value)}
                 style={{
                   width: '100%',
-                  padding: '0.55rem 0.75rem',
-                  borderRadius: '6px',
-                  border: '1px solid var(--color-border)',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '12px',
+                  border: '1px solid var(--line2)',
+                  background: 'var(--soft2)',
+                  color: 'var(--ink)',
                   fontSize: '0.9rem',
+                  outline: 'none',
                 }}
               />
             </div>
@@ -357,7 +355,7 @@ export const InterviewListPage: React.FC = () => {
             <div>
               <label
                 htmlFor="schedule-duration"
-                style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}
+                style={{ display: 'block', fontWeight: 600, fontSize: '13.5px', color: 'var(--ink2)', marginBottom: '0.45rem' }}
               >
                 Thời lượng (phút)
               </label>
@@ -372,18 +370,21 @@ export const InterviewListPage: React.FC = () => {
                 onChange={(e) => setDurationMinutes(parseInt(e.target.value, 10))}
                 style={{
                   width: '100%',
-                  padding: '0.55rem 0.75rem',
-                  borderRadius: '6px',
-                  border: '1px solid var(--color-border)',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '12px',
+                  border: '1px solid var(--line2)',
+                  background: 'var(--soft2)',
+                  color: 'var(--ink)',
                   fontSize: '0.9rem',
+                  outline: 'none',
                 }}
               />
             </div>
           </div>
 
           {/* Interviewers Multi-select (BR10) */}
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem' }}>
+          <div style={{ marginBottom: '1.25rem' }}>
+            <label style={{ display: 'block', fontWeight: 600, fontSize: '13.5px', color: 'var(--ink2)', marginBottom: '0.45rem' }}>
               Người phỏng vấn (Ít nhất 1 interviewer){' '}
               <span style={{ color: 'var(--color-danger)' }}>*</span>
             </label>
@@ -393,12 +394,12 @@ export const InterviewListPage: React.FC = () => {
                 display: 'flex',
                 flexWrap: 'wrap',
                 gap: '0.5rem',
-                maxHeight: '120px',
+                maxHeight: '132px',
                 overflowY: 'auto',
-                padding: '0.6rem',
-                background: 'var(--color-bg-secondary)',
-                borderRadius: '6px',
-                border: '1px solid var(--color-border)',
+                padding: '0.75rem',
+                background: 'var(--soft2)',
+                borderRadius: '14px',
+                border: '1px solid var(--line)',
               }}
             >
               {members.map((m) => {
@@ -412,14 +413,16 @@ export const InterviewListPage: React.FC = () => {
                     disabled={!isSelected && selectedInterviewerIds.length >= 10}
                     onClick={() => toggleInterviewer(m.userId)}
                     style={{
-                      padding: '0.3rem 0.65rem',
+                      padding: '0.4rem 0.8rem',
                       borderRadius: '9999px',
-                      border: `1px solid ${isSelected ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                      background: isSelected ? 'var(--color-primary)' : '#fff',
-                      color: isSelected ? '#fff' : 'var(--color-text)',
+                      border: `1px solid ${isSelected ? 'var(--blue)' : 'var(--line2)'}`,
+                      background: isSelected ? 'var(--blue)' : '#fff',
+                      color: isSelected ? '#fff' : 'var(--ink2)',
                       fontSize: '0.8rem',
                       cursor: 'pointer',
-                      fontWeight: isSelected ? 600 : 400,
+                      fontWeight: isSelected ? 600 : 500,
+                      boxShadow: isSelected ? '0 6px 14px rgba(47,107,255,.25)' : 'none',
+                      transition: 'all .15s',
                     }}
                   >
                     {m.fullName || m.email} ({m.role}) {isSelected && '✓'}
@@ -432,33 +435,23 @@ export const InterviewListPage: React.FC = () => {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
             <button
               type="button"
+              className="btn sm"
               onClick={() => setShowScheduleModal(false)}
-              style={{
-                padding: '0.55rem 1.2rem',
-                borderRadius: '6px',
-                border: '1px solid var(--color-border)',
-                background: 'transparent',
-                cursor: 'pointer',
-              }}
             >
               Hủy
             </button>
             <button
               type="submit"
+              className={`btn primary sm ${scheduling ? 'is-loading' : ''}`.trim()}
               data-testid="confirm-schedule-btn"
               disabled={scheduling}
-              style={{
-                padding: '0.55rem 1.25rem',
-                borderRadius: '6px',
-                border: 'none',
-                background: 'var(--color-primary)',
-                color: '#fff',
-                fontWeight: 600,
-                cursor: scheduling ? 'not-allowed' : 'pointer',
-                opacity: scheduling ? 0.7 : 1,
-              }}
+              aria-busy={scheduling ? 'true' : undefined}
+              style={{ opacity: scheduling ? 0.9 : 1 }}
             >
-              {scheduling ? 'Đang xếp lịch...' : 'Xác nhận xếp lịch'}
+              <span className="btn-label">
+                {scheduling ? 'Đang xếp lịch...' : 'Xác nhận xếp lịch'}
+              </span>
+              {scheduling && <span className="btn-spinner" aria-hidden="true" />}
             </button>
           </div>
         </form>
