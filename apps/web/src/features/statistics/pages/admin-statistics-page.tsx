@@ -49,7 +49,9 @@ export function AdminStatisticsPage() {
           setLoaded({
             range,
             error:
-              error instanceof ApiException ? error.message : 'Không thể tải số liệu thống kê.',
+              error instanceof ApiException && error.status === 403
+                ? 'Bạn không có quyền xem báo cáo này.'
+                : 'Không thể tải số liệu thống kê. Kiểm tra khoảng ngày rồi thử lại.',
           });
         }
       },
@@ -108,7 +110,7 @@ export function AdminStatisticsPage() {
     >
       <div className="page-head">
         <div>
-          <h1 className="page-title">Thống kê Tuyển dụng Toàn hệ thống (UI25)</h1>
+          <h1 className="page-title">Thống kê tuyển dụng toàn hệ thống</h1>
           <p className="page-sub">
             Số liệu tổng hợp trên toàn bộ doanh nghiệp và tin tuyển dụng trong khoảng thời gian đã
             chọn.
@@ -176,7 +178,11 @@ export function AdminStatisticsPage() {
               onChange={(event) => setToDate(event.target.value)}
             />
           </label>
-          <button type="submit" className="btn primary sm" data-testid="admin-apply-custom-range-btn">
+          <button
+            type="submit"
+            className="btn primary sm"
+            data-testid="admin-apply-custom-range-btn"
+          >
             Áp dụng bộ lọc
           </button>
         </form>

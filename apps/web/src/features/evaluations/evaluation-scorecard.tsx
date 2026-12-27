@@ -60,7 +60,9 @@ export function EvaluationScorecard({ interviewId }: { interviewId: string }) {
       setSaved(true);
     } catch (exception) {
       setError(
-        exception instanceof ApiException ? exception.message : 'Không thể lưu phiếu đánh giá.',
+        exception instanceof ApiException && exception.status === 409
+          ? 'Phiếu đã thay đổi hoặc buổi phỏng vấn đã chốt. Vui lòng tải lại trang.'
+          : 'Không thể lưu phiếu. Kiểm tra điểm từ 1 đến 5 và nhận xét nội bộ.',
       );
     } finally {
       setSaving(false);
@@ -71,9 +73,18 @@ export function EvaluationScorecard({ interviewId }: { interviewId: string }) {
     <section className="interview-form">
       <h2>Phiếu đánh giá phỏng vấn</h2>
       {error && <p role="alert">{error}</p>}
-      {saved && <p role="status">Đã lưu phiếu đánh giá.</p>}
+      {saved && (
+        <p className="form-success" role="status">
+          Đã lưu phiếu đánh giá.
+        </p>
+      )}
+      {!current && !error && <p role="status">Đang tải phiếu đánh giá…</p>}
       {current && (
         <form
+          onChange={() => {
+            setSaved(false);
+            setError('');
+          }}
           onSubmit={(event) => void save(event)}
           key={interviewId + ':' + (scorecard?.version ?? 'new')}
         >
@@ -135,7 +146,7 @@ export function EvaluationScorecard({ interviewId }: { interviewId: string }) {
               />
             </label>
             <button className="btn primary" type="submit">
-              Lưu phiếu đánh giá
+              {saving ? 'Đang lưu…' : 'Lưu phiếu đánh giá'}
             </button>
           </fieldset>
         </form>

@@ -575,6 +575,8 @@ Mỗi mutation bao gồm kiểm tra quyền hiện tại, validation và transac
 
 **Luồng thay thế và ngoại lệ:** Sai điểm/note 400; không được phân công hoặc candidate cố truy cập trả 403/404; thiếu attendance/phiếu hoặc chưa tới giờ trả 409. Hai phiếu tạo đồng thời chỉ một row, request còn lại đọc version hoặc conflict. Lịch COMPLETED đóng phiếu; thay đổi sau đó ngoài phạm vi. NO_SHOW không cần phiếu của người vắng.
 
+**Kiểm thử UI22 (27/12/2026).** Giao diện chỉ đếm điểm danh đã lưu. Khi còn thay đổi chưa lưu, thiếu điểm danh hoặc phiếu bắt buộc, nút hoàn tất bị khóa và giao diện giải thích bước tiếp theo. Chỉ hiện phần chốt vắng khi ứng viên hoặc toàn bộ người phỏng vấn đã được ghi vắng, cho phép chốt từ 30 phút sau giờ kết thúc. Playwright kiểm trạng thái nút thay cho gửi yêu cầu sai từ UI. JUnit vẫn kiểm HTTP 400/409 theo quy tắc gốc.
+
 **Làm rõ BB-D03 trên NestJS (27/12/2026).** Với PUT `/api/interviews/:id/evaluation`, tài khoản thiếu vai trò INTERVIEWER nhận 403 trước khi tra lịch, kể cả Recruiter. Interviewer không được phân công vẫn nhận 404. Interviewer được phân công sửa sau COMPLETED nhận 409. So với báo cáo gốc, quy định này xác định rõ mã lỗi theo từng trường hợp, giữ nguyên quyền ghi phiếu.
 
 **Hậu điều kiện:** Phiếu riêng tư, trạng thái/attendance nhất quán, không ép tạo phiếu giả để đi tiếp.

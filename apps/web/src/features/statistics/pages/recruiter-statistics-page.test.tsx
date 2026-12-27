@@ -79,7 +79,7 @@ describe('RecruiterStatisticsPage (UI25, FE38)', () => {
     );
 
     expect(await screen.findByTestId('ui25-statistics')).toBeInTheDocument();
-    expect(screen.getByText('Thống kê Tuyển dụng (UI25)')).toBeInTheDocument();
+    expect(screen.getByText('Thống kê tuyển dụng')).toBeInTheDocument();
     expect(screen.getByTestId('count-submitted')).toHaveTextContent('100');
     expect(screen.getByTestId('count-hired')).toHaveTextContent('5');
     expect(screen.getByTestId('statistics-asof')).toBeInTheDocument();

@@ -345,6 +345,7 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 | LOCAL-01      | Clone dự án / BE2 + Codex                                                         | DONE        | Đã clone vào `D:\Github Project\He_Thong_Tuyen_Dung`, nhánh main; kiểm trạng thái và file nguồn ngày 19/10                                                                                                        |
 | DOC-02        | Contract tích hợp BE2 / BE2 + Codex                                               | DONE        | [Contract v1](../Docs/be2-integration-contract.md), commit `f0dd6e7` trên main; mức thiết kế                                                                                                                      |
 | DOC-03        | Ghi chú AI BE1/BE3 / BE2 + Codex                                                  | DONE        | [Ghi chú](../Docs/BE1-BE3_note.md), commit `f0dd6e7` trên main                                                                                                                                                    |
+| D-UX | UI22–25 / Thịnh + Codex | DONE (local) | UI22–25 phản hồi thao tác, chặn chốt sớm. Vitest 19/19, Playwright 6/6. |
 | D-SYNC | Gộp nhánh D / Codex | DONE (local) | Đã gộp worker và giữ nhật ký hai bên. |
 | LAB-D-FIX | BB-D03, D06, D08 / Thịnh + Codex | IN_PROGRESS | BB-D03 và BB-D08 đã đạt. BB-D06 thiếu bước xem trước trong dialog B. |
 | UI-D-FORMS | UI22–24 / Thịnh + Codex | DONE (nhánh D) | Đã chỉnh điểm danh, phiếu, form công bố riêng và thông báo. Vitest 16/16, Playwright 6/6. Form D chưa gắn vào dialog B. |
@@ -379,6 +380,8 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 
 ### Phối hợp hiện hành sau đối chiếu source 25/10/2026
 
+- UX D đã kiểm trên nhánh cá nhân. B còn cần nối preview trong hộp thoại công bố.
+
 - D đã chỉnh các form UI22–24 trên feat/module-d. Cần phối hợp B nếu dùng form công bố D trong trang hồ sơ. Xem LAB-D-FIX để biết kết quả kiểm lại.
 
 - D IN_PROGRESS (feat/module-d) — PR #22 đồng bộ main 8dc61d3, E2E UI22–25 đạt trên NestJS. Đã đối chiếu Lab 1–4. Đã kiểm lại 10 ca qua UI/API. Đã sửa BB-D03 và BB-D08. Cần B nối preview UI23 và nhóm Java triển khai API công bố Spring Boot.
@@ -410,6 +413,16 @@ Mỗi người tách thêm dòng theo mã UI khi bắt đầu một màn hình; 
 - Bước tiếp theo: BE3 cung cấp transactional providers/worker/mail/security; BE1/BE2 phối hợp runtime/barrier/rollback; owner dependency xử lý audit. Review/migrate theo thứ tự dừng writer cũ→migrate→start API mới; chưa áp DB chung, chưa publish Git trong lượt này.
 
 ## Nhật ký báo cáo
+
+### 2026-12-27 17:05 (Asia/Saigon) — Phân hệ D — Hướng dẫn điểm danh và phản hồi thao tác
+
+- Mã báo cáo: 20261227-1705-D-UX. Hồ Đình Phước Thịnh / Codex. UC09, UC13, UC15, UC16, UI22–25, BR13–14, BB-D01–05, E2E-D01–04.
+- DONE (local) trên feat/module-d sau c8201d8, chưa gộp main.
+- Đã thêm tiến độ, phân biệt trạng thái lịch với kết quả lưu, chờ phiếu, hủy thay đổi, điều kiện chốt vắng, phản hồi UI23 riêng, UI24 và lỗi thống kê UI25. Không đổi API, schema hay nghiệp vụ. E2E kiểm nút bị khóa trước khi gửi. JUnit vẫn kiểm mã lỗi HTTP.
+- File: apps/web/src/features/evaluations/{interview-attendance.tsx,evaluation-scorecard.tsx,interview-forms.css,evaluations.test.tsx}, results/result-publication.tsx, notifications/notifications-page.tsx, statistics/pages/{admin-statistics-page.tsx,recruiter-statistics-page.tsx,recruiter-statistics-page.test.tsx} cùng gốc features, tests/e2e/module-d.spec.ts, Docs/project-specification.md và progress/README.md.
+- Đã chạy npm run typecheck --workspace @rms/web, ESLint các file TS/TSX, git diff --check đạt. Vitest run 6 file đạt 19/19. Playwright test tests/e2e/module-d.spec.ts --project=desktop đạt 6/6, tắt mock. Log và ảnh tại reports/ux-d/{ux-unit.log,final.log,UI-D.zip}. Chưa chạy lại backend vì chỉ đổi UX, coverage chưa đo.
+- Không có blocker UI22. BB-D06 vẫn chờ B tích hợp. Ảnh UI23 dựng riêng bằng Vite và API preview thật.
+
 
 ### 2026-12-27 16:43 (Asia/Saigon) — Phân hệ D — Đồng bộ GitHub
 

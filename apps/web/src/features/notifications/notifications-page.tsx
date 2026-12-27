@@ -25,6 +25,7 @@ export function NotificationsPage() {
   const [reload, setReload] = useState(0);
   const [response, setResponse] = useState<NotificationsPageResponse>();
   const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -47,6 +48,7 @@ export function NotificationsPage() {
 
   async function markRead(notifications: NotificationDto[]) {
     setBusy(true);
+    setFeedback('');
     setError('');
     const updates = await Promise.allSettled(
       notifications.map(({ id }) =>
@@ -59,12 +61,14 @@ export function NotificationsPage() {
       setError('Không thể cập nhật thông báo. Vui lòng kiểm tra quyền truy cập.');
       return false;
     }
+    setFeedback('Đã đánh dấu ' + notifications.length + ' thông báo là đã đọc.');
     return true;
   }
 
   async function openNotification(notification: NotificationDto) {
     const id = encodeURIComponent(notification.targetId);
     const target = TARGET_PATHS[notification.targetType];
+    setFeedback('');
     setError('');
     try {
       await apiClient.get(TARGET_API_PATHS[notification.targetType] + id);
@@ -78,6 +82,7 @@ export function NotificationsPage() {
 
   function changePage(next: number) {
     setResponse(undefined);
+    setFeedback('');
     setError('');
     setPage(next);
   }
@@ -113,6 +118,11 @@ export function NotificationsPage() {
             </Button>
           )}
         </div>
+      )}
+      {feedback && (
+        <p role="status" style={{ color: 'var(--p2f)' }}>
+          {feedback}
+        </p>
       )}
       {error && <Alert variant="error">{error}</Alert>}
       {!response && !error && <p role="status">Đang tải thông báo…</p>}

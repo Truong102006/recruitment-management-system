@@ -206,3 +206,59 @@
     font-size: 16px;
   }
 }
+
+.attendance-summary,
+.interview-form .form-success,
+.attendance-hint {
+  padding: 12px 16px;
+  margin: 0;
+  border-radius: 12px;
+  line-height: 1.55;
+}
+.attendance-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  background: var(--soft);
+  color: var(--ink2);
+}
+.attendance-summary .btn {
+  margin-left: auto;
+  height: 34px;
+}
+.attendance-state {
+  align-self: center;
+  justify-self: start;
+  color: var(--muted);
+  font-size: 13px;
+}
+.attendance-state[data-saved='true'] {
+  color: var(--p2f);
+  font-weight: 600;
+  background: var(--p2b);
+  padding: 5px 12px;
+  border-radius: 99px;
+}
+.interview-form .form-success {
+  color: var(--p2f);
+  background: var(--p2b);
+}
+.attendance-hint {
+  background: var(--p1b);
+  color: var(--p1f);
+}
+.interview-form .result-preview small {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+.interview-form .attendance-actions {
+  border: 0;
+  padding-top: 0;
+}
+@container (max-width:465px) {
+  .attendance-summary .btn {
+    margin-left: 0;
+  }
+}
