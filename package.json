@@ -37,6 +37,9 @@
     "verify:evidence": "node scripts/evidence/verify-evidence.mjs",
     "verify:migrations": "node scripts/database/verify-migrations.mjs",
     "test:evidence": "node --test scripts/evidence/verify-evidence.test.mjs",
+    "test:benchmark": "node --test scripts/performance/benchmark.test.mjs",
+    "benchmark:api": "node scripts/performance/benchmark.mjs",
+    "benchmark:web": "node scripts/performance/web-vitals-benchmark.mjs",
     "evidence:manifest": "node scripts/evidence/write-manifest.mjs",
     "db:seed": "tsx prisma/seed.ts"
   },

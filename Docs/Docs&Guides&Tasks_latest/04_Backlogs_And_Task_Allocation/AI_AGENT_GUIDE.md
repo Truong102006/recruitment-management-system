@@ -1,6 +1,8 @@
 # HƯỚNG DẪN LÀM VIỆC CHO AI AGENT (NHÓM 4 — SE113)
 
 > Tài liệu này áp dụng cho AI Agent hỗ trợ 4 thành viên **Tô Quang Trường (A), Phan Viết Thiện (B), Đặng Trần Thiện (C), Hồ Đình Phước Thịnh (D)**. File bản Word tương ứng nằm tại `AI_AGENT_GUIDE.docx` trong cùng thư mục.
+>
+> **Kiến trúc hiện tại (`main` @ `8dc61d3`):** Backend chính là **Java 21 + Spring Boot 4.2.0** (`backend/`: `core`, `adapters`, `api`, `worker`, JDBC, Flyway V1–V7, Testcontainers, JaCoCo — **83/87 routes**). Backend đối chiếu (parity) là **NestJS 11 + TypeScript + Prisma 6.19.0** (`apps/api`, `apps/worker` — **87/87 routes**). Frontend là **React 19.2 + TypeScript + Vite 7** (`apps/web`). Chỉ còn thiếu 4 route cuối của Phân hệ D trên Spring Boot (`R53–R56`, `UT-DEF-05`) và việc mount UI23 `ResultPublication` (`ST-DEF-03`).
 
 ## 1. Thứ tự file BẮT BUỘC phải đọc trước khi sửa bất kỳ dòng code nào
 1. `AGENTS.md` (ở gốc repository) — Quy tắc ghi tiến độ và trung thực kiểm chứng.
@@ -14,10 +16,10 @@
 
 | Thành viên | Code BE / FE / JUnit 5 / Playwright E2E ĐƯỢC PHÉP sửa | File Kết quả Lab 4 ĐƯỢC PHÉP sửa |
 | :--- | :--- | :--- |
-| **Tô Quang Trường (A)** | `apps/api/src/modules/{identity,company,job,admin}/`<br>`apps/web/src/features/{auth,companies,jobs,admin,blog,tools}/`, `apps/web/src/lib/i18n/`<br>`tests/junit/.../{JobPublicationRules*,AuthRules*,ModuleAApiTest*}`<br>`tests/e2e/module-a.spec.ts` | `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_A_ToQuangTruong/result_template.md` |
-| **Phan Viết Thiện (B)** | `apps/api/src/modules/{candidate,cv,application}/`, `libs/platform/{storage,scanner}/`<br>`apps/web/src/features/{profile,cv,applications,saved-jobs}/`<br>`tests/junit/.../{CvUploadRules*,CvChangeRules*,ModuleBApiTest*}`<br>`tests/e2e/module-b.spec.ts` | `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_B_PhanVietThien/result_template.md` |
-| **Đặng Trần Thiện (C)** | `apps/api/src/modules/interview/`<br>`apps/web/src/features/interviews/`<br>`tests/junit/.../{InterviewScheduleRules*,JoinAccessRules*,ModuleCApiTest*}`<br>`tests/e2e/module-c.spec.ts` | `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_C_DangTranThien/result_template.md` |
-| **Hồ Đình Phước Thịnh (D)** | `apps/api/src/modules/{evaluation,reporting,notification}/`<br>`apps/web/src/features/{evaluations,results,statistics,notifications}/`<br>`tests/junit/.../{EvaluationRules*,CohortStatisticsRules*,ModuleDApiTest*}`<br>`tests/e2e/module-d.spec.ts` | `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md` |
+| **Tô Quang Trường (A)** | `backend/{core,adapters,api,worker}/` (identity, company, jobs, admin)<br>`apps/api/src/modules/{identity,company,job,admin}/` (parity)<br>`apps/web/src/features/{auth,companies,jobs,admin,blog,tools}/`, `apps/web/src/lib/i18n/`<br>`tests/junit/.../{JobPublicationRules*,AuthRules*,ModuleAApiTest*}`<br>`tests/e2e/module-a.spec.ts` | `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_A_ToQuangTruong/result_template.md` |
+| **Phan Viết Thiện (B)** | `backend/{core,adapters,api}/` (candidate, cv, application)<br>`apps/api/src/modules/{candidate,cv,application}/`, `libs/platform/{storage,scanner}/` (parity)<br>`apps/web/src/features/{profile,cv,applications,saved-jobs}/`<br>`tests/junit/.../{CvUploadRules*,CvChangeRules*,ModuleBApiTest*}`<br>`tests/e2e/module-b.spec.ts` | `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_B_PhanVietThien/result_template.md` |
+| **Đặng Trần Thiện (C)** | `backend/{core,adapters,api}/` (interview, R69–R71, R47–R52)<br>`apps/api/src/modules/interview/` (parity)<br>`apps/web/src/features/interviews/`<br>`tests/junit/.../{InterviewScheduleRules*,JoinAccessRules*,ModuleCApiTest*}`<br>`tests/e2e/module-c.spec.ts` | `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_C_DangTranThien/result_template.md` |
+| **Hồ Đình Phước Thịnh (D)** | `backend/{core,adapters,api,worker}/` (evaluation/result/reporting — **còn R53–R56**)<br>`apps/api/src/modules/{evaluation,reporting,notification}/` (parity)<br>`apps/web/src/features/{evaluations,results,statistics,notifications}/`<br>`tests/junit/.../{EvaluationRules*,CohortStatisticsRules*,ModuleDApiTest*}`<br>`tests/e2e/module-d.spec.ts` | `Docs/Docs&Guides&Tasks_latest/03_Labs/results/Module_D_HoDinhPhuocThinh/result_template.md` |
 
 > **CẤM SỬA ĐỒNG THỜI:** Không sửa trực tiếp các file `.xlsx`/`.docx` chung ở `03_Labs/*.xlsx`, `03_Labs/*.docx`, `01_SRS/`, `02_TestPlan/`, hay sửa code trong phân hệ của người khác. (Chỉ thêm import module mới vào `apps/api/src/app.module.ts` nếu cần thiết).
 
