@@ -376,6 +376,38 @@ public class JdbcApplicationRepository implements ApplicationRepository {
     }
 
     @Override
+    public boolean readyForHire(UUID applicationId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM interview WHERE application_id = ? AND status = 'COMPLETED')
+                AND NOT EXISTS (
+                    SELECT 1 FROM interview i WHERE i.application_id = ?
+                    AND (i.status IN ('PROPOSED', 'CONFIRMED') OR (i.status = 'COMPLETED' AND EXISTS (
+                        SELECT 1 FROM interview_participant p WHERE p.interview_id = i.id
+                            AND p.participant_role = 'INTERVIEWER' AND p.attendance = 'ATTENDED'
+                            AND NOT EXISTS (SELECT 1 FROM evaluation e WHERE e.interview_id = i.id
+                                AND e.interviewer_id = p.user_id)
+                    )))
+                )
+                """, Boolean.class, applicationId, applicationId));
+    }
+
+    @Override
+    public boolean hasConfirmedInterview(UUID applicationId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM interview WHERE application_id = ? AND status = 'CONFIRMED')
+                """, Boolean.class, applicationId));
+    }
+
+    @Override
+    public void publishResult(UUID applicationId, int version, String result, String message) {
+        requireOne(jdbc.update("""
+                UPDATE application SET status = ?, result_message = ?, result_published_at = clock_timestamp(),
+                    version = version + 1, updated_at = clock_timestamp()
+                WHERE id = ? AND version = ? AND result_published_at IS NULL
+                """, result, message, applicationId, version));
+    }
+
+    @Override
     public void changeStatus(UUID applicationId, int version, String fromStatus, String toStatus) {
         int changed = jdbc.update("""
                 UPDATE application SET status = ?, version = version + 1, updated_at = clock_timestamp()

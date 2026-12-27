@@ -24,6 +24,7 @@ import vn.rms.core.application.ApplicationModels.Page;
 import vn.rms.core.application.ApplicationModels.PendingCvChange;
 import vn.rms.core.application.ApplicationModels.RecruiterGrant;
 import vn.rms.core.application.ApplicationRepository;
+import vn.rms.core.application.ApplicationRules;
 
 @Service
 public class ApplicationService {
@@ -247,6 +248,70 @@ public class ApplicationService {
         repository.appendEvent("APPLICATION", applicationId, "application.withdrawn", nextVersion,
                 Map.of("applicationId", applicationId.toString()));
         return new Mutation(applicationId, "WITHDRAWN", nextVersion);
+    }
+
+    public record ResultPreview(String result, String publicMessage) {}
+
+    @Transactional(readOnly = true)
+    public ResultPreview preview(UUID actor, String id, ResultRequest body) {
+        ApplicationScope app = requireScope(uuid(id, "id"), false);
+        repository.requireRecruiter(actor, app.companyId(), false);
+        ResultRequest input = body.normalized();
+        validatePublication(app, input);
+        return new ResultPreview(input.result(), input.publicMessage());
+    }
+
+    private int validatePublication(ApplicationScope app, ResultRequest input) {
+        int next = ApplicationRules.expectVersion(input.version(), app.version());
+        if (Set.of("HIRED", "REJECTED", "WITHDRAWN").contains(app.status())) {
+            throw ApplicationException.conflict("STATE_CONFLICT", "Application is already closed");
+        }
+        if ("HIRED".equals(input.result())) {
+            if (!"INTERVIEWED".equals(app.status()) || !repository.readyForHire(app.id())) {
+                throw ApplicationException.conflict("STATE_CONFLICT", "Finish interviews and evaluations first");
+            }
+        } else if (repository.hasConfirmedInterview(app.id())) {
+            throw ApplicationException.conflict("STATE_CONFLICT", "Resolve the confirmed interview first");
+        }
+        return next;
+    }
+
+    @Transactional
+    public ApplicationView publish(UUID actor, String id, ResultRequest body, String suppliedKey) {
+        UUID appId = uuid(id, "id");
+        ApplicationScope initial = requireScope(appId, false);
+        List<UUID> users = new ArrayList<>(repository.interviewUserIds(appId));
+        users.add(actor);
+        users.add(initial.candidateId());
+        repository.lockUsers(users);
+        repository.requireRecruiter(actor, initial.companyId(), true);
+        ApplicationScope app = requireScope(appId, true);
+        assertSameScope(initial, app);
+        ResultRequest input = body.normalized();
+        String operation = "application.publish_result";
+        String hash = requestHash(operation, appId.toString(),
+                "\"internalReason\":" + jsonValue(input.internalReason()) + ",\"publicMessage\":"
+                + jsonValue(input.publicMessage()) + ",\"result\":" + jsonValue(input.result())
+                + ",\"version\":" + input.version());
+        String key = suppliedKey == null ? "ui23-" + hash : suppliedKey;
+        ApplicationRules.validateIdempotencyKey(key);
+        IdempotencyClaim claim = repository.claimIdempotency(actor, operation, key, hash);
+        if ("conflict".equals(claim.kind())) throw idempotencyConflict("IDEMPOTENCY_CONFLICT");
+        if ("in_progress".equals(claim.kind())) throw idempotencyConflict("REQUEST_IN_PROGRESS");
+        if (!"replay".equals(claim.kind())) {
+            int next = validatePublication(app, input);
+            if ("REJECTED".equals(input.result())) {
+                repository.cancelOpenInterviews(appId, actor, "RESULT_REJECTED");
+            }
+            if ("SCREENING".equals(app.status())) repository.cancelPendingCv(appId);
+            repository.publishResult(appId, app.version(), input.result(), input.publicMessage());
+            repository.appendHistory(appId, app.candidateId(), actor, "USER", "RESULT_PUBLISHED",
+                    app.status(), input.result(), null, null, input.internalReason(), input.publicMessage(), next);
+            repository.appendEvent("APPLICATION", appId, "application.result_published", next,
+                    Map.of("applicationId", appId.toString()));
+            repository.completeIdempotency(actor, operation, key, hash, appId, 200);
+        }
+        return repository.one(appId).orElseThrow(() -> ApplicationException.notFound("Application not found"));
     }
 
     private CandidateAccount requireActiveCandidate(UUID userId, boolean lock) {

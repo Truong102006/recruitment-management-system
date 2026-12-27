@@ -1,6 +1,7 @@
 # Kết quả Kiểm thử — Phân hệ D (Hồ Đình Phước Thịnh — MSSV: 24521679)
 
-- **Lab 1 sau kiểm lại 27/12/2026** Đạt 11/12 trên nhánh D. Còn BB-D06 do thiếu xem trước trên UI23. Chi tiết ở mục 1.
+- **ST-DEF-03 Closed ngày 27/12/2026**. Trên feat/module-d, Spring Boot 4.2.0 đã xử lý xem trước và công bố kết quả. Lượt kiểm lại thay thế ghi nhận 404 trước đó. Xem kết quả tại mục 3.
+- **Lab 1 sau kiểm lại 27/12/2026** Đạt 12/12 trên nhánh D với NestJS, gồm hai ca thủ công ngày 15/12. Chi tiết ở mục 1.
 - **Đợt đầu** 14–15/12/2026 (Asia/Saigon). Nhánh `feat/module-d` từ `a4be985`, chưa tích hợp main.
 - **Đối chiếu trước khi kiểm lại ngày 27/12/2026** tại `f890472` với bản ZIP cá nhân ngày 24/12. Lab 1 giữ 2 Pass, 7 Blocked và 3 Blocked một phần. Lab 2 và 3A khớp XML Surefire (20 ca quy tắc và 5 ca API đều đạt). Lab 3B thay kết quả 3/3 cũ bằng 6/6 mỗi lượt HIRED và REJECTED theo nhật ký 09:55. XML Playwright chỉ lưu lượt HIRED cuối. Lab 4 giữ ST-DEF-03 ở trạng thái Pending trong sổ cá nhân vì đã sửa trên NestJS nhưng chưa xác minh Spring Boot.
 - **Phạm vi** UC09, UC13, UC15, UC16 và UI22–UI25. API và UI24/UI25 Recruiter đã được kiểm trên PostgreSQL 17.12 cục bộ với đủ 6 migration. Webapp chạy tại `http://127.0.0.1:5173` với `VITE_ENABLE_DEMO_MOCKS=false`.
@@ -13,9 +14,18 @@
 
 ## 1. Lab 1 — Black-Box Manual trên Webapp chính
 
+### Kiểm tra toàn luồng ngày 27/12/2026 trên 8ee5848
+
+Run `d27121716` dùng NestJS, worker, PostgreSQL 17, Mailpit và Chromium desktop tách biệt. Doctor đạt. Jest phạm vi D và worker 43/43, Vitest 19/19. Maven báo 25/25 cho ba lớp D, không bỏ qua ca nào. Không dùng tổng 85 trong summary.json vì gồm XML lưu từ lượt trước. Playwright HIRED 6/6 và REJECTED 6/6, exitCode 0 mỗi lượt. Đối chiếu 4 hồ sơ cho thấy mỗi hồ sơ có một sự kiện công bố, một thông báo và thư đúng nội dung công khai.
+
+Trong lượt 17:21, BB-D06 vẫn Fail do UI23 thiếu xem trước dù API đạt. BB-D10 chặn mở lịch sau thu hồi quyền. Lượt bổ sung đầu timeout đăng nhập, sau đó script gửi version 0 cho hồ sơ version 1 nên trả 409. Chạy lại với version 1 đạt 409 khi HIRED sớm, 400 khi thiếu lý do và 200 khi từ chối hợp lệ. Không đổi kết quả thủ công. Log local `reports/full-d/` gồm doctor.log, junit.log, HIRED.log, REJECTED.log, mail.log, extra2.log, retry.log và UI23.png.
+
+### Kiểm lại BB-D06 lúc 19:58 trên feat/module-d
+Chromium desktop, NestJS và PostgreSQL 17, run d06preview. Playwright đạt 6/6 HIRED và 6/6 REJECTED. Vitest đạt 16/16. Xem các log local trong reports/full-d/preview-*.log và ba ảnh UI23 trong ZIP cá nhân. Chưa kiểm lại Spring Boot.
+
 ### Kết quả hiện tại trên feat/module-d
 
-**11 Pass, 1 Fail** theo tiêu chí Excel. BB-D09 và BB-D11 giữ kết quả thủ công 15/12. Mười ca còn lại đã chạy qua Chromium, API NestJS, PostgreSQL và Mailpit ngày 27/12. Sau khi sửa, chỉ BB-D06 chưa đạt do hộp thoại UI23 của B thiếu bước xem trước.
+**12 Pass, 0 Fail** theo tiêu chí Excel. BB-D09 và BB-D11 giữ kết quả thủ công 15/12. Mười ca còn lại đã chạy qua Chromium, API NestJS, PostgreSQL và Mailpit ngày 27/12. BB-D06 đã đạt sau khi bổ sung xem trước lúc 19:58.
 
 | TC ID | Result | Ngày test | Diễn biến và bằng chứng |
 | --- | --- | --- | --- |
@@ -24,7 +34,7 @@
 | BB-D03 | Pass | 27/12/2026 | 16:25, Recruiter ghi phiếu trước và sau COMPLETED đều nhận 403. Interviewer sửa sau khi chốt nhận 409. PostgreSQL vẫn lưu đúng điểm 4/5/4. |
 | BB-D04 | Pass | 27/12/2026 | Còn UNKNOWN hoặc thiếu phiếu đều trả 409. Sau khi đủ phiếu, hoàn tất trả 200, hồ sơ chuyển INTERVIEWED. |
 | BB-D05 | Pass | 27/12/2026 | Hai lịch vắng sau giờ kết thúc khoảng 3 và 45 phút lần lượt trả 409 và 200. Lịch sau giải phóng cả 2 chỗ và không tạo phiếu. Chưa đo đúng giây thứ 1800. |
-| BB-D06 | Fail | 27/12/2026 | 16:25, UI23 của B vẫn thiếu bước xem trước. API preview của D trả 200 và đúng thông điệp, giữ INTERVIEWED và thời điểm công bố trống. Công bố qua UI trả 200, lưu HIRED lúc 16:25:19 (Asia/Saigon), tạo đúng 1 OutboxEvent. |
+| BB-D06 | Pass | 27/12/2026 | UI23 hiển thị đúng thông điệp sau khi chỉnh sửa. PostgreSQL giữ INTERVIEWED, thời điểm công bố null và 0 sự kiện khi xem trước. Xác nhận lúc 19:58:52 chuyển HIRED, lưu thời điểm và tạo đúng 1 OutboxEvent. |
 | BB-D07 | Pass | 27/12/2026 | Qua API trên hồ sơ SCREENING, HIRED trả 409, REJECTED thiếu lý do trả 400, bổ sung lý do trả 200. |
 | BB-D08 | Pass | 27/12/2026 | 16:25, hai thư Mailpit có trạng thái HIRED hoặc REJECTED và đúng thông điệp công khai, không còn deliveryId, userId. UI và API chi tiết, lịch sử cùng email không lộ điểm, khuyến nghị, ghi chú hoặc lý do nội bộ. |
 | BB-D09 | Pass | 15/12/2026 | Trên UI24 mở thông báo HIRED, số chưa đọc giảm 3 → 2. Mở lại cùng thông báo vẫn là 2. JUnit HTTP kiểm `readAt` lần đọc đầu được giữ nguyên. |
@@ -77,12 +87,20 @@ Sau đồng bộ PR #22, Maven offline đạt 80/80 toàn nhóm, chạy riêng M
 
 ## 3. Lab 3B — Playwright UI E2E
 
+### ST-DEF-03 — Spring Boot, 27/12/2026, 20:19–20:21 (Asia/Saigon)
+
+Chromium desktop, Vite 5382 chuyển API sang Spring Boot 3382, tắt mock. Dữ liệu thử riêng trên PostgreSQL 17, không chạy worker. Lệnh `node node_modules/@playwright/test/cli.js test tests/e2e/module-d.spec.ts --project desktop --timeout 45000 --max-failures 1` đạt 6/6 HIRED và 6/6 REJECTED. Đã kiểm điểm danh, phiếu, hoàn tất, vắng mặt, xem trước và công bố, dữ liệu ứng viên, đọc thông báo có sẵn và thống kê Recruiter/Admin. Xem trước giữ INTERVIEWED và thời điểm công bố null. Mỗi hồ sơ sau xác nhận có thời điểm công bố và đúng một sự kiện application.result_published. Chưa kiểm email Spring Boot.
+
+Testcontainers PostgreSQL với Flyway V1–V7 đạt 11/11 ApplicationApiIntegrationTest và 4/4 NotificationApiIntegrationTest. Hai lớp gồm cả kiểm thử hồi quy ngoài D. Đã kiểm API /result, chống gửi trùng, kiểm quyền, phiên bản, lý do từ chối và dữ liệu công khai. Bằng chứng local trong `reports/spring-d03/` gồm test.log, live.log, HIRED.xml, REJECTED.xml, HIRED.log và REJECTED.log.
+
+### NestJS
+
 Chạy `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` với mock tắt, Chromium, NestJS và PostgreSQL local. Hai lượt độc lập với fixture mới đạt 6/6 HIRED và 6/6 REJECTED. Một lượt HIRED trung gian bị HTTP 429 do đăng nhập liên tiếp vượt 5 lần/phút, chạy lại sau cửa sổ giới hạn đạt. `reports/e2e/html/index.html` và `reports/e2e/junit.xml` ghi lượt HIRED cuối.
 
 | Luồng | Kết quả | Ghi chú |
 | --- | --- | --- |
 | E2E-D01 — UI22 | Pass (2 ca) | ATTENDED, chặn chốt thiếu phiếu (409), lưu điểm 5/3/1 rồi COMPLETED. ABSENT thiếu lý do trả 400, NO_SHOW sau 3 phút bị chặn và sau 45 phút thành công. |
-| E2E-D02 — Recruiter | Pass trên NestJS | Dialog UI23 thực công bố HIRED và REJECTED, chặn từ chối thiếu lý do. Chưa có preview trong dialog này. |
+| E2E-D02 — Recruiter | Pass trên NestJS | Dialog UI23 thực công bố HIRED và REJECTED, chặn từ chối thiếu lý do. Đã kiểm tra xem trước và xác nhận riêng trên cả hai luồng. |
 | E2E-D02 — Candidate (cùng ca) | Pass | Đúng trạng thái và thông điệp công khai. Kiểm trường điểm, lý do và dữ liệu đánh dấu nội bộ trong HTTP chi tiết và nội dung trang. |
 | E2E-D03 — Thông báo | Pass | Mark-read từ UI24, số chưa đọc giảm, trạng thái đọc được giữ sau reload. |
 | E2E-D04 — Cohort | Pass (2 ca) | Recruiter lọc theo ngày, đối chiếu PostgreSQL và kiểm cohort rỗng. Admin mở bảng toàn hệ thống. |
@@ -93,7 +111,7 @@ Chạy `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` với 
 | --- | --- | --- | --- | --- |
 | UT-DEF-03 | Unit / Missing implementation | API Evaluation và Result chạy qua NestJS với PostgreSQL, JUnit Function7 và API xanh. | Critical / High | Closed trong phạm vi backend |
 | UT-DEF-04 | Unit / Missing implementation | API cohort chạy SQL thật, kiểm 366/367 ngày, phạm vi Recruiter/Admin, DISTINCT và null. | Major / High | Closed |
-| ST-DEF-03 | System / UI22–25 | Kiểm trên các route thật với mock tắt, xem mục 3. | Critical / High | Đã nối API NestJS. UI23 thiếu preview và Spring Boot trả 404 ngày 27/12 |
+| ST-DEF-03 | System / UI22–25 | Xem mục 3. NestJS và Spring Boot đạt 6/6 mỗi quyết định với PostgreSQL. | Critical / High | Closed 27/12/2026 trên feat/module-d |
 
 ## 5. Static Testing, Code Review & Clean Code
 
@@ -112,7 +130,7 @@ Chạy `npx playwright test tests/e2e/module-d.spec.ts --project=desktop` với 
 - UC13 dùng `GET /api/interviews/:id/evaluation-context` cho Recruiter, `PATCH /api/interviews/:id/attendance` với `participantId, attendance, version, reason?`. `GET/PUT /api/interviews/:id/evaluation` dùng cho interviewer được phân công. Payload phiếu gồm `technicalScore, communicationScore, fitScore, recommendation, note, version?`. Lệnh chốt `POST /complete` hoặc `POST /no-show` nhận version lịch, với `reason` bắt buộc khi NO_SHOW.
 - UC09 dùng `POST /api/applications/:id/result/preview` và `POST /api/applications/:id/result` với `result, publicMessage, internalReason?, version`. Lệnh công bố yêu cầu `Idempotency-Key`. REJECTED chặn khi còn CONFIRMED và chỉ hủy PROPOSED trong cùng transaction theo UC09. Mọi phiếu nội bộ do `GET /api/applications/:id/evaluations` giới hạn Recruiter đúng công ty.
 - UC16 dùng `GET /api/statistics?from=…&to=…&companyId=…&jobId=…`. Recruiter phải chọn company trong membership còn hiệu lực. Admin có thể bỏ company để lấy tổng hợp. Response gồm `from, to, companyId, jobId, asOf, publishedJobs, denominator, stages`, mỗi stage có `status, count, rate`.
-- UI23 của B gọi `POST /api/applications/:id/publish-result` với `result, message, reason?, version`. Adapter NestJS của D ánh xạ vào cùng service công bố, tạo khóa ổn định theo actor, hồ sơ, phiên bản và nội dung nếu client không gửi khóa. Không thay đổi API /result gốc. Cần nhóm cập nhật đặc tả chung, gắn preview trong B, bổ sung đường dẫn này trên Spring Boot. UI22 và route /admin/statistics đã có trên main.
+- UI23 của B gọi `POST /api/applications/:id/publish-result` với `result, message, reason?, version`. Adapter NestJS và Spring Boot của D ánh xạ vào cùng service công bố, tạo khóa ổn định theo actor, hồ sơ, phiên bản và nội dung nếu client không gửi khóa. Không thay đổi API /result gốc. Đã cập nhật đặc tả UC09 cho cả hai backend. UI22 và route /admin/statistics đã có trên main.
 
 ## 6. Đối chiếu chức năng — hàm test — file — lệnh chạy (yêu cầu nhóm trưởng)
 

@@ -63,6 +63,9 @@ test.describe.serial('UI22 → UI23', () => {
     const rejected = process.env.RMS_D_RESULT === 'REJECTED';
     const message = 'Kết quả tuyển dụng API D';
     try {
+      const detailRequest = recruiter.waitForRequest(
+        (request) => new URL(request.url()).pathname === '/api/applications/' + id,
+      );
       await login(recruiter, 'recruiter', '/recruiter/applications/' + id);
       await recruiter.getByTestId('publish-result-modal-btn').click();
       await recruiter
@@ -70,10 +73,24 @@ test.describe.serial('UI22 → UI23', () => {
         .check();
       await recruiter.getByTestId('result-message-input').fill(message);
       if (rejected) {
-        await recruiter.getByTestId('confirm-publish-result-btn').click();
+        await recruiter.getByTestId('preview-result-btn').click();
         await expect(recruiter.getByText(/Bắt buộc nhập lý do từ chối nội bộ/)).toBeVisible();
         await recruiter.getByTestId('reject-reason-input').fill('secret-rejection-fixture');
       }
+      const preview = recruiter.waitForResponse((r) =>
+        r.url().endsWith('/applications/' + id + '/result/preview'),
+      );
+      await recruiter.getByTestId('preview-result-btn').click();
+      expect((await preview).status()).toBe(200);
+      const panel = recruiter.getByTestId('result-preview');
+      await expect(panel).toContainText(message);
+      await expect(panel).not.toContainText('secret-rejection-fixture');
+      const before = await recruiter.request.fetch(await detailRequest);
+      expect(before.status()).toBe(200);
+      expect((await before.json()).data).toMatchObject({
+        status: 'INTERVIEWED',
+        resultPublishedAt: null,
+      });
       const published = recruiter.waitForResponse((r) =>
         r.url().endsWith('/applications/' + id + '/publish-result'),
       );
